@@ -1,0 +1,61 @@
+export {
+  defaultRetryableForCode,
+  type KnowledgeGraphErrorCode,
+} from './error-codes.js';
+export {
+  KnowledgeGraphCancelledError,
+  KnowledgeGraphConfigurationError,
+  KnowledgeGraphConflictError,
+  KnowledgeGraphError,
+  KnowledgeGraphNotFoundError,
+  KnowledgeGraphProviderError,
+  KnowledgeGraphTimeoutError,
+  KnowledgeGraphUnsupportedCapabilityError,
+  KnowledgeGraphValidationError,
+  isKnowledgeGraphError,
+  type KnowledgeGraphErrorContext,
+  type KnowledgeGraphErrorOptions,
+  type SerializedKnowledgeGraphError,
+  type ValidationIssue,
+} from './errors.js';
+export {
+  assertBatchSizeWithinLimit,
+  assertDocumentSizeWithinLimit,
+  assertPropertyLengthWithinLimit,
+  DEFAULT_KNOWLEDGE_GRAPH_LIMITS,
+  normalizeKnowledgeGraphLimits,
+  type KnowledgeGraphLimits,
+} from './limits.js';
+export {
+  REDACTED_SECRET_PLACEHOLDER,
+  serializeForJson,
+  serializeSecretRef,
+  stringifyForJson,
+  type SerializedSecretRef,
+} from './serialize.js';
+export {
+  createSecretRef,
+  isSecretRef,
+  isSensitiveConfigKey,
+  SECRET_REF_KIND,
+  type SecretRef,
+  type SecretResolver,
+} from './secrets.js';
+export type {
+  StandardSchema,
+  StandardSchemaFailure,
+  StandardSchemaIssue,
+  StandardSchemaProps,
+  StandardSchemaResult,
+  StandardSchemaSuccess,
+  StandardSchemaTypes,
+  StandardSchemaV1,
+} from './standard-schema.js';
+export { formatValidationPath } from './validation-path.js';
+export {
+  assertValidStandardSchemaResult,
+  createStandardSchemaIssue,
+  issuesFromStandardSchemaFailure,
+  parseStandardSchema,
+  parseStandardSchemaSync,
+} from './validation.js';
