@@ -26,6 +26,14 @@ import type {
 } from '@knowledge-graph/graph-model';
 
 import type {
+  EntityMergeInput,
+  EntityMergeProposeResult,
+  EntityMergeResult,
+  EntityMergeReviewCandidate,
+  EntityMergeReviewCandidateInput,
+  EntitySplitResult,
+} from './entity-identity/entity-identity-types.js';
+import type {
   ProviderFactory,
   ProviderRegistration,
   ProviderRegistry,
@@ -97,6 +105,41 @@ export interface GraphNodesFacade {
   remove(id: string): Promise<boolean>;
 }
 
+export type {
+  EntityMergeAuthorship,
+  EntityMergeInput,
+  EntityMergeProposeResult,
+  EntityMergeRecord,
+  EntityMergeResult,
+  EntityMergeReviewCandidate,
+  EntityMergeReviewCandidateInput,
+  EntityPropertyMergePolicy,
+  EntityPropertyMergeStrategy,
+  EntitySplitResult,
+} from './entity-identity/entity-identity-types.js';
+
+/** API de resolución de identidad: fusionar, separar y cola de revisión. */
+export interface GraphEntitiesFacade {
+  readonly graph: KnowledgeGraph;
+  /** Resuelve redirecciones de fusiones previas hasta el id canónico. */
+  resolve(id: string): Promise<string>;
+  /** Obtiene la entidad canónica para un id actual o fusionado. */
+  get(id: string): Promise<GraphNode | undefined>;
+  merge(input: EntityMergeInput): Promise<EntityMergeResult>;
+  split(mergeRecordId: string): Promise<EntitySplitResult>;
+  readonly review: {
+    list(): Promise<readonly EntityMergeReviewCandidate[]>;
+    propose(
+      input: EntityMergeReviewCandidateInput,
+    ): Promise<EntityMergeProposeResult>;
+    confirm(
+      candidateId: string,
+      merge?: Partial<EntityMergeInput>,
+    ): Promise<EntityMergeResult>;
+    reject(candidateId: string): Promise<void>;
+  };
+}
+
 /** API de construcción manual de relaciones sobre el almacenamiento del grafo. */
 export interface GraphEdgesFacade {
   readonly graph: KnowledgeGraph;
@@ -160,6 +203,7 @@ export interface KnowledgeGraph extends AsyncDisposable {
   readonly events: EventBus;
   readonly nodes: GraphNodesFacade;
   readonly edges: GraphEdgesFacade;
+  readonly entities: GraphEntitiesFacade;
   /** Indexación vectorial, colección activa y reindexación de embeddings. */
   readonly vectors: GraphVectorsFacade;
   /** Consultas fluidas tipadas sobre el grafo del espacio de trabajo actual. */

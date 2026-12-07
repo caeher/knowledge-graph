@@ -39,6 +39,7 @@ import type {
   KnowledgeGraphWorkspace,
 } from './knowledge-graph-types.js';
 import { registerKnowledgeGraphProviders } from './knowledge-graph-provider-config.js';
+import { createGraphEntitiesFacade } from './entity-identity/create-entities-facade.js';
 import {
   createManualGraphEdgesFacade,
   createManualGraphNodesFacade,
@@ -182,6 +183,7 @@ function createKnowledgeGraphView(
 
   const nodes = createManualGraphNodesFacade(manualFacadeDeps);
   const edges = createManualGraphEdgesFacade(manualFacadeDeps);
+  const entities = createGraphEntitiesFacade(manualFacadeDeps);
   const vectors = createGraphVectorsFacade({
     get graph(): KnowledgeGraph {
       if (graphRef.current === null) {
@@ -249,6 +251,9 @@ function createKnowledgeGraphView(
     },
     get edges() {
       return edges;
+    },
+    get entities() {
+      return entities;
     },
     get vectors() {
       return vectors;
