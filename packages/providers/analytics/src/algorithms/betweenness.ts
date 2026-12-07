@@ -2,91 +2,96 @@ import type { AnalyticsAlgorithmOptions } from '@knowledge-graph/contracts';
 
 import type { BuiltAnalyticsGraph } from '../analytics-graph.js';
 
+import { MinHeap } from './min-heap.js';
 import { createSeededRng } from './seeded-rng.js';
+import { buildCostAdjacency, type CostAdjacency } from './shortest-paths.js';
+
+/** Dos rutas empatan aunque su suma difiera por redondeo. */
+function sameDistance(left: number, right: number): boolean {
+  return Math.abs(left - right) <= 1e-12 * Math.max(1, left, right);
+}
 
 function accumulateBrandesFromSource(
-  graph: BuiltAnalyticsGraph,
+  adjacency: CostAdjacency,
   sourceId: string,
   scores: Map<string, number>,
 ): void {
-  const stack: string[] = [];
-  const predecessors = new Map<string, string[]>();
-  const sigma = new Map<string, number>();
-  const distance = new Map<string, number>();
-  for (const id of graph.nodeIds) {
-    predecessors.set(id, []);
-    sigma.set(id, 0);
-    distance.set(id, -1);
-  }
-  sigma.set(sourceId, 1);
-  distance.set(sourceId, 0);
+  const order: string[] = [];
+  const predecessors = new Map<string, string[]>([[sourceId, []]]);
+  const sigma = new Map<string, number>([[sourceId, 1]]);
+  const distance = new Map<string, number>([[sourceId, 0]]);
+  const settled = new Set<string>();
+  const heap = new MinHeap<string>();
+  heap.push(0, sourceId);
 
-  const queue: string[] = [sourceId];
-  let queueHead = 0;
-  while (queueHead < queue.length) {
-    const current = queue[queueHead]!;
-    queueHead += 1;
-    stack.push(current);
-    for (const edge of graph.outNeighbors.get(current) ?? []) {
-      const found = distance.get(edge.target) ?? -1;
-      if (found < 0) {
-        distance.set(edge.target, (distance.get(current) ?? 0) + 1);
-        queue.push(edge.target);
+  for (let entry = heap.pop(); entry !== undefined; entry = heap.pop()) {
+    const current = entry.value;
+    if (settled.has(current)) {
+      continue;
+    }
+    settled.add(current);
+    order.push(current);
+    const base = distance.get(current)!;
+    for (const [target, cost] of adjacency.get(current) ?? []) {
+      if (settled.has(target)) {
+        continue;
       }
-      if ((distance.get(edge.target) ?? 0) === (distance.get(current) ?? 0) + 1) {
-        sigma.set(
-          edge.target,
-          (sigma.get(edge.target) ?? 0) + (sigma.get(current) ?? 0),
-        );
-        predecessors.get(edge.target)!.push(current);
+      const next = base + cost;
+      const known = distance.get(target);
+      if (known !== undefined && sameDistance(next, known)) {
+        sigma.set(target, sigma.get(target)! + sigma.get(current)!);
+        predecessors.get(target)!.push(current);
+      } else if (known === undefined || next < known) {
+        distance.set(target, next);
+        sigma.set(target, sigma.get(current)!);
+        predecessors.set(target, [current]);
+        heap.push(next, target);
       }
     }
   }
 
-  const delta = new Map(graph.nodeIds.map((id) => [id, 0]));
-  while (stack.length > 0) {
-    const node = stack.pop()!;
-    for (const pred of predecessors.get(node) ?? []) {
-      const contribution =
-        ((sigma.get(pred) ?? 0) / (sigma.get(node) ?? 1)) *
-        (1 + (delta.get(node) ?? 0));
-      delta.set(pred, (delta.get(pred) ?? 0) + contribution);
+  const delta = new Map<string, number>();
+  for (const node of order.reverse()) {
+    const dependency = delta.get(node) ?? 0;
+    for (const predecessor of predecessors.get(node)!) {
+      delta.set(
+        predecessor,
+        (delta.get(predecessor) ?? 0) +
+          (sigma.get(predecessor)! / sigma.get(node)!) * (1 + dependency),
+      );
     }
     if (node !== sourceId) {
-      scores.set(node, (scores.get(node) ?? 0) + (delta.get(node) ?? 0));
+      scores.set(node, scores.get(node)! + dependency);
     }
   }
 }
 
-function brandesUnweighted(
+/** Suma las dependencias desde `sources` y extrapola al total de nodos. */
+function betweennessFrom(
   graph: BuiltAnalyticsGraph,
+  sources: readonly string[],
 ): Map<string, number> {
   const scores = new Map(graph.nodeIds.map((id) => [id, 0]));
-  for (const source of graph.nodeIds) {
-    accumulateBrandesFromSource(graph, source, scores);
-  }
-  if (!graph.directed) {
-    for (const [id, value] of scores) {
-      scores.set(id, value / 2);
-    }
+  const adjacency = buildCostAdjacency(graph);
+  for (const source of sources) {
+    accumulateBrandesFromSource(adjacency, source, scores);
   }
   const n = graph.nodeIds.length;
   if (n <= 2) {
     return scores;
   }
-  const scale = graph.directed ? (n - 1) * (n - 2) : ((n - 1) * (n - 2)) / 2;
-  for (const id of graph.nodeIds) {
-    scores.set(id, (scores.get(id) ?? 0) / scale);
+  // Sin dirección cada par se cuenta dos veces, igual que en el denominador.
+  const scale = n / sources.length / ((n - 1) * (n - 2));
+  for (const [id, value] of scores) {
+    scores.set(id, value * scale);
   }
   return scores;
 }
 
 export function betweennessCentrality(
   graph: BuiltAnalyticsGraph,
-  options: AnalyticsAlgorithmOptions = {},
 ): Map<string, number> {
-  void options;
-  return brandesUnweighted(graph);
+  return betweennessFrom(graph, graph.nodeIds);
 }
 
 export function betweennessSamplingCentrality(
@@ -98,26 +103,19 @@ export function betweennessSamplingCentrality(
     return new Map();
   }
   const sampleSize = Math.min(
-    options.sampleSize ?? Math.max(2, Math.ceil(Math.sqrt(n))),
+    Math.max(
+      1,
+      Math.floor(options.sampleSize ?? Math.max(2, Math.ceil(Math.sqrt(n)))),
+    ),
     n,
   );
   const rng = createSeededRng(options.seed ?? 1);
   const pool = [...graph.nodeIds];
-  const sampled: string[] = [];
-  while (sampled.length < sampleSize && pool.length > 0) {
-    const index = Math.floor(rng() * pool.length);
-    sampled.push(pool.splice(index, 1)[0]!);
+  for (let index = 0; index < sampleSize; index += 1) {
+    const other = index + Math.floor(rng() * (n - index));
+    const picked = pool[other]!;
+    pool[other] = pool[index]!;
+    pool[index] = picked;
   }
-
-  const scores = new Map(graph.nodeIds.map((id) => [id, 0]));
-  const subs = { ...graph, nodeIds: graph.nodeIds };
-  for (const source of sampled) {
-    accumulateBrandesFromSource(subs, source, scores);
-  }
-
-  const scale = sampleSize === 0 ? 1 : (n / sampleSize) * Math.max(n - 1, 1);
-  for (const id of graph.nodeIds) {
-    scores.set(id, (scores.get(id) ?? 0) / scale);
-  }
-  return scores;
+  return betweennessFrom(graph, pool.slice(0, sampleSize));
 }

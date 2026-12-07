@@ -45,6 +45,8 @@ export interface CommunityDetectionOptions {
    * Obligatorio cuando `algorithm` es `girvan-newman`.
    */
   readonly maxCommunities?: number | undefined;
+  /** Tamaño máximo del grafo para Girvan-Newman, por su coste (500 por defecto). */
+  readonly maxNodes?: number | undefined;
   /** `keywords` (predeterminado) o `llm` si hay un provider registrado. */
   readonly naming?: CommunityNamingMethod | undefined;
 }

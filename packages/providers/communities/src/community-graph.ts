@@ -1,3 +1,4 @@
+import { compareIds } from '@knowledge-graph/contracts';
 import type {
   CommunityDetectionOptions,
   CommunityGraphEdge,
@@ -62,14 +63,12 @@ export function buildWeightedCommunityGraph(
 ): WeightedCommunityGraph {
   const directed = options.directed ?? false;
   const useWeight = options.useWeight ?? true;
-  const nodeIds = nodes
-    .map((node) => node.id)
-    .sort((a, b) => a.localeCompare(b));
+  const nodeIds = nodes.map((node) => node.id).sort((a, b) => compareIds(a, b));
   const nodeSet = new Set(nodeIds);
   const filtered = filterEdges(edges, options).sort((a, b) => {
     const keyA = `${a.source}\0${a.target}\0${a.type ?? ''}\0${a.id ?? ''}`;
     const keyB = `${b.source}\0${b.target}\0${b.type ?? ''}\0${b.id ?? ''}`;
-    return keyA.localeCompare(keyB);
+    return compareIds(keyA, keyB);
   });
 
   const neighborBuckets = new Map<string, Map<string, number>>();

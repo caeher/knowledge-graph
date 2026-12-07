@@ -1,4 +1,5 @@
 import {
+  compareIds,
   KnowledgeGraphValidationError,
   isCommunityDetectionAlgorithm,
   isCommunityQualityFunction,
@@ -11,7 +12,10 @@ import {
 import type { JsonObject, JsonValue } from '@knowledge-graph/graph-model';
 
 import { connectedComponents } from './algorithms/connected-components.js';
-import { girvanNewman } from './algorithms/girvan-newman.js';
+import {
+  DEFAULT_GIRVAN_NEWMAN_MAX_NODES,
+  girvanNewman,
+} from './algorithms/girvan-newman.js';
 import { labelPropagation } from './algorithms/label-propagation.js';
 import { leiden } from './algorithms/leiden.js';
 import { louvain } from './algorithms/louvain.js';
@@ -84,6 +88,17 @@ function resolvedOptions(
       },
     ]);
   }
+  if (
+    options?.maxNodes !== undefined &&
+    (!Number.isInteger(options.maxNodes) || options.maxNodes < 1)
+  ) {
+    throw new KnowledgeGraphValidationError([
+      {
+        path: 'options.maxNodes',
+        reason: 'maxNodes must be a positive integer.',
+      },
+    ]);
+  }
   if (algorithm === 'girvan-newman' && options?.maxCommunities === undefined) {
     throw new KnowledgeGraphValidationError([
       {
@@ -134,6 +149,8 @@ function parametersFromOptions(options: CommunityDetectionOptions): JsonObject {
       parameters['componentMode'] = options.componentMode ?? 'weak';
       break;
     case 'girvan-newman':
+      parameters['maxNodes'] =
+        options.maxNodes ?? DEFAULT_GIRVAN_NEWMAN_MAX_NODES;
       if (options.maxCommunities !== undefined) {
         parameters['maxCommunities'] = options.maxCommunities;
       }
@@ -171,7 +188,7 @@ async function communitiesFromLabels(
 
   const communities: DetectedCommunity[] = [];
   for (const members of grouped.values()) {
-    const memberNodeIds = [...members].sort((a, b) => a.localeCompare(b));
+    const memberNodeIds = [...members].sort((a, b) => compareIds(a, b));
     communities.push({
       id: await deriveCommunityId(memberNodeIds, algorithm, seed),
       memberNodeIds,
@@ -181,7 +198,7 @@ async function communitiesFromLabels(
   }
 
   return communities.sort((left, right) =>
-    (left.memberNodeIds[0] ?? '').localeCompare(right.memberNodeIds[0] ?? ''),
+    compareIds(left.memberNodeIds[0] ?? '', right.memberNodeIds[0] ?? ''),
   );
 }
 
@@ -239,7 +256,11 @@ export async function runCommunityDetection(
   const graph = buildWeightedCommunityGraph(
     nodeSnapshot,
     edgeSnapshot,
-    options,
+    // Solo las componentes fuertes usan la dirección; los demás algoritmos
+    // agrupan por afinidad y suman ambos sentidos.
+    algorithm === 'connected-components'
+      ? options
+      : { ...options, directed: false },
   );
   const graphFingerprint =
     input.graphFingerprint ??

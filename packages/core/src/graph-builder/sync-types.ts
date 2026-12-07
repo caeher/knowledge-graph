@@ -7,12 +7,7 @@ import type { OrphanNodePolicy } from './orphan-node-policy.js';
 export type GraphSyncSource = string | GraphIngestSourceInput;
 
 export type GraphSyncChangeKind =
-  | 'added'
-  | 'updated'
-  | 'removed'
-  | 'unchanged'
-  | 'moved'
-  | 'failed';
+  'added' | 'updated' | 'removed' | 'unchanged' | 'moved' | 'failed';
 
 export interface GraphSyncEntry {
   readonly documentId: string;

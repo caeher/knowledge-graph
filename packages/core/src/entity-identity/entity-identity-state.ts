@@ -38,9 +38,7 @@ export function serializeEntityIdentityState(
   };
 }
 
-export function parseEntityIdentityState(
-  value: unknown,
-): EntityIdentityState {
+export function parseEntityIdentityState(value: unknown): EntityIdentityState {
   if (value === undefined) {
     return emptyEntityIdentityState();
   }
@@ -75,9 +73,7 @@ export function withEntityIdentityOnMetadata(
   state: EntityIdentityState,
 ): ReturnType<typeof normalizeGraphMetadataInput> {
   const normalizeOptions =
-    metadata?.updatedAt === undefined
-      ? undefined
-      : { now: metadata.updatedAt };
+    metadata?.updatedAt === undefined ? undefined : { now: metadata.updatedAt };
   const normalized = normalizeGraphMetadataInput(
     metadata ?? undefined,
     normalizeOptions,

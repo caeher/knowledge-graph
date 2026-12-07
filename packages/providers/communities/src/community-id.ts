@@ -1,3 +1,4 @@
+import { compareIds } from '@knowledge-graph/contracts';
 import { hashContent } from '@knowledge-graph/graph-model';
 
 export async function deriveCommunityId(
@@ -6,7 +7,7 @@ export async function deriveCommunityId(
   seed: number,
 ): Promise<string> {
   return hashContent({
-    members: [...memberNodeIds].sort((a, b) => a.localeCompare(b)),
+    members: [...memberNodeIds].sort((a, b) => compareIds(a, b)),
     algorithm,
     seed,
   });

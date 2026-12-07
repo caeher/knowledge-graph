@@ -28,7 +28,10 @@ import {
   matchCommunityIdentities,
   membersEqual,
 } from './community-identity.js';
-import { distinctiveKeywords } from './community-keywords.js';
+import {
+  createCommunityKeywordIndex,
+  type CommunityKeywordIndex,
+} from './community-keywords.js';
 import { computeCommunityMetrics } from './community-metrics.js';
 import { resolveCommunityName } from './community-naming.js';
 
@@ -112,6 +115,7 @@ async function enrichCommunity(
   parentId: string | undefined,
   nodes: readonly GraphNode[],
   edges: readonly GraphEdge[],
+  keywordIndex: CommunityKeywordIndex,
   result: CommunityDetectionResult,
   options: CommunityDetectionOptions | undefined,
   previous: Community | undefined,
@@ -121,14 +125,13 @@ async function enrichCommunity(
   const directed = options?.directed ?? false;
   const memberSet = new Set(detected.memberNodeIds);
   const memberNodes = nodes.filter((node) => memberSet.has(node.id));
-  const otherNodes = nodes.filter((node) => !memberSet.has(node.id));
   const metrics = computeCommunityMetrics(
     detected.memberNodeIds,
     nodes,
     edges,
     directed,
   );
-  const keywords = distinctiveKeywords(memberNodes, otherNodes);
+  const keywords = keywordIndex.distinctive(detected.memberNodeIds);
   const representativeLabels = metrics.representativeNodeIds.map((id) => {
     const node = memberNodes.find((item) => item.id === id);
     return node?.label ?? id;
@@ -142,6 +145,15 @@ async function enrichCommunity(
   ) {
     label = previous.label;
     namingOrigin = 'manual';
+  } else if (
+    options?.naming === 'llm' &&
+    previous?.label !== undefined &&
+    previous.metadata['namingOrigin'] === 'llm' &&
+    membersEqual(previous.memberNodeIds, detected.memberNodeIds)
+  ) {
+    // El modelo podría responder otro nombre para la misma comunidad.
+    label = previous.label;
+    namingOrigin = 'llm';
   } else {
     const named = await resolveCommunityName(keywords, representativeLabels, {
       naming: options?.naming ?? 'keywords',
@@ -215,6 +227,7 @@ export async function runDetectCommunities(
     assignments.map((item) => [item.incomingId, item]),
   );
 
+  const keywordIndex = createCommunityKeywordIndex(nodes);
   const records: CommunityInput[] = [];
   const detectedCommunities: DetectedCommunity[] = [];
   for (const incoming of result.communities) {
@@ -230,6 +243,7 @@ export async function runDetectCommunities(
       parentId,
       nodes,
       edges,
+      keywordIndex,
       result,
       options,
       assignment?.previous,

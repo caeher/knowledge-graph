@@ -19,7 +19,9 @@ describe('inline ingest input', () => {
   it('maps ingest type shortcuts and explicit MIME types', () => {
     expect(mimeTypeFromIngestType('markdown')).toBe('text/markdown');
     expect(mimeTypeFromIngestType('.md')).toBe('text/markdown');
-    expect(mimeTypeFromIngestType('text/html; charset=utf-8')).toBe('text/html');
+    expect(mimeTypeFromIngestType('text/html; charset=utf-8')).toBe(
+      'text/html',
+    );
     expect(mimeTypeFromIngestType('unknown')).toBe('text/plain');
   });
 });

@@ -1,16 +1,15 @@
 import type { BuiltAnalyticsGraph } from '../analytics-graph.js';
 import type { StructuralMetrics } from '../structural-types.js';
 
-import {
-  uniqueSimpleEdgeCount,
-  undirectedAdjacency,
-} from './adjacency.js';
+import { uniqueSimpleEdgeCount, undirectedAdjacency } from './adjacency.js';
 
 function sortComponents(
   groups: ReadonlyMap<number, string[]>,
 ): readonly (readonly string[])[] {
   return [...groups.values()]
-    .map((members) => [...members].sort((left, right) => left.localeCompare(right)))
+    .map((members) =>
+      [...members].sort((left, right) => left.localeCompare(right)),
+    )
     .sort((left, right) => (left[0] ?? '').localeCompare(right[0] ?? ''));
 }
 
@@ -75,48 +74,54 @@ export function stronglyConnectedComponents(
   let index = 0;
   let nextLabel = 0;
 
-  const successors = (nodeId: string): readonly string[] =>
-    (graph.outNeighbors.get(nodeId) ?? []).map((edge) => edge.target);
-
-  function strongConnect(nodeId: string): void {
+  // Pila explícita: una cadena larga desbordaría la recursión.
+  const open = (nodeId: string) => {
     indices.set(nodeId, index);
     lowlinks.set(nodeId, index);
     index += 1;
     stack.push(nodeId);
     onStack.add(nodeId);
+    return { nodeId, next: 0 };
+  };
 
-    for (const neighbor of successors(nodeId)) {
-      if (!indices.has(neighbor)) {
-        strongConnect(neighbor);
+  for (const root of graph.nodeIds) {
+    if (indices.has(root)) {
+      continue;
+    }
+    const frames = [open(root)];
+    while (frames.length > 0) {
+      const frame = frames.at(-1)!;
+      const { nodeId } = frame;
+      const neighbor = graph.outNeighbors.get(nodeId)?.[frame.next]?.target;
+      frame.next += 1;
+      if (neighbor !== undefined) {
+        if (!indices.has(neighbor)) {
+          frames.push(open(neighbor));
+        } else if (onStack.has(neighbor)) {
+          lowlinks.set(
+            nodeId,
+            Math.min(lowlinks.get(nodeId)!, indices.get(neighbor)!),
+          );
+        }
+        continue;
+      }
+      frames.pop();
+      const parent = frames.at(-1)?.nodeId;
+      if (parent !== undefined) {
         lowlinks.set(
-          nodeId,
-          Math.min(lowlinks.get(nodeId)!, lowlinks.get(neighbor)!),
-        );
-      } else if (onStack.has(neighbor)) {
-        lowlinks.set(
-          nodeId,
-          Math.min(lowlinks.get(nodeId)!, indices.get(neighbor)!),
+          parent,
+          Math.min(lowlinks.get(parent)!, lowlinks.get(nodeId)!),
         );
       }
-    }
-
-    if (lowlinks.get(nodeId) === indices.get(nodeId)) {
-      let member: string | undefined;
-      do {
-        member = stack.pop();
-        if (member === undefined) {
-          break;
-        }
-        onStack.delete(member);
-        labels.set(member, nextLabel);
-      } while (member !== nodeId);
-      nextLabel += 1;
-    }
-  }
-
-  for (const nodeId of graph.nodeIds) {
-    if (!indices.has(nodeId)) {
-      strongConnect(nodeId);
+      if (lowlinks.get(nodeId) === indices.get(nodeId)) {
+        let member: string;
+        do {
+          member = stack.pop()!;
+          onStack.delete(member);
+          labels.set(member, nextLabel);
+        } while (member !== nodeId);
+        nextLabel += 1;
+      }
     }
   }
   return labels;
@@ -164,9 +169,11 @@ function maxEdgeWeight(
 export function localClustering(
   graph: BuiltAnalyticsGraph,
   nodeId: string,
-  adjacency: ReadonlyMap<string, ReadonlyMap<string, number>> = undirectedAdjacency(
-    graph,
-  ),
+  adjacency: ReadonlyMap<
+    string,
+    ReadonlyMap<string, number>
+  > = undirectedAdjacency(graph),
+  maxWeight: number = maxEdgeWeight(adjacency) || 1,
 ): number {
   const neighbors = [...(adjacency.get(nodeId)?.keys() ?? [])];
   const degree = neighbors.length;
@@ -188,7 +195,6 @@ export function localClustering(
     return (2 * links) / (degree * (degree - 1));
   }
 
-  const maxWeight = maxEdgeWeight(adjacency) || 1;
   let sum = 0;
   for (let i = 0; i < neighbors.length; i += 1) {
     const left = neighbors[i]!;
@@ -211,9 +217,10 @@ export function clusteringCoefficients(
   graph: BuiltAnalyticsGraph,
 ): Map<string, number> {
   const adjacency = undirectedAdjacency(graph);
+  const maxWeight = maxEdgeWeight(adjacency) || 1;
   const values = new Map<string, number>();
   for (const nodeId of graph.nodeIds) {
-    values.set(nodeId, localClustering(graph, nodeId, adjacency));
+    values.set(nodeId, localClustering(graph, nodeId, adjacency, maxWeight));
   }
   return values;
 }

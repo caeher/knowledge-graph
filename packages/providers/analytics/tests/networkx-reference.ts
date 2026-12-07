@@ -20,10 +20,12 @@ for edge in payload["edges"]:
     kwargs = {}
     if "weight" in edge:
         kwargs["weight"] = edge["weight"]
+    kwargs["cost"] = 1 / edge["weight"] if edge.get("weight") else 1
     G.add_edge(edge["source"], edge["target"], **kwargs)
 
 algorithm = payload["algorithm"]
 options = payload.get("options", {})
+cost = "cost" if options.get("useWeight", True) else None
 result = {}
 converged = None
 
@@ -39,14 +41,14 @@ elif algorithm == "pagerank":
     )
     converged = True
 elif algorithm == "closeness":
-    result = nx.closeness_centrality(G, distance="weight")
+    result = nx.closeness_centrality(G, distance=cost)
 elif algorithm == "betweenness":
-    result = nx.betweenness_centrality(G, weight="weight", normalized=True)
+    result = nx.betweenness_centrality(G, weight=cost, normalized=True)
 elif algorithm == "betweenness-sampling":
     result = nx.betweenness_centrality(
         G,
         k=options.get("sampleSize"),
-        weight="weight",
+        weight=cost,
         normalized=True,
         seed=options.get("seed", 1),
     )
@@ -73,9 +75,14 @@ export async function referenceNetworkxMetric(
   edges: readonly AnalyticsGraphEdge[],
   algorithm: AnalyticsAlgorithm,
   options: AnalyticsAlgorithmOptions = {},
-): Promise<{ readonly values: Record<string, number>; converged: boolean | null }> {
+): Promise<{
+  readonly values: Record<string, number>;
+  converged: boolean | null;
+}> {
   return new Promise((resolve, reject) => {
-    const child = spawn('python', ['-c', SCRIPT], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn('python', ['-c', SCRIPT], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk: Buffer) => {
@@ -87,7 +94,9 @@ export async function referenceNetworkxMetric(
     child.on('error', reject);
     child.on('close', (code) => {
       if (code !== 0) {
-        reject(new Error(stderr || `networkx helper exited with ${String(code)}`));
+        reject(
+          new Error(stderr || `networkx helper exited with ${String(code)}`),
+        );
         return;
       }
       const parsed = JSON.parse(stdout) as {
@@ -113,13 +122,7 @@ export const REFERENCE_GRAPH: {
   readonly nodes: AnalyticsGraphNode[];
   readonly edges: AnalyticsGraphEdge[];
 } = {
-  nodes: [
-    { id: 'a' },
-    { id: 'b' },
-    { id: 'c' },
-    { id: 'd' },
-    { id: 'e' },
-  ],
+  nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'e' }],
   edges: [
     { source: 'a', target: 'b', weight: 1 },
     { source: 'b', target: 'c', weight: 1 },
@@ -251,7 +254,9 @@ function spawnNetworkx<T>(payload: unknown): Promise<T> {
     child.on('error', reject);
     child.on('close', (code) => {
       if (code !== 0) {
-        reject(new Error(stderr || `networkx helper exited with ${String(code)}`));
+        reject(
+          new Error(stderr || `networkx helper exited with ${String(code)}`),
+        );
         return;
       }
       resolve(JSON.parse(stdout) as T);
@@ -291,7 +296,9 @@ export async function referenceNetworkxPaths(
   k: number,
   cost: 'identity' | 'reciprocal' | 'one-minus',
   options: AnalyticsAlgorithmOptions = {},
-): Promise<{ readonly paths: { readonly nodeIds: string[]; readonly cost: number }[] }> {
+): Promise<{
+  readonly paths: { readonly nodeIds: string[]; readonly cost: number }[];
+}> {
   return spawnNetworkx({
     kind: 'paths',
     nodes,
@@ -308,7 +315,8 @@ export async function referenceNetworkxPaths(
 export async function referenceNetworkxLinks(
   nodes: readonly AnalyticsGraphNode[],
   edges: readonly AnalyticsGraphEdge[],
-  method: 'common-neighbors' | 'jaccard' | 'adamic-adar' | 'resource-allocation',
+  method:
+    'common-neighbors' | 'jaccard' | 'adamic-adar' | 'resource-allocation',
   options: AnalyticsAlgorithmOptions & { hops?: number } = {},
 ): Promise<{ readonly scores: Record<string, number> }> {
   return spawnNetworkx({
@@ -325,13 +333,7 @@ export const STRUCTURE_GRAPH: {
   readonly nodes: AnalyticsGraphNode[];
   readonly edges: AnalyticsGraphEdge[];
 } = {
-  nodes: [
-    { id: 'a' },
-    { id: 'b' },
-    { id: 'c' },
-    { id: 'd' },
-    { id: 'e' },
-  ],
+  nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'e' }],
   edges: [
     { source: 'a', target: 'b', weight: 1 },
     { source: 'b', target: 'c', weight: 1 },

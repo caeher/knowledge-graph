@@ -56,7 +56,12 @@ export function predictLinks(
 ): readonly LinkSuggestion[] {
   const graph = snapshotAnalyticsGraph(nodes, edges, options);
   const methods = resolveLinkPredictionMethods(options.method, options.methods);
-  return predictLinksFromGraph(graph, methods, options.hops ?? 2, options.limit);
+  return predictLinksFromGraph(
+    graph,
+    methods,
+    options.hops ?? 2,
+    options.limit,
+  );
 }
 
 export function analyzeNeighborhood(

@@ -13,7 +13,9 @@ export async function computeAnalyticsGraphFingerprint(
   edges: readonly AnalyticsGraphEdge[],
 ): Promise<string> {
   const payload = canonicalizeJsonValue({
-    nodes: [...nodes].map((node) => ({ id: node.id })).sort((a, b) => a.id.localeCompare(b.id)),
+    nodes: [...nodes]
+      .map((node) => ({ id: node.id }))
+      .sort((a, b) => a.id.localeCompare(b.id)),
     edges: [...edges]
       .map((edge) => ({
         source: edge.source,
@@ -22,9 +24,7 @@ export async function computeAnalyticsGraphFingerprint(
         directed: edge.directed ?? true,
         weight: edge.weight ?? 1,
       }))
-      .sort((a, b) =>
-        JSON.stringify(a).localeCompare(JSON.stringify(b)),
-      ),
+      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
   });
   return sha256Hex(serializeCanonicalJson(payload));
 }

@@ -13,10 +13,7 @@ function isStrategy(
   return typeof policy === 'string';
 }
 
-function combineUniqueArrays(
-  canonical: unknown,
-  incoming: unknown,
-): unknown {
+function combineUniqueArrays(canonical: unknown, incoming: unknown): unknown {
   const values = new Set<unknown>();
   for (const entry of [canonical, incoming]) {
     if (Array.isArray(entry)) {
@@ -86,14 +83,11 @@ export interface MergeEntityNodesOptions {
   readonly canonicalId: string;
   readonly nodes: readonly GraphNode[];
   readonly defaultProperties?: EntityPropertyMergePolicy | undefined;
-  readonly propertyKeys?: Readonly<
-    Record<string, EntityPropertyMergePolicy>
-  > | undefined;
+  readonly propertyKeys?:
+    Readonly<Record<string, EntityPropertyMergePolicy>> | undefined;
 }
 
-export function mergeEntityNodes(
-  options: MergeEntityNodesOptions,
-): GraphNode {
+export function mergeEntityNodes(options: MergeEntityNodesOptions): GraphNode {
   const canonical =
     options.nodes.find((node) => node.id === options.canonicalId) ??
     options.nodes[0]!;

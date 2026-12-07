@@ -89,10 +89,7 @@ export function createAnalyticsProvider(
       const edgeSnapshot = freezeEdgeSnapshot(input.edges);
       const graphFingerprint =
         input.graphFingerprint ??
-        (await computeAnalyticsGraphFingerprint(
-          nodeSnapshot,
-          edgeSnapshot,
-        ));
+        (await computeAnalyticsGraphFingerprint(nodeSnapshot, edgeSnapshot));
 
       const nodeAnnotations = [];
       for (const metric of input.metrics) {

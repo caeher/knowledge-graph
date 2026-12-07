@@ -32,142 +32,135 @@ const LINK_METHODS: readonly LinkPredictionMethod[] = [
   'resource-allocation',
 ];
 
-it(
-  'coincide con NetworkX en densidad, agrupamiento y componentes',
-  async () => {
-    const undirected = { directed: false, useWeight: true };
-    const reference = await referenceNetworkxStructure(
-      STRUCTURE_GRAPH.nodes,
-      STRUCTURE_GRAPH.edges,
-      undirected,
-    );
-    const actual = computeStructuralMetrics(
-      STRUCTURE_GRAPH.nodes,
-      STRUCTURE_GRAPH.edges,
-      undirected,
-    );
+it('coincide con NetworkX en densidad, agrupamiento y componentes', async () => {
+  const undirected = { directed: false, useWeight: true };
+  const reference = await referenceNetworkxStructure(
+    STRUCTURE_GRAPH.nodes,
+    STRUCTURE_GRAPH.edges,
+    undirected,
+  );
+  const actual = computeStructuralMetrics(
+    STRUCTURE_GRAPH.nodes,
+    STRUCTURE_GRAPH.edges,
+    undirected,
+  );
 
-    expect(actual.density).toBeCloseTo(reference.density, 8);
-    expect(actual.averageClustering).toBeCloseTo(reference.averageClustering, 8);
-    for (const [nodeId, value] of Object.entries(reference.clustering)) {
-      expect(actual.clustering[nodeId]).toBeCloseTo(value, 8);
-    }
-    expect(actual.weaklyConnectedComponents).toEqual(
-      reference.weaklyConnectedComponents,
-    );
-    expect(actual.stronglyConnectedComponents).toEqual(
-      reference.stronglyConnectedComponents,
-    );
+  expect(actual.density).toBeCloseTo(reference.density, 8);
+  expect(actual.averageClustering).toBeCloseTo(reference.averageClustering, 8);
+  for (const [nodeId, value] of Object.entries(reference.clustering)) {
+    expect(actual.clustering[nodeId]).toBeCloseTo(value, 8);
+  }
+  expect(actual.weaklyConnectedComponents).toEqual(
+    reference.weaklyConnectedComponents,
+  );
+  expect(actual.stronglyConnectedComponents).toEqual(
+    reference.stronglyConnectedComponents,
+  );
 
-    const directed = { directed: true, useWeight: false };
-    const directedRef = await referenceNetworkxStructure(
-      DIRECTED_COMPONENTS_GRAPH.nodes,
-      DIRECTED_COMPONENTS_GRAPH.edges,
-      directed,
-    );
-    const directedActual = computeStructuralMetrics(
-      DIRECTED_COMPONENTS_GRAPH.nodes,
-      DIRECTED_COMPONENTS_GRAPH.edges,
-      directed,
-    );
-    expect(directedActual.density).toBeCloseTo(directedRef.density, 8);
-    expect(directedActual.weaklyConnectedComponents).toEqual(
-      directedRef.weaklyConnectedComponents,
-    );
-    expect(directedActual.stronglyConnectedComponents).toEqual(
-      directedRef.stronglyConnectedComponents,
-    );
-    expect(directedActual.weaklyConnectedComponents).toEqual([
-      ['a', 'b', 'c', 'd'],
-    ]);
-    expect(directedActual.stronglyConnectedComponents).toEqual([
-      ['a', 'b', 'c'],
-      ['d'],
-    ]);
-  },
-  60_000,
-);
+  const directed = { directed: true, useWeight: false };
+  const directedRef = await referenceNetworkxStructure(
+    DIRECTED_COMPONENTS_GRAPH.nodes,
+    DIRECTED_COMPONENTS_GRAPH.edges,
+    directed,
+  );
+  const directedActual = computeStructuralMetrics(
+    DIRECTED_COMPONENTS_GRAPH.nodes,
+    DIRECTED_COMPONENTS_GRAPH.edges,
+    directed,
+  );
+  expect(directedActual.density).toBeCloseTo(directedRef.density, 8);
+  expect(directedActual.weaklyConnectedComponents).toEqual(
+    directedRef.weaklyConnectedComponents,
+  );
+  expect(directedActual.stronglyConnectedComponents).toEqual(
+    directedRef.stronglyConnectedComponents,
+  );
+  expect(directedActual.weaklyConnectedComponents).toEqual([
+    ['a', 'b', 'c', 'd'],
+  ]);
+  expect(directedActual.stronglyConnectedComponents).toEqual([
+    ['a', 'b', 'c'],
+    ['d'],
+  ]);
+}, 60_000);
 
-it(
-  'coincide con NetworkX en rutas ponderadas y K alternativas',
-  async () => {
-    const options = { directed: false, useWeight: true };
-    const identity = await referenceNetworkxPaths(
-      PATH_GRAPH.nodes,
-      PATH_GRAPH.edges,
-      'a',
-      'c',
-      2,
-      'identity',
-      options,
-    );
-    const actualIdentity = findWeightedPaths(PATH_GRAPH.nodes, PATH_GRAPH.edges, {
-      ...options,
-      source: 'a',
-      target: 'c',
-      k: 2,
-      cost: 'identity',
-    });
-    expect(actualIdentity.map((path) => path.nodeIds)).toEqual(
-      identity.paths.map((path) => path.nodeIds),
-    );
-    for (const [index, path] of actualIdentity.entries()) {
-      expect(path.cost).toBeCloseTo(identity.paths[index]!.cost, 8);
-    }
+it('coincide con NetworkX en rutas ponderadas y K alternativas', async () => {
+  const options = { directed: false, useWeight: true };
+  const identity = await referenceNetworkxPaths(
+    PATH_GRAPH.nodes,
+    PATH_GRAPH.edges,
+    'a',
+    'c',
+    2,
+    'identity',
+    options,
+  );
+  const actualIdentity = findWeightedPaths(PATH_GRAPH.nodes, PATH_GRAPH.edges, {
+    ...options,
+    source: 'a',
+    target: 'c',
+    k: 2,
+    cost: 'identity',
+  });
+  expect(actualIdentity.map((path) => path.nodeIds)).toEqual(
+    identity.paths.map((path) => path.nodeIds),
+  );
+  for (const [index, path] of actualIdentity.entries()) {
+    expect(path.cost).toBeCloseTo(identity.paths[index]!.cost, 8);
+  }
 
-    const reciprocal = await referenceNetworkxPaths(
-      PATH_GRAPH.nodes,
-      PATH_GRAPH.edges,
-      'a',
-      'd',
-      2,
-      'reciprocal',
-      options,
-    );
-    const actualReciprocal = findWeightedPaths(PATH_GRAPH.nodes, PATH_GRAPH.edges, {
+  const reciprocal = await referenceNetworkxPaths(
+    PATH_GRAPH.nodes,
+    PATH_GRAPH.edges,
+    'a',
+    'd',
+    2,
+    'reciprocal',
+    options,
+  );
+  const actualReciprocal = findWeightedPaths(
+    PATH_GRAPH.nodes,
+    PATH_GRAPH.edges,
+    {
       ...options,
       source: 'a',
       target: 'd',
       k: 2,
       cost: 'reciprocal',
-    });
-    expect(actualReciprocal.map((path) => path.nodeIds)).toEqual(
-      reciprocal.paths.map((path) => path.nodeIds),
-    );
-  },
-  60_000,
-);
+    },
+  );
+  expect(actualReciprocal.map((path) => path.nodeIds)).toEqual(
+    reciprocal.paths.map((path) => path.nodeIds),
+  );
+}, 60_000);
 
-it(
-  'coincide con NetworkX en predicción de enlaces',
-  async () => {
-    const options = { directed: false, hops: 2 };
-    for (const method of LINK_METHODS) {
-      const reference = await referenceNetworkxLinks(
-        LINK_GRAPH.nodes,
-        LINK_GRAPH.edges,
-        method,
-        options,
-      );
-      const actual = predictLinks(LINK_GRAPH.nodes, LINK_GRAPH.edges, {
-        ...options,
-        method,
-      });
-      const actualScores: Record<string, number> = {};
-      for (const suggestion of actual) {
-        actualScores[`${suggestion.source}|${suggestion.target}`] = suggestion.score;
-      }
-      for (const [pair, score] of Object.entries(reference.scores)) {
-        if (score <= 0) {
-          expect(actualScores[pair]).toBeUndefined();
-          continue;
-        }
-        expect(actualScores[pair]).toBeCloseTo(score, 8);
-      }
+it('coincide con NetworkX en predicción de enlaces', async () => {
+  const options = { directed: false, hops: 2 };
+  for (const method of LINK_METHODS) {
+    const reference = await referenceNetworkxLinks(
+      LINK_GRAPH.nodes,
+      LINK_GRAPH.edges,
+      method,
+      options,
+    );
+    const actual = predictLinks(LINK_GRAPH.nodes, LINK_GRAPH.edges, {
+      ...options,
+      method,
+    });
+    const actualScores: Record<string, number> = {};
+    for (const suggestion of actual) {
+      actualScores[`${suggestion.source}|${suggestion.target}`] =
+        suggestion.score;
     }
-  },
-  60_000,
-);
+    for (const [pair, score] of Object.entries(reference.scores)) {
+      if (score <= 0) {
+        expect(actualScores[pair]).toBeUndefined();
+        continue;
+      }
+      expect(actualScores[pair]).toBeCloseTo(score, 8);
+    }
+  }
+}, 60_000);
 
 it('usa coste recíproco por defecto porque el peso expresa afinidad', () => {
   const identity = findWeightedPaths(PATH_GRAPH.nodes, PATH_GRAPH.edges, {
@@ -244,27 +237,16 @@ it('limita los candidatos a vecinos cercanos sin evaluar todos los pares', () =>
       { source: 'z', target: 'x', weight: 1 },
     ],
   };
-  const graph = snapshotAnalyticsGraph(
-    twoCliques.nodes,
-    twoCliques.edges,
-    { directed: false },
-  );
-  const pairs = nearbyNonAdjacentPairs(
-    graph,
-    2,
-    undirectedAdjacency(graph),
-  );
+  const graph = snapshotAnalyticsGraph(twoCliques.nodes, twoCliques.edges, {
+    directed: false,
+  });
+  const pairs = nearbyNonAdjacentPairs(graph, 2, undirectedAdjacency(graph));
   expect(pairs).toEqual([]);
-  expect(predictLinks(twoCliques.nodes, twoCliques.edges, { directed: false })).toEqual(
-    [],
-  );
+  expect(
+    predictLinks(twoCliques.nodes, twoCliques.edges, { directed: false }),
+  ).toEqual([]);
 
-  const pathNodes = [
-    { id: 'a' },
-    { id: 'b' },
-    { id: 'c' },
-    { id: 'd' },
-  ];
+  const pathNodes = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
   const pathEdges = [
     { source: 'a', target: 'b', weight: 1 },
     { source: 'b', target: 'c', weight: 1 },
@@ -323,7 +305,11 @@ it('define resultados para grafos vacíos y no muta la entrada', () => {
   const beforeNodes = structuredClone(nodes);
   const beforeEdges = structuredClone(edges);
   computeStructuralMetrics(nodes, edges, { directed: false });
-  findWeightedPaths(nodes, edges, { source: 'a', target: 'd', directed: false });
+  findWeightedPaths(nodes, edges, {
+    source: 'a',
+    target: 'd',
+    directed: false,
+  });
   expect(nodes).toEqual(beforeNodes);
   expect(edges).toEqual(beforeEdges);
 });
@@ -361,12 +347,24 @@ it('nunca sugiere una relación ya existente', () => {
           ),
         );
         for (const suggestion of suggestions) {
-          expect(existing.has(`${suggestion.source}|${suggestion.target}`)).toBe(
-            false,
-          );
+          expect(
+            existing.has(`${suggestion.source}|${suggestion.target}`),
+          ).toBe(false);
         }
       },
     ),
     { numRuns: 25 },
   );
+});
+
+it('calcula componentes fuertes en cadenas largas sin desbordar la pila', () => {
+  const nodes = Array.from({ length: 20_000 }, (_, index) => ({
+    id: String(index),
+  }));
+  const edges = nodes.slice(1).map((node, index) => ({
+    source: String(index),
+    target: node.id,
+  }));
+  const metrics = computeStructuralMetrics(nodes, edges, { directed: true });
+  expect(metrics.stronglyConnectedComponents).toHaveLength(nodes.length);
 });

@@ -29,12 +29,13 @@ export function pageRankCentrality(
 
   const damping = options.damping ?? 0.85;
   const { maxIterations, tolerance } = resolveIterativeOptions(options);
+  const strengths = new Map(nodeIds.map((id) => [id, outStrength(graph, id)]));
   const ranks = new Map(nodeIds.map((id) => [id, 1 / n]));
   let converged = false;
 
   for (let iteration = 0; iteration < maxIterations; iteration += 1) {
     const danglingSum = nodeIds.reduce((sum, id) => {
-      return outStrength(graph, id) === 0 ? sum + (ranks.get(id) ?? 0) : sum;
+      return strengths.get(id) === 0 ? sum + (ranks.get(id) ?? 0) : sum;
     }, 0);
     const base = (1 - damping) / n + (damping * danglingSum) / n;
     const next = new Map<string, number>();
@@ -43,7 +44,7 @@ export function pageRankCentrality(
     for (const id of nodeIds) {
       let incoming = 0;
       for (const edge of graph.inNeighbors.get(id) ?? []) {
-        const strength = outStrength(graph, edge.target);
+        const strength = strengths.get(edge.target) ?? 0;
         if (strength === 0) {
           continue;
         }

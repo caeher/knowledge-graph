@@ -25,10 +25,7 @@ export interface WeightedPathRequest extends AnalyticsAlgorithmOptions {
 }
 
 export type LinkPredictionMethod =
-  | 'common-neighbors'
-  | 'jaccard'
-  | 'adamic-adar'
-  | 'resource-allocation';
+  'common-neighbors' | 'jaccard' | 'adamic-adar' | 'resource-allocation';
 
 export interface LinkSuggestion {
   readonly source: string;

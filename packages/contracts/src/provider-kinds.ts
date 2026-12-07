@@ -17,12 +17,7 @@ export type EntityCapability = 'dictionary' | 'rules' | 'llm' | 'composite';
 export type KeywordCapability = 'tf-idf' | 'yake' | 'incremental-corpus';
 export type EmbeddingCapability = 'batch';
 export type RelationshipCapability =
-  | 'dictionary'
-  | 'rules'
-  | 'llm'
-  | 'structural'
-  | 'pattern'
-  | 'composite';
+  'dictionary' | 'rules' | 'llm' | 'structural' | 'pattern' | 'composite';
 export type CodeParserCapability = never;
 export type SimilarityCapability = never;
 export type CommunityCapability =

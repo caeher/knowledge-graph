@@ -27,7 +27,9 @@ function filterEdges(
     return [...edges];
   }
   const allowed = new Set(types);
-  return edges.filter((edge) => edge.type !== undefined && allowed.has(edge.type));
+  return edges.filter(
+    (edge) => edge.type !== undefined && allowed.has(edge.type),
+  );
 }
 
 export function buildAnalyticsGraph(
@@ -62,7 +64,8 @@ export function buildAnalyticsGraph(
       target: edge.source,
       weight,
     });
-    if (!directed) {
+    // Una relación sin dirección se recorre en ambos sentidos en cualquier modo.
+    if ((!directed || edge.directed === false) && edge.source !== edge.target) {
       outBuckets.get(edge.target)!.push({ target: edge.source, weight });
       inBuckets.get(edge.source)!.push({ target: edge.target, weight });
     }

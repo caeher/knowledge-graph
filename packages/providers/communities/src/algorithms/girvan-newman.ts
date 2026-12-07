@@ -1,9 +1,13 @@
 import {
+  compareIds,
   KnowledgeGraphValidationError,
   type CommunityDetectionOptions,
 } from '@knowledge-graph/contracts';
 
 import type { WeightedCommunityGraph } from '../community-graph.js';
+
+/** Su coste crece con `E² · V`; por encima conviene Leiden. */
+export const DEFAULT_GIRVAN_NEWMAN_MAX_NODES = 500;
 
 function undirectedKey(left: string, right: string): string {
   return left < right ? `${left}\0${right}` : `${right}\0${left}`;
@@ -134,7 +138,7 @@ function highestBetweennessEdge(
   let bestKey: string | undefined;
   let bestScore = -1;
   for (const [key, score] of [...scores.entries()].sort((left, right) =>
-    left[0].localeCompare(right[0]),
+    compareIds(left[0], right[0]),
   )) {
     if (score > bestScore) {
       bestScore = score;
@@ -168,6 +172,15 @@ export function girvanNewman(
         path: 'options.maxCommunities',
         reason:
           'girvan-newman requires a positive integer maxCommunities size limit.',
+      },
+    ]);
+  }
+  const maxNodes = options.maxNodes ?? DEFAULT_GIRVAN_NEWMAN_MAX_NODES;
+  if (graph.nodeIds.length > maxNodes) {
+    throw new KnowledgeGraphValidationError([
+      {
+        path: 'options.maxNodes',
+        reason: `girvan-newman is limited to ${String(maxNodes)} nodes and the graph has ${String(graph.nodeIds.length)}. Use leiden or raise maxNodes.`,
       },
     ]);
   }

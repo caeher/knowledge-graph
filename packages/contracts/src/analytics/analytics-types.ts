@@ -88,7 +88,9 @@ export interface AnalyticsRunResult {
   readonly globalAnnotations: readonly AnalyticsGlobalAnnotation[];
 }
 
-export function isAnalyticsAlgorithm(value: string): value is AnalyticsAlgorithm {
+export function isAnalyticsAlgorithm(
+  value: string,
+): value is AnalyticsAlgorithm {
   return (
     value === 'degree' ||
     value === 'pagerank' ||
