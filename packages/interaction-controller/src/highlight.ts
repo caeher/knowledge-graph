@@ -1,19 +1,18 @@
 import type { GraphSnapshot } from '@knowledge-graph/graph-model';
 import {
-  createSnapshotGraphQuerySource,
   expandNeighborhood,
   findShortestPath,
+  type GraphQuerySource,
 } from '@knowledge-graph/query-engine';
 
 export async function neighborIdsFor(
-  snapshot: GraphSnapshot,
+  source: GraphQuerySource,
   nodeIds: readonly string[],
   depth: number,
 ): Promise<readonly string[]> {
   if (nodeIds.length === 0 || depth <= 0) {
     return [];
   }
-  const source = createSnapshotGraphQuerySource({ snapshot });
   const neighborhood = await expandNeighborhood(source, {
     nodeIds,
     depth,
@@ -27,11 +26,10 @@ export async function neighborIdsFor(
 }
 
 export async function pathIdsFor(
-  snapshot: GraphSnapshot,
+  source: GraphQuerySource,
   fromNodeId: string,
   toNodeId: string,
 ): Promise<readonly string[]> {
-  const source = createSnapshotGraphQuerySource({ snapshot });
   const path = await findShortestPath(source, {
     fromNodeId,
     toNodeId,

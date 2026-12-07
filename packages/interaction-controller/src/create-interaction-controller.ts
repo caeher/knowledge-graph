@@ -1,8 +1,14 @@
 import type { GraphSnapshot } from '@knowledge-graph/graph-model';
+import {
+  createSnapshotGraphQuerySource,
+  expandNeighborhood,
+  type GraphQuerySource,
+} from '@knowledge-graph/query-engine';
 
 import { DEFAULT_INTERACTION_STATE } from './defaults.js';
 import { shallowEqual } from './equals.js';
 import { neighborIdsFor, pathIdsFor, searchNodeIds } from './highlight.js';
+import { projectVisibleGraph } from './projection.js';
 import { catalogFromIds } from './prune.js';
 import { reduceInteractionState } from './reduce.js';
 import {
@@ -12,13 +18,23 @@ import {
 import type {
   InteractionAction,
   InteractionGraphCatalog,
+  InteractionPositions,
+  InteractionProjection,
   InteractionState,
   SelectorEquals,
   Unsubscribe,
 } from './types.js';
+import {
+  emptyWorkingGraph,
+  mergeWorkingGraph,
+  workingGraphFromSnapshot,
+  workingGraphToSnapshot,
+  type WorkingGraph,
+} from './working-graph.js';
 
 export interface CreateInteractionControllerOptions {
   readonly graph?: GraphSnapshot;
+  readonly source?: GraphQuerySource;
   readonly initialState?: InteractionState;
 }
 
@@ -33,6 +49,12 @@ export interface InteractionController {
   dispatch(action: InteractionAction): InteractionState;
   batch(actions: readonly InteractionAction[]): InteractionState;
   setGraph(snapshot: GraphSnapshot | undefined): InteractionState;
+  setSource(source: GraphQuerySource | undefined): void;
+  project(): InteractionProjection;
+  collapseCommunity(communityId: string): InteractionState;
+  expandCommunity(communityId: string): InteractionState;
+  setPositions(positions: InteractionPositions): InteractionState;
+  loadNeighbors(nodeIds?: readonly string[]): Promise<InteractionState>;
   highlightNeighbors(nodeIds?: readonly string[]): Promise<InteractionState>;
   highlightPath(
     fromNodeId: string,
@@ -54,17 +76,21 @@ const NAVIGATION_TYPES: ReadonlySet<InteractionAction['type']> = new Set([
   'set-active-community',
   'set-depth',
   'set-viewport',
+  'collapse-community',
+  'expand-community',
+  'set-focus',
 ]);
 
-function catalogFromGraph(
-  snapshot: GraphSnapshot | undefined,
+function catalogFromWorking(
+  working: WorkingGraph,
+  complete: boolean,
 ): InteractionGraphCatalog | undefined {
-  if (snapshot === undefined) {
+  if (!complete) {
     return undefined;
   }
   return catalogFromIds(
-    snapshot.nodes.map((node) => node.id),
-    snapshot.communities.map((community) => community.id),
+    [...working.nodes.keys()],
+    [...working.communities.keys()],
   );
 }
 
@@ -72,7 +98,13 @@ export function createInteractionController(
   options: CreateInteractionControllerOptions = {},
 ): InteractionController {
   let graph = options.graph;
-  let catalog = catalogFromGraph(graph);
+  let source = options.source;
+  let completeSnapshot = options.graph !== undefined;
+  let working =
+    options.graph === undefined
+      ? emptyWorkingGraph()
+      : workingGraphFromSnapshot(options.graph);
+  let catalog = catalogFromWorking(working, completeSnapshot);
   let state = options.initialState ?? DEFAULT_INTERACTION_STATE;
   if (catalog !== undefined) {
     state = reduceInteractionState(state, { type: 'restore', state }, catalog);
@@ -131,6 +163,21 @@ export function createInteractionController(
     return state;
   };
 
+  const resolveSource = (): GraphQuerySource | undefined => {
+    if (source !== undefined) {
+      return source;
+    }
+    if (graph !== undefined) {
+      return createSnapshotGraphQuerySource({ snapshot: graph });
+    }
+    if (working.nodes.size > 0) {
+      return createSnapshotGraphQuerySource({
+        snapshot: workingGraphToSnapshot(working),
+      });
+    }
+    return undefined;
+  };
+
   const controller: InteractionController = {
     getSnapshot(): InteractionState {
       return state;
@@ -173,7 +220,12 @@ export function createInteractionController(
     },
     setGraph(snapshot: GraphSnapshot | undefined): InteractionState {
       graph = snapshot;
-      catalog = catalogFromGraph(snapshot);
+      completeSnapshot = snapshot !== undefined;
+      working =
+        snapshot === undefined
+          ? emptyWorkingGraph()
+          : workingGraphFromSnapshot(snapshot);
+      catalog = catalogFromWorking(working, completeSnapshot);
       const next = reduceInteractionState(
         state,
         { type: 'restore', state },
@@ -185,6 +237,59 @@ export function createInteractionController(
       }
       return state;
     },
+    setSource(nextSource: GraphQuerySource | undefined): void {
+      source = nextSource;
+    },
+    project(): InteractionProjection {
+      return projectVisibleGraph(workingGraphToSnapshot(working), state);
+    },
+    collapseCommunity(communityId: string): InteractionState {
+      return apply({ type: 'collapse-community', communityId }, true);
+    },
+    expandCommunity(communityId: string): InteractionState {
+      return apply({ type: 'expand-community', communityId }, true);
+    },
+    setPositions(positions: InteractionPositions): InteractionState {
+      return apply({ type: 'set-positions', positions }, false);
+    },
+    async loadNeighbors(
+      nodeIds?: readonly string[],
+    ): Promise<InteractionState> {
+      const querySource = resolveSource();
+      const seeds =
+        nodeIds === undefined || nodeIds.length === 0
+          ? state.focusNodeId !== null
+            ? [state.focusNodeId]
+            : state.selection
+          : nodeIds;
+      if (querySource === undefined || seeds.length === 0 || state.depth <= 0) {
+        return state;
+      }
+      const neighborhood = await expandNeighborhood(querySource, {
+        nodeIds: seeds,
+        depth: state.depth,
+        direction: 'both',
+        edgeTypes:
+          state.filters.edgeTypes.length > 0
+            ? state.filters.edgeTypes
+            : undefined,
+      });
+      mergeWorkingGraph(working, neighborhood.nodes, neighborhood.edges);
+      for (const communityId of [
+        ...state.filters.communityIds,
+        ...state.collapsedCommunityIds,
+        ...(state.activeCommunityId === null ? [] : [state.activeCommunityId]),
+      ]) {
+        const community = await querySource.getCommunity?.(communityId);
+        if (community !== undefined) {
+          working.communities.set(community.id, community);
+        }
+      }
+      if (completeSnapshot) {
+        catalog = catalogFromWorking(working, true);
+      }
+      return state;
+    },
     async highlightNeighbors(
       nodeIds?: readonly string[],
     ): Promise<InteractionState> {
@@ -192,24 +297,31 @@ export function createInteractionController(
         nodeIds === undefined || nodeIds.length === 0
           ? state.selection
           : nodeIds;
-      if (graph === undefined) {
+      const querySource = resolveSource();
+      if (querySource === undefined) {
         return apply({ type: 'highlight-neighbors', nodeIds: [] }, false);
       }
-      const neighbors = await neighborIdsFor(graph, seeds, state.depth);
+      const neighbors = await neighborIdsFor(
+        querySource,
+        seeds,
+        state.depth,
+      );
       return apply({ type: 'highlight-neighbors', nodeIds: neighbors }, false);
     },
     async highlightPath(
       fromNodeId: string,
       toNodeId: string,
     ): Promise<InteractionState> {
-      if (graph === undefined) {
+      const querySource = resolveSource();
+      if (querySource === undefined) {
         return apply({ type: 'highlight-path', nodeIds: [] }, false);
       }
-      const path = await pathIdsFor(graph, fromNodeId, toNodeId);
+      const path = await pathIdsFor(querySource, fromNodeId, toNodeId);
       return apply({ type: 'highlight-path', nodeIds: path }, false);
     },
     search(query: string): InteractionState {
-      const nodeIds = graph === undefined ? [] : searchNodeIds(graph, query);
+      const overlay = workingGraphToSnapshot(working);
+      const nodeIds = searchNodeIds(overlay, query);
       return apply(
         {
           type: 'batch',

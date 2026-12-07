@@ -1,11 +1,14 @@
 import { DEFAULT_INTERACTION_STATE } from './defaults.js';
 import { addIds, removeIds, reuseIds, toggleId, uniqueSorted } from './ids.js';
+import { positionsEqual } from './positions.js';
 import {
   emptyFiltersIfDefault,
   mergeFilters,
   pruneInteractionState,
+  reusePositions,
 } from './prune.js';
 import type {
+  CommunityViewSnapshot,
   InteractionAction,
   InteractionGraphCatalog,
   InteractionState,
@@ -47,6 +50,22 @@ function withIds(
     return state;
   }
   return { ...state, [field]: reused };
+}
+
+function omitCommunityView(
+  views: InteractionState['communityViews'],
+  communityId: string,
+): InteractionState['communityViews'] {
+  if (views[communityId] === undefined) {
+    return views;
+  }
+  const next: { [id: string]: CommunityViewSnapshot } = {};
+  for (const [id, snapshot] of Object.entries(views)) {
+    if (id !== communityId) {
+      next[id] = snapshot;
+    }
+  }
+  return next;
 }
 
 export function reduceInteractionState(
@@ -165,6 +184,86 @@ export function reduceInteractionState(
       const viewport = mergeViewport(state.viewport, action.viewport);
       return viewport === state.viewport ? state : { ...state, viewport };
     }
+    case 'set-positions': {
+      const positions = reusePositions(state.positions, action.positions);
+      return positions === state.positions ? state : { ...state, positions };
+    }
+    case 'collapse-community': {
+      const communityId = action.communityId;
+      if (state.collapsedCommunityIds.includes(communityId)) {
+        return state;
+      }
+      if (
+        catalog !== undefined &&
+        !catalog.communityIds.has(communityId)
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        collapsedCommunityIds: addIds(state.collapsedCommunityIds, [
+          communityId,
+        ]),
+        communityViews: {
+          ...state.communityViews,
+          [communityId]: {
+            positions: state.positions,
+            viewport: state.viewport,
+          },
+        },
+      };
+    }
+    case 'expand-community': {
+      const communityId = action.communityId;
+      if (!state.collapsedCommunityIds.includes(communityId)) {
+        return state;
+      }
+      const saved = state.communityViews[communityId];
+      const next: InteractionState = {
+        ...state,
+        collapsedCommunityIds: removeIds(state.collapsedCommunityIds, [
+          communityId,
+        ]),
+        communityViews: omitCommunityView(state.communityViews, communityId),
+      };
+      if (saved === undefined) {
+        return next;
+      }
+      const positions = positionsEqual(next.positions, saved.positions)
+        ? next.positions
+        : saved.positions;
+      const viewport =
+        next.viewport.x === saved.viewport.x &&
+        next.viewport.y === saved.viewport.y &&
+        next.viewport.zoom === saved.viewport.zoom
+          ? next.viewport
+          : saved.viewport;
+      return { ...next, positions, viewport };
+    }
+    case 'set-focus': {
+      const nodeId = action.nodeId;
+      if (nodeId === state.focusNodeId) {
+        return state;
+      }
+      if (
+        nodeId !== null &&
+        catalog !== undefined &&
+        !catalog.nodeIds.has(nodeId)
+      ) {
+        return state.focusNodeId === null
+          ? state
+          : { ...state, focusNodeId: null };
+      }
+      return { ...state, focusNodeId: nodeId };
+    }
+    case 'set-show-isolated-nodes':
+      return action.show === state.showIsolatedNodes
+        ? state
+        : { ...state, showIsolatedNodes: action.show };
+    case 'set-show-inter-community-edges':
+      return action.show === state.showInterCommunityEdges
+        ? state
+        : { ...state, showInterCommunityEdges: action.show };
     case 'restore':
       return pruneInteractionState(action.state, catalog);
     case 'reset':
