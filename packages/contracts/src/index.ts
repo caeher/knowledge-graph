@@ -59,3 +59,48 @@ export {
   parseStandardSchema,
   parseStandardSchemaSync,
 } from './validation.js';
+export { assertCapability, supports } from './provider-capabilities.js';
+export type {
+  ProcessingContext,
+  ProviderContext,
+  ProviderEventEmitter,
+  ProviderLogger,
+  ProviderResolver,
+  ProviderWorkspace,
+} from './provider-context.js';
+export type {
+  AnalyticsCapability,
+  CacheCapability,
+  CapabilityForKind,
+  ChunkingCapability,
+  CodeParserCapability,
+  CommunityCapability,
+  EmbeddingCapability,
+  EntityCapability,
+  EntityResolutionCapability,
+  GraphStorageCapability,
+  KeywordCapability,
+  LayoutCapability,
+  LlmCapability,
+  MergedProviderCategoryCapabilityMap,
+  ParserCapability,
+  ProviderCategoryCapabilityMap,
+  ProviderCategoryCapabilityMapAugmentation,
+  ProviderKind,
+  RelationshipCapability,
+  RetrievalCapability,
+  SerializationCapability,
+  SimilarityCapability,
+  SourceCapability,
+  VectorStorageCapability,
+} from './provider-kinds.js';
+export { BUILTIN_PROVIDER_KINDS } from './provider-kinds.js';
+export type {
+  ProviderDisposeFn,
+  ProviderExecution,
+  ProviderHealthCheckFn,
+  ProviderHealthCheckResult,
+  ProviderInitializeFn,
+  ProviderLifecycleState,
+} from './provider-lifecycle.js';
+export type { Provider } from './provider.js';

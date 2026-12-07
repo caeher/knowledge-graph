@@ -36,6 +36,35 @@ con rutas explícitas.
 (`apiKey`, `token`, etc.) y nunca incluyen el valor resuelto en errores ni contexto
 serializado.
 
+## Providers (contrato base)
+
+`Provider` expone `name`, `version`, `kind`, `capabilities`, `execution` (`local` |
+`remote`) y los ganchos opcionales `initialize`, `healthCheck` y `dispose`.
+
+`ProviderContext` inyecta `logger`, emisor de eventos (`events`) y resolución de otros
+providers (`providers`). `ProcessingContext` añade `signal`, `workspace`, `executionId` y
+`logger` por ejecución.
+
+El mapa `ProviderCategoryCapabilityMap` enumera las categorías integradas (source, parser,
+chunking, llm, graph-storage, etc.). Para registrar una categoría nueva sin editar este
+paquete, amplíe `ProviderCategoryCapabilityMapAugmentation` mediante augmentación de
+módulo:
+
+```ts
+declare module '@knowledge-graph/contracts' {
+  interface ProviderCategoryCapabilityMapAugmentation {
+    readonly 'my-category': 'cap-a' | 'cap-b';
+  }
+}
+```
+
+Use `supports(provider, capability)` antes de operaciones opcionales y
+`assertCapability()` para fallar con `KnowledgeGraphUnsupportedCapabilityError` cuando la
+capacidad no está declarada.
+
+Los estados de ciclo de vida exportados son: `registered`, `initializing`, `ready`, `failed`
+y `disposed`.
+
 ## Dependencias
 
 Depende de `@knowledge-graph/graph-model` solo para tipos JSON en serialización segura.

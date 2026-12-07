@@ -1,0 +1,81 @@
+/** Capacidades por categoría; cada issue de categoría puede ampliar su unión. */
+export type SourceCapability = 'batch' | 'incremental' | 'remote';
+export type ParserCapability = never;
+export type ChunkingCapability = never;
+export type EntityCapability = never;
+export type KeywordCapability = never;
+export type EmbeddingCapability = 'batch';
+export type RelationshipCapability = never;
+export type CodeParserCapability = never;
+export type SimilarityCapability = never;
+export type CommunityCapability = never;
+export type AnalyticsCapability = never;
+export type EntityResolutionCapability = never;
+export type GraphStorageCapability = never;
+export type VectorStorageCapability = never;
+export type LayoutCapability = never;
+export type SerializationCapability = never;
+export type LlmCapability = 'batch' | 'streaming' | 'structured_output';
+export type RetrievalCapability = never;
+export type CacheCapability = 'namespaces' | 'ttl';
+
+/**
+ * Mapa de categorías integradas y su capacidad asociada.
+ * Amplíe {@link ProviderCategoryCapabilityMapAugmentation} desde otro paquete
+ * para registrar categorías sin editar este módulo.
+ */
+export interface ProviderCategoryCapabilityMap {
+  readonly analytics: AnalyticsCapability;
+  readonly cache: CacheCapability;
+  readonly chunking: ChunkingCapability;
+  readonly community: CommunityCapability;
+  readonly 'code-parser': CodeParserCapability;
+  readonly embedding: EmbeddingCapability;
+  readonly entity: EntityCapability;
+  readonly 'entity-resolution': EntityResolutionCapability;
+  readonly 'graph-storage': GraphStorageCapability;
+  readonly keyword: KeywordCapability;
+  readonly layout: LayoutCapability;
+  readonly llm: LlmCapability;
+  readonly parser: ParserCapability;
+  readonly relationship: RelationshipCapability;
+  readonly retrieval: RetrievalCapability;
+  readonly serialization: SerializationCapability;
+  readonly similarity: SimilarityCapability;
+  readonly source: SourceCapability;
+  readonly 'vector-storage': VectorStorageCapability;
+}
+
+/** Punto de augmentación para nuevas categorías de provider. */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- intentional extension seam
+export interface ProviderCategoryCapabilityMapAugmentation {}
+
+export type MergedProviderCategoryCapabilityMap =
+  ProviderCategoryCapabilityMap & ProviderCategoryCapabilityMapAugmentation;
+
+export type ProviderKind = keyof MergedProviderCategoryCapabilityMap;
+
+export type CapabilityForKind<K extends ProviderKind> =
+  MergedProviderCategoryCapabilityMap[K];
+
+export const BUILTIN_PROVIDER_KINDS = [
+  'analytics',
+  'cache',
+  'chunking',
+  'community',
+  'code-parser',
+  'embedding',
+  'entity',
+  'entity-resolution',
+  'graph-storage',
+  'keyword',
+  'layout',
+  'llm',
+  'parser',
+  'relationship',
+  'retrieval',
+  'serialization',
+  'similarity',
+  'source',
+  'vector-storage',
+] as const satisfies readonly ProviderKind[];

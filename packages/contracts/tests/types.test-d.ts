@@ -1,5 +1,8 @@
 import type {
+  CapabilityForKind,
   KnowledgeGraphErrorCode,
+  Provider,
+  ProviderKind,
   SecretRef,
   StandardSchema,
   ValidationIssue,
@@ -36,4 +39,29 @@ test('StandardSchema keeps vendor validate contract', () => {
 
 test('SecretRef requires kind and id', () => {
   expectTypeOf<SecretRef['kind']>().toEqualTypeOf<'secret_ref'>();
+});
+
+declare module '../src/provider-kinds.js' {
+  interface ProviderCategoryCapabilityMapAugmentation {
+    readonly 'demo-extension': DemoExtensionCapability;
+  }
+}
+
+type DemoExtensionCapability = 'prefetch';
+
+test('provider kinds can be extended via augmentation', () => {
+  expectTypeOf<'demo-extension'>().toMatchTypeOf<ProviderKind>();
+  expectTypeOf<'prefetch'>().toMatchTypeOf<
+    CapabilityForKind<'demo-extension'>
+  >();
+
+  const extended = {
+    name: 'demo',
+    version: '0.0.1',
+    kind: 'demo-extension',
+    execution: 'local',
+    capabilities: ['prefetch'],
+  } satisfies Provider<'demo-extension'>;
+
+  expectTypeOf(extended.kind).toEqualTypeOf<'demo-extension'>();
 });
