@@ -1,0 +1,28 @@
+# @knowledge-graph/integration-vue
+
+Capa fina de Vue 3 sobre `@knowledge-graph/interaction-controller`. Plugin y
+composables equivalentes a los hooks de React. La lógica permanece en el
+controlador.
+
+`vue` es `peerDependency` (>= 3). Compatible con SSR: no toca `window` ni
+`document`.
+
+## Uso
+
+```js
+import { createInteractionController } from '@knowledge-graph/interaction-controller';
+import {
+  createInteractionPlugin,
+  useInteractionSelector,
+  useInteractionQuery,
+  useInteractionSearch,
+} from '@knowledge-graph/integration-vue';
+
+const controller = createInteractionController({ graph });
+app.use(createInteractionPlugin(controller));
+```
+
+Un selector no notifica si su valor no cambia. Las consultas se cancelan al
+desmontar o al cambiar las dependencias.
+
+Ejemplo ejecutable en `example/` (Vue llega por CDN).

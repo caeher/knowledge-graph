@@ -1,0 +1,27 @@
+# @knowledge-graph/integration-react
+
+Capa fina de React sobre `@knowledge-graph/interaction-controller`. La lógica
+de exploración permanece en el controlador; aquí solo hay contexto y hooks.
+
+`react` es `peerDependency` (>= 18). Compatible con SSR: no toca `window` ni
+`document`, y los selectores usan `useSyncExternalStore`.
+
+## Uso
+
+```js
+import { createInteractionController } from '@knowledge-graph/interaction-controller';
+import {
+  InteractionProvider,
+  useInteractionSelector,
+  useInteractionQuery,
+  useInteractionSearch,
+} from '@knowledge-graph/integration-react';
+
+const controller = createInteractionController({ graph });
+```
+
+Un selector no vuelve a renderizar el componente si su valor no cambia. Las
+consultas se cancelan al desmontar o al cambiar las dependencias.
+
+Ejemplo ejecutable en `example/` (React llega por CDN; no hace falta instalarlo
+en este paquete).

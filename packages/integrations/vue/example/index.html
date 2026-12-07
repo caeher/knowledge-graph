@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Knowledge Graph · Vue</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "vue": "https://esm.sh/vue@3",
+          "@knowledge-graph/integration-vue": "../dist/index.js",
+          "@knowledge-graph/interaction-controller": "../../interaction-controller/dist/index.js",
+          "@knowledge-graph/graph-view": "../../graph-view/dist/index.js",
+          "@knowledge-graph/graph-model": "../../graph-model/dist/index.js",
+          "@knowledge-graph/query-engine": "../../query-engine/dist/index.js",
+          "@knowledge-graph/contracts": "../../contracts/dist/index.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

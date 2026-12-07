@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Knowledge Graph · React</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "https://esm.sh/react@18",
+          "react-dom/client": "https://esm.sh/react-dom@18/client",
+          "@knowledge-graph/integration-react": "../dist/index.js",
+          "@knowledge-graph/interaction-controller": "../../interaction-controller/dist/index.js",
+          "@knowledge-graph/graph-view": "../../graph-view/dist/index.js",
+          "@knowledge-graph/graph-model": "../../graph-model/dist/index.js",
+          "@knowledge-graph/query-engine": "../../query-engine/dist/index.js",
+          "@knowledge-graph/contracts": "../../contracts/dist/index.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
