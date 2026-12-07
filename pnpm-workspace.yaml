@@ -1,0 +1,5 @@
+packages:
+  - 'packages/*'
+  - 'packages/{providers,storage,layouts,adapters,integrations}/*'
+  - 'apps/*'
+  - 'examples/*'

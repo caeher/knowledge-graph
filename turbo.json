@@ -1,0 +1,20 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "typecheck": { "dependsOn": ["^typecheck", "^build"], "outputs": [] },
+    "lint": { "dependsOn": ["^lint"], "outputs": [] },
+    "test": { "dependsOn": ["^test", "^build"], "outputs": ["coverage/**"] }
+  },
+  "globalDependencies": [
+    "tsconfig*.json",
+    "eslint.config.mjs",
+    "tooling/**",
+    "vitest.config.ts",
+    ".prettierrc.json",
+    ".prettierignore"
+  ]
+}
