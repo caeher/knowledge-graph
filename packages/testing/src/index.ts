@@ -13,4 +13,11 @@ export {
   type CacheConformanceFactory,
   type DefineCacheConformanceSuiteOptions,
 } from './cache/conformance.js';
+export {
+  defineLlmConformanceSuite,
+  type DefineLlmConformanceSuiteOptions,
+  type LlmConformanceFactory,
+  type LlmConformanceFactoryResult,
+  type LlmConformanceObservability,
+} from './llm/conformance.js';
 export { createTestProcessingContext } from './processing-context.js';

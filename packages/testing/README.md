@@ -34,3 +34,14 @@ No exigen recuperar el vector idéntico bit a bit tras normalización del motor.
 
 Este paquete incluye un doble mínimo **solo en pruebas** para validar la suite; no sustituye
 el producto de almacenamiento vectorial en memoria (issue #15).
+
+## Suite de conformidad de modelos de lenguaje
+
+La función `defineLlmConformanceSuite` registra pruebas de Vitest reutilizables.
+Cada implementación (`packages/providers/openai`, `packages/providers/ollama`, etc.)
+importa la suite en su propio `tests/**/*.test.ts` y provee una fábrica de `LlmProvider`
+con respuestas grabadas o `fetch` inyectable.
+
+Las pruebas obligatorias cubren generación, uso de tokens, modelo configurable,
+streaming y salida estructurada. Las pruebas condicionales se omiten si la capacidad no
+está declarada en `provider.capabilities`.
