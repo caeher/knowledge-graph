@@ -1,0 +1,42 @@
+import type { JsonObject } from '@knowledge-graph/graph-model';
+
+import { KG_NS } from './iri.js';
+
+/** Contexto embebido por defecto: nunca es una URL remota. */
+export const DEFAULT_JSON_LD_CONTEXT: JsonObject = {
+  '@vocab': KG_NS,
+  schema: 'https://schema.org/',
+  skos: 'http://www.w3.org/2004/02/skos/core#',
+  prov: 'http://www.w3.org/ns/prov#',
+  xsd: 'http://www.w3.org/2001/XMLSchema#',
+  rdfs: 'http://www.w3.org/2000/01/rdf-schema#',
+  dcterms: 'http://purl.org/dc/terms/',
+  kg: KG_NS,
+  kind: 'kg:kind',
+  nodeType: 'kg:nodeType',
+  relationshipType: 'kg:relationshipType',
+  source: { '@id': 'kg:source', '@type': '@id' },
+  target: { '@id': 'kg:target', '@type': '@id' },
+  weight: { '@id': 'kg:weight', '@type': 'xsd:double' },
+  confidence: { '@id': 'kg:confidence', '@type': 'xsd:double' },
+  directed: { '@id': 'kg:directed', '@type': 'xsd:boolean' },
+  label: 'kg:label',
+  aliases: 'kg:aliases',
+  content: 'kg:content',
+  propertiesJson: { '@id': 'kg:properties', '@type': 'kg:json' },
+  metadataJson: { '@id': 'kg:metadata', '@type': 'kg:json' },
+  hasProvenance: { '@id': 'kg:hasProvenance', '@type': '@id' },
+  schemaVersion: 'kg:schemaVersion',
+  title: 'schema:name',
+  description: 'schema:description',
+  member: { '@id': 'kg:member', '@type': '@id' },
+  createdAt: { '@id': 'kg:createdAt', '@type': 'xsd:dateTime' },
+  updatedAt: { '@id': 'kg:updatedAt', '@type': 'xsd:dateTime' },
+  origin: 'kg:origin',
+  provider: 'kg:provider',
+  method: 'kg:method',
+  documentId: 'kg:documentId',
+  chunkId: 'kg:chunkId',
+  textRangeStart: { '@id': 'kg:textRangeStart', '@type': 'xsd:integer' },
+  textRangeEnd: { '@id': 'kg:textRangeEnd', '@type': 'xsd:integer' },
+};
