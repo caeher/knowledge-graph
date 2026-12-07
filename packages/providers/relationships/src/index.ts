@@ -54,3 +54,12 @@ export {
   createRulesRelationshipProvider,
   type RulesRelationshipProviderOptions,
 } from './create-rules-relationship-provider.js';
+export {
+  extractSemanticSimilarityRelationships,
+  type SemanticSimilarityOptions,
+} from './extract-semantic-similarity-relationships.js';
+export {
+  createSemanticSimilarityRelationshipProvider,
+  type SemanticSimilarityRelationshipProvider,
+  type SemanticSimilarityRelationshipProviderOptions,
+} from './create-semantic-similarity-relationship-provider.js';

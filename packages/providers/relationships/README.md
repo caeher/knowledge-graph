@@ -46,3 +46,10 @@ resuelven al azar.
 término presente en todos los documentos no domine, y acota los pares evaluados
 por fragmento. `createRulesRelationshipProvider` acepta reglas declarativas
 (tipos, patrones, propiedades) o funciones, sin modificar el núcleo.
+
+## Similitud semántica
+
+`createSemanticSimilarityRelationshipProvider` consulta los K vecinos en un
+`VectorStorageProvider` de búsqueda exacta, agrega similitud de chunks a
+documentos (`SIMILAR_TO` no dirigida) y conserva los chunks y el modelo que la
+justifican. El coste es lineal en K, no en el cuadrado de elementos.

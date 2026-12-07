@@ -8,6 +8,8 @@ import type { CooccurrenceRelationshipProviderOptions } from './create-cooccurre
 import { createCooccurrenceRelationshipProvider } from './create-cooccurrence-relationship-provider.js';
 import type { RulesRelationshipProviderOptions } from './create-rules-relationship-provider.js';
 import { createRulesRelationshipProvider } from './create-rules-relationship-provider.js';
+import type { SemanticSimilarityRelationshipProviderOptions } from './create-semantic-similarity-relationship-provider.js';
+import { createSemanticSimilarityRelationshipProvider } from './create-semantic-similarity-relationship-provider.js';
 import type { StructuralRelationshipProviderOptions } from './create-structural-relationship-provider.js';
 import { createStructuralRelationshipProvider } from './create-structural-relationship-provider.js';
 
@@ -17,6 +19,7 @@ export interface CreateRelationshipProviderOptions {
   readonly structural?: StructuralRelationshipProviderOptions | undefined;
   readonly cooccurrence?: CooccurrenceRelationshipProviderOptions | undefined;
   readonly rules?: RulesRelationshipProviderOptions | undefined;
+  readonly similarity?: SemanticSimilarityRelationshipProviderOptions | undefined;
 }
 
 /**
@@ -35,6 +38,11 @@ export function createRelationshipProvider(
   }
   if (options.rules !== undefined) {
     members.push(createRulesRelationshipProvider(options.rules));
+  }
+  if (options.similarity !== undefined) {
+    members.push(
+      createSemanticSimilarityRelationshipProvider(options.similarity),
+    );
   }
 
   if (members.length === 0) {

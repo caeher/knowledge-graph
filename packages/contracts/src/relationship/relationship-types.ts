@@ -46,6 +46,10 @@ export interface RelationshipMention {
   readonly documentId: string;
   readonly chunkId: string;
   readonly textRange?: SourceTextRange | undefined;
+  /** Chunk vecino que justifica una relación ``SIMILAR_TO``. */
+  readonly relatedChunkId?: string | undefined;
+  /** Modelo de embeddings que produjo los vectores comparados. */
+  readonly model?: string | undefined;
 }
 
 export type RelationshipWarningCode =
