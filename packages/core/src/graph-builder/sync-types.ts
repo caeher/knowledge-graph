@@ -2,6 +2,7 @@ import type {
   GraphIngestSourceInput,
   SourceDocumentOrigin,
 } from '@knowledge-graph/contracts';
+import type { OrphanNodePolicy } from './orphan-node-policy.js';
 
 export type GraphSyncSource = string | GraphIngestSourceInput;
 
@@ -27,6 +28,7 @@ export interface GraphSyncOptions {
   readonly executionId?: string | undefined;
   /** Clasifica los cambios sin escribir ni emitir eventos. */
   readonly dryRun?: boolean | undefined;
+  readonly orphanNodes?: OrphanNodePolicy | undefined;
 }
 
 export interface GraphSyncReport {

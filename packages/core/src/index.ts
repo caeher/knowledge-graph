@@ -8,6 +8,7 @@ export type {
   GraphBuildReport,
   GraphPipelinePreset,
 } from './graph-builder/graph-builder-types.js';
+export type { OrphanNodePolicy } from './graph-builder/orphan-node-policy.js';
 export type {
   GraphSyncChangeKind,
   GraphSyncEntry,

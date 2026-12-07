@@ -7,6 +7,7 @@ import {
   isGraphInlineDocumentInput,
   isIngestDocumentInput,
   mimeTypeFromIngestType,
+  type GraphDocumentMetadata,
   type GraphIngestInput,
   type GraphIngestOptions,
   type GraphIngestReport,
@@ -28,6 +29,7 @@ import {
   INGEST_BODY_METADATA_KEY,
   INGEST_TYPE_METADATA_KEY,
   INLINE_DOCUMENT_URI_PREFIX,
+  LAST_BUILT_CHECKSUM_METADATA_KEY,
   SOURCE_FINGERPRINT_METADATA_KEY,
 } from '../graph-builder/ingest-document-keys.js';
 import type { ProviderRegistry } from '../provider-registry-types.js';
@@ -102,14 +104,10 @@ function buildReport(
   };
 }
 
-async function resolveStatus(
-  documentId: string,
+function resolveStatusFromPrior(
+  prior: GraphDocumentMetadata | undefined,
   checksum: string,
-  ctx: ProcessingContext,
-  storage: GraphStorageProvider,
-): Promise<IngestDocumentStatus> {
-  const existing = await storage.getDocumentMetadata([documentId], ctx);
-  const prior = existing[0];
+): IngestDocumentStatus {
   if (prior === undefined) {
     return 'ingested';
   }
@@ -137,9 +135,25 @@ export async function persistIngestedDocument(
   const documentId =
     options?.documentId ??
     (await deriveIngestDocumentId(ctx.workspace.root, payload.origin.uri));
+  const [prior] = await deps.storage.getDocumentMetadata([documentId], ctx);
   const resolvedStatus =
-    options?.forceStatus ??
-    (await resolveStatus(documentId, checksum, ctx, deps.storage));
+    options?.forceStatus ?? resolveStatusFromPrior(prior, checksum);
+  const lastBuiltChecksum =
+    typeof prior?.metadata[LAST_BUILT_CHECKSUM_METADATA_KEY] === 'string'
+      ? prior.metadata[LAST_BUILT_CHECKSUM_METADATA_KEY]
+      : undefined;
+  const priorFingerprint = prior?.metadata[SOURCE_FINGERPRINT_METADATA_KEY];
+  const fingerprint =
+    options?.fingerprint ??
+    (priorFingerprint !== null &&
+    typeof priorFingerprint === 'object' &&
+    !Array.isArray(priorFingerprint)
+      ? priorFingerprint
+      : undefined);
+  const priorIngestType = prior?.metadata[INGEST_TYPE_METADATA_KEY];
+  const ingestType =
+    options?.ingestType ??
+    (typeof priorIngestType === 'string' ? priorIngestType : undefined);
 
   const title =
     payload.title ??
@@ -186,12 +200,15 @@ export async function persistIngestedDocument(
             ...(payload.encoding !== undefined
               ? { encoding: payload.encoding }
               : {}),
-            ...(options?.ingestType === undefined
+            ...(ingestType === undefined
               ? {}
-              : { [INGEST_TYPE_METADATA_KEY]: options.ingestType }),
-            ...(options?.fingerprint === undefined
+              : { [INGEST_TYPE_METADATA_KEY]: ingestType }),
+            ...(fingerprint === undefined
               ? {}
-              : { [SOURCE_FINGERPRINT_METADATA_KEY]: options.fingerprint }),
+              : { [SOURCE_FINGERPRINT_METADATA_KEY]: fingerprint }),
+            ...(lastBuiltChecksum === undefined
+              ? {}
+              : { [LAST_BUILT_CHECKSUM_METADATA_KEY]: lastBuiltChecksum }),
           },
           updatedAt: now,
         },

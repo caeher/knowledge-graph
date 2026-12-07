@@ -5,6 +5,7 @@ import type {
   PipelineRunStatus,
 } from '@knowledge-graph/pipeline';
 import type { ProviderKind } from '@knowledge-graph/contracts';
+import type { OrphanNodePolicy } from './orphan-node-policy.js';
 
 /** Preajustes del pipeline de construcción del grafo. */
 export type GraphPipelinePreset = 'notes' | 'documents' | 'code';
@@ -28,6 +29,8 @@ export interface GraphBuildOptions {
   readonly forceExecution?: PipelineForceExecution | undefined;
   readonly invalidateDocuments?: readonly string[] | undefined;
   readonly onProgress?: ((progress: GraphBuildProgress) => void) | undefined;
+  /** Política para nodos que se quedan sin evidencia extraída. */
+  readonly orphanNodes?: OrphanNodePolicy | undefined;
 }
 
 export interface GraphBuildReport {

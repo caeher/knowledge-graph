@@ -325,6 +325,8 @@ function createKnowledgeGraphView(
           registry: shared.registry,
           events: shared.events,
           limits: shared.limits,
+          vectorIndexDeps: shared.vectorIndexDeps,
+          pipeline: shared.pipeline,
           createContext: (partial) => graph.createProcessingContext(partial),
         },
         source,

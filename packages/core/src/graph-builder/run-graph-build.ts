@@ -3,6 +3,7 @@ import type {
   GraphStorageProvider,
   KnowledgeGraphLimits,
   ProcessingContext,
+  VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 import type { EventBus } from '@knowledge-graph/event-system';
 import { runPipeline } from '@knowledge-graph/pipeline';
@@ -21,9 +22,13 @@ import {
   type GraphPipelinePreset,
 } from './graph-builder-types.js';
 import {
+  listRemovedDocumentIds,
   loadIngestedDocuments,
+  stampLastBuiltChecksums,
   toPipelineDocuments,
 } from './load-ingested-documents.js';
+import { resolveOrphanNodePolicy } from './orphan-node-policy.js';
+import { retireDocumentEvidence } from './retire-document-evidence.js';
 import type { GraphBuildPersistResultRef } from './stages/persist-stage.js';
 
 export interface GraphBuildServiceDeps {
@@ -90,6 +95,43 @@ export async function runGraphBuild(
     ...(options?.signal === undefined ? {} : { signal: options.signal }),
   });
   const documents = await loadIngestedDocuments(deps.storage, ctx);
+  const orphanNodes = resolveOrphanNodePolicy(
+    options?.orphanNodes ?? deps.pipeline?.orphanNodes,
+  );
+  const cache =
+    deps.registry.list('cache').length === 0
+      ? undefined
+      : (deps.registry.get('cache') as CacheProvider);
+  const vectorStorage =
+    deps.registry.list('vector-storage').length === 0
+      ? undefined
+      : (deps.registry.get('vector-storage') as VectorStorageProvider);
+  const retireDeps = {
+    storage: deps.storage,
+    events: deps.events,
+    limits: deps.limits,
+    ctx,
+    ...(cache === undefined ? {} : { cache }),
+    ...(vectorStorage === undefined ? {} : { vectorStorage }),
+    vectorIndexDeps: deps.vectorIndexDeps,
+    extraVectorCollections: deps.pipeline?.vectorCollections ?? [],
+  };
+  const removedIds = await listRemovedDocumentIds(deps.storage, ctx);
+  await retireDocumentEvidence(retireDeps, removedIds, {
+    orphanNodes,
+    deleteVectors: true,
+  });
+  const changedIds = documents
+    .filter(
+      (document) =>
+        document.checksum !== undefined &&
+        document.checksum !== document.lastBuiltChecksum,
+    )
+    .map((document) => document.documentId);
+  await retireDocumentEvidence(retireDeps, changedIds, {
+    orphanNodes,
+    deleteVectors: false,
+  });
   const persistResultRef: GraphBuildPersistResultRef = { current: undefined };
   const plan = createBuildStages({
     registry: deps.registry,
@@ -138,6 +180,9 @@ export async function runGraphBuild(
   });
 
   const persistStageOutput = persistCounts(persistResultRef);
+  if (pipeline.status === 'completed') {
+    await stampLastBuiltChecksums(deps.storage, ctx, documents);
+  }
   return {
     status: pipeline.status,
     pipelineId: pipeline.pipelineId,

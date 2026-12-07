@@ -61,6 +61,11 @@ const preview = await graph.sync('filesystem', { dryRun: true });
 const applied = await graph.sync({ source: 'filesystem' });
 ```
 
+`graph.build()` retira la evidencia extraída de documentos actualizados o dados de baja,
+recalcula peso y confianza, borra relaciones vacías y aplica `pipeline.orphanNodes`
+(`delete` por defecto, o `keep` / `mark`). Conserva nodos y relaciones con procedencia
+`manual`.
+
 ## Construcción manual
 
 `graph.nodes` y `graph.edges` exponen `add`, `addMany`, `upsert`, `get`, `update`, `remove` y

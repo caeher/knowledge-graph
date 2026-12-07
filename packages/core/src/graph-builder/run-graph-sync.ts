@@ -2,12 +2,14 @@ import {
   deriveIngestDocumentId,
   isGraphIngestSourceInput,
   KnowledgeGraphConfigurationError,
+  type CacheProvider,
   type GraphDocumentMetadata,
   type GraphStorageProvider,
   type KnowledgeGraphLimits,
   type ProcessingContext,
   type SourceListingEntry,
   type SourceProvider,
+  type VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 import type { EventBus } from '@knowledge-graph/event-system';
 
@@ -18,6 +20,10 @@ import {
 } from '../ingest/run-graph-ingest.js';
 import type { ProviderRegistry } from '../provider-registry-types.js';
 import { REMOVED_DOCUMENT_STATUS } from './ingest-document-keys.js';
+import { resolveOrphanNodePolicy } from './orphan-node-policy.js';
+import { retireDocumentEvidence } from './retire-document-evidence.js';
+import type { VectorIndexServiceDeps } from '../vectors/vector-index-service.js';
+import type { KnowledgeGraphPipelineConfig } from '../knowledge-graph-types.js';
 import {
   fingerprintFromListing,
   fingerprintToJson,
@@ -38,6 +44,8 @@ export interface GraphSyncServiceDeps {
   readonly registry: ProviderRegistry;
   readonly events: EventBus;
   readonly limits: KnowledgeGraphLimits;
+  readonly vectorIndexDeps: VectorIndexServiceDeps;
+  readonly pipeline: KnowledgeGraphPipelineConfig | undefined;
   readonly createContext: (partial?: {
     readonly signal?: AbortSignal | undefined;
     readonly executionId?: string | undefined;
@@ -390,13 +398,47 @@ export async function runGraphSync(
     }
   }
 
+  const removedIds: string[] = [];
   if (listingComplete && !ctx.signal.aborted) {
     for (const record of activeStored) {
       if (claimed.has(record.documentId)) {
         continue;
       }
       results.push(await markRemoved(deps, record, ctx, dryRun));
+      if (!dryRun) {
+        removedIds.push(record.documentId);
+      }
     }
+  }
+
+  if (removedIds.length > 0) {
+    const cache =
+      deps.registry.list('cache').length === 0
+        ? undefined
+        : (deps.registry.get('cache') as CacheProvider);
+    const vectorStorage =
+      deps.registry.list('vector-storage').length === 0
+        ? undefined
+        : (deps.registry.get('vector-storage') as VectorStorageProvider);
+    await retireDocumentEvidence(
+      {
+        storage: deps.storage,
+        events: deps.events,
+        limits: deps.limits,
+        ctx,
+        ...(cache === undefined ? {} : { cache }),
+        ...(vectorStorage === undefined ? {} : { vectorStorage }),
+        vectorIndexDeps: deps.vectorIndexDeps,
+        extraVectorCollections: deps.pipeline?.vectorCollections ?? [],
+      },
+      removedIds,
+      {
+        orphanNodes: resolveOrphanNodePolicy(
+          options?.orphanNodes ?? deps.pipeline?.orphanNodes,
+        ),
+        deleteVectors: true,
+      },
+    );
   }
 
   return {

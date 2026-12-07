@@ -32,6 +32,7 @@ import type {
   GraphBuildReport,
   GraphPipelinePreset,
 } from './graph-builder/graph-builder-types.js';
+import type { OrphanNodePolicy } from './graph-builder/orphan-node-policy.js';
 import type {
   GraphSyncOptions,
   GraphSyncReport,
@@ -48,6 +49,7 @@ import type {
 import type { GraphBacklink } from './relationships/list-relationship-backlinks.js';
 
 export type { GraphBacklink } from './relationships/list-relationship-backlinks.js';
+export type { OrphanNodePolicy } from './graph-builder/orphan-node-policy.js';
 export type {
   GraphSyncChangeKind,
   GraphSyncEntry,
@@ -102,6 +104,8 @@ export interface KnowledgeGraphPipelineConfig {
   readonly minKeywordScore?: number | undefined;
   /** Confianza mínima para materializar un nodo de entidad. */
   readonly minEntityConfidence?: number | undefined;
+  /** Política para nodos que se quedan sin evidencia extraída. */
+  readonly orphanNodes?: OrphanNodePolicy | undefined;
 }
 
 export interface CreateKnowledgeGraphOptions {
