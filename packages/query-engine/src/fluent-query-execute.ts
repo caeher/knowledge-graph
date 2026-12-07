@@ -15,6 +15,11 @@ import type { GraphQuerySource } from './graph-query-source.js';
 import { loadNodes } from './load-nodes.js';
 import { expandNeighborhood } from './neighborhoods.js';
 import type { GraphQueryEngineContext } from './query-engine-context.js';
+import {
+  executeSemanticSearch,
+  requireSemanticDependencies,
+  type SemanticSearchResult,
+} from './semantic-search.js';
 import { createTextSearchIndex } from './text-search-index.js';
 import { syncTextIndexFromSource } from './text-search-sync.js';
 import type { TextSearchHit } from './text-search-types.js';
@@ -49,6 +54,7 @@ export function canDelegateCount(
     definition.nodes?.ids === undefined &&
     !expandsNeighbors(definition) &&
     definition.search === undefined &&
+    definition.semantic === undefined &&
     parseFluentWhereClauses(definition.where).fullyDelegated
   );
 }
@@ -140,6 +146,43 @@ async function applyTextSearch(
   return { nodes: ranked, matches: hits };
 }
 
+async function selectSemanticNodes(
+  source: GraphQuerySource,
+  definition: GraphFluentQueryDefinition,
+  context: GraphQueryEngineContext,
+): Promise<{
+  readonly nodes: GraphNode[];
+  readonly semantic: SemanticSearchResult;
+}> {
+  const semantic = definition.semantic;
+  if (semantic === undefined) {
+    throw new KnowledgeGraphConfigurationError(
+      'Semantic node selection requires a semantic clause.',
+    );
+  }
+  const result = await executeSemanticSearch(
+    requireSemanticDependencies(context.semantic),
+    semantic,
+  );
+  const loaded = await loadNodes(
+    source,
+    result.hits.map((hit) => hit.nodeId),
+  );
+  const where = parseFluentWhereClauses(definition.where);
+  const types = resolveNodeTypes(definition);
+  const ids = definition.nodes?.ids;
+  const nodes = result.hits
+    .map((hit) => loaded.get(hit.nodeId))
+    .filter((node): node is GraphNode => node !== undefined)
+    .filter(
+      (node) =>
+        (types === undefined || types.includes(node.type)) &&
+        (ids === undefined || ids.includes(node.id)) &&
+        where.matches(node),
+    );
+  return { nodes, semantic: result };
+}
+
 export async function executeFluentQueryDefinition(
   source: GraphQuerySource,
   definition: GraphFluentQueryDefinition,
@@ -153,7 +196,15 @@ export async function executeFluentQueryDefinition(
   }
   assertNotCancelled(source.signal);
 
-  let nodes = await selectNodes(source, definition);
+  let semanticResult: SemanticSearchResult | undefined;
+  let nodes: GraphNode[];
+  if (definition.semantic !== undefined) {
+    const selected = await selectSemanticNodes(source, definition, context);
+    nodes = selected.nodes;
+    semanticResult = selected.semantic;
+  } else {
+    nodes = await selectNodes(source, definition);
+  }
   const searched = await applyTextSearch(source, definition, context, nodes);
   nodes = searched.nodes;
   const searchMatches = searched.matches;
@@ -177,7 +228,8 @@ export async function executeFluentQueryDefinition(
 
   const order = createNodeOrder(definition.orderBy);
   const relevanceOrder =
-    definition.search !== undefined && (definition.orderBy?.length ?? 0) === 0;
+    (definition.search !== undefined || definition.semantic !== undefined) &&
+    (definition.orderBy?.length ?? 0) === 0;
   const sorted = relevanceOrder ? nodes : order.sort(nodes);
   const start =
     after === undefined
@@ -207,23 +259,32 @@ export async function executeFluentQueryDefinition(
   });
 
   const pageIds = new Set(page.map((node) => node.id));
-  const result: GraphFluentQueryResult = {
+  return {
     nodes: page,
     edges: pageEdges,
     nextCursor:
       end < sorted.length && last !== undefined
         ? order.cursorOf(last)
         : undefined,
+    ...(definition.search === undefined
+      ? {}
+      : {
+          search: {
+            matches: searchMatches.filter((hit) => pageIds.has(hit.nodeId)),
+          },
+        }),
+    ...(semanticResult === undefined
+      ? {}
+      : {
+          semantic: {
+            matches: semanticResult.hits.filter((hit) =>
+              pageIds.has(hit.nodeId),
+            ),
+            partial: semanticResult.partial,
+            plan: semanticResult.plan,
+          },
+        }),
   };
-  if (definition.search !== undefined) {
-    return {
-      ...result,
-      search: {
-        matches: searchMatches.filter((hit) => pageIds.has(hit.nodeId)),
-      },
-    };
-  }
-  return result;
 }
 
 /** Total de nodos que cumplen la consulta, sin tener en cuenta la paginación. */

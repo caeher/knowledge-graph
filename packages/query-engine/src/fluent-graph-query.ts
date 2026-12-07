@@ -17,6 +17,10 @@ import type {
 } from './fluent-query-types.js';
 import type { GraphQuerySource } from './graph-query-source.js';
 import type { GraphQueryEngineContext } from './query-engine-context.js';
+import {
+  explainSemanticSearch,
+  type SemanticSearchOptions,
+} from './semantic-search.js';
 import type {
   GraphFluentTextSearch,
   TextSearchQueryOptions,
@@ -40,6 +44,10 @@ export interface FluentGraphQuery {
   limit(value: number): FluentGraphQuery;
   after(cursor: string): FluentGraphQuery;
   search(text: string, options?: TextSearchQueryOptions): FluentGraphQuery;
+  semantic(
+    query: string | readonly number[],
+    options?: SemanticSearchOptions,
+  ): FluentGraphQuery;
   explain(): GraphFluentQueryExplain;
   execute(): Promise<GraphFluentQueryResult>;
   stream(): AsyncGenerator<GraphNode>;
@@ -172,8 +180,32 @@ export function createFluentGraphQuery(
       );
     },
 
+    semantic(query, options = {}) {
+      const semantic = {
+        query,
+        ...(options.topK === undefined ? {} : { topK: options.topK }),
+        ...(options.minScore === undefined
+          ? {}
+          : { minScore: options.minScore }),
+        ...(options.groupBy === undefined ? {} : { groupBy: options.groupBy }),
+        ...(options.filter === undefined ? {} : { filter: options.filter }),
+      };
+      return createFluentGraphQuery(
+        source,
+        { ...definition, semantic },
+        context,
+      );
+    },
+
     explain() {
-      return { plan: planFluentQuery(definition) };
+      const plan = planFluentQuery(definition);
+      if (definition.semantic === undefined || context.semantic === undefined) {
+        return { plan };
+      }
+      return {
+        plan,
+        semantic: explainSemanticSearch(context.semantic, definition.semantic),
+      };
     },
 
     execute() {

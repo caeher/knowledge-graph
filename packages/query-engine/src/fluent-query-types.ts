@@ -2,6 +2,11 @@ import type { GraphStorageFilter } from '@knowledge-graph/contracts';
 import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
 
 import type {
+  GraphFluentSemanticSearch,
+  SemanticFilterPlan,
+  SemanticSearchHit,
+} from './semantic-search.js';
+import type {
   GraphFluentTextSearch,
   TextSearchHit,
 } from './text-search-types.js';
@@ -77,6 +82,7 @@ export interface GraphFluentQueryDefinition {
   readonly limit?: number | undefined;
   readonly after?: string | undefined;
   readonly search?: GraphFluentTextSearch | undefined;
+  readonly semantic?: GraphFluentSemanticSearch | undefined;
 }
 
 export type GraphFluentExecutionTarget = 'storage' | 'memory';
@@ -101,8 +107,16 @@ export interface GraphFluentQueryResult {
         readonly matches: readonly TextSearchHit[];
       }
     | undefined;
+  readonly semantic?:
+    | {
+        readonly matches: readonly SemanticSearchHit[];
+        readonly partial: boolean;
+        readonly plan: SemanticFilterPlan;
+      }
+    | undefined;
 }
 
 export interface GraphFluentQueryExplain {
   readonly plan: GraphFluentQueryPlan;
+  readonly semantic?: SemanticFilterPlan | undefined;
 }

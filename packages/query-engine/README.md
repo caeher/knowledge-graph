@@ -17,8 +17,8 @@ con `engine.query()`.
 ## Consulta fluida básica
 
 Constructor inmutable encadenable: `nodes`, `where`, `neighbors`, `relationships`,
-`minConfidence`, `minWeight`, `search`, `orderBy`, `limit`, `after`, más `execute`,
-`stream`, `count`, `first` y `explain`.
+`minConfidence`, `minWeight`, `search`, `semantic`, `orderBy`, `limit`, `after`, más
+`execute`, `stream`, `count`, `first` y `explain`.
 
 ```ts
 const results = await engine
@@ -42,6 +42,15 @@ almacenamiento no ofrece búsqueda textual. Normaliza acentos y mayúsculas
 (`analisis` encuentra `análisis`), admite prefijos y tolerancia a errores, y
 devuelve fragmentos con la posición de cada coincidencia. Se combina con
 `nodes`, `where` y `neighbors`.
+
+## Búsqueda semántica
+
+`.semantic(texto | vector, { topK, minScore, groupBy, filter })` consulta el
+`VectorStorageProvider` de la colección del espacio de embeddings activo. Los
+filtros se trasladan al motor cuando declara `pre-filter` y los operadores; si
+no, se aplican después ampliando candidatos. Un vector de dimensión distinta se
+rechaza antes de consultar. `explain()` indica qué filtros se empujaron. Si no
+se alcanzan `topK` coincidencias existentes, el resultado marca `partial`.
 
 ## Recorridos
 

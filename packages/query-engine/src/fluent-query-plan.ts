@@ -60,6 +60,15 @@ export function planFluentQuery(
     }
   }
 
+  if (definition.semantic !== undefined) {
+    steps.push({
+      id: 'semantic-search',
+      description:
+        'Buscar por significado en el almacenamiento vectorial del espacio de embeddings activo.',
+      target: 'storage',
+    });
+  }
+
   if (definition.search !== undefined) {
     steps.push({
       id: 'text-search',

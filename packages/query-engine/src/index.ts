@@ -21,6 +21,14 @@ export type {
   TextSearchQueryOptions,
   TextSearchSnippet,
 } from './text-search-types.js';
+export type {
+  GraphFluentSemanticSearch,
+  SemanticFilterPlan,
+  SemanticGroupBy,
+  SemanticSearchHit,
+  SemanticSearchOptions,
+  SemanticSearchResult,
+} from './semantic-search.js';
 export {
   createFluentGraphQuery,
   type FluentGraphQuery,
