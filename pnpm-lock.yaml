@@ -114,6 +114,9 @@ importers:
         specifier: workspace:*
         version: link:../event-system
     devDependencies:
+      '@knowledge-graph/storage-memory':
+        specifier: workspace:*
+        version: link:../storage/memory
       '@knowledge-graph/testing':
         specifier: workspace:*
         version: link:../testing

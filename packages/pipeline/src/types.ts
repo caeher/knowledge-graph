@@ -1,4 +1,6 @@
 import type {
+  CacheProvider,
+  JsonValue,
   ProcessingContext,
   ProviderKind,
   ProviderResolver,
@@ -54,6 +56,10 @@ export interface StageDefinition<
   readonly dependsOn?: readonly string[] | undefined;
   readonly requiresProviders?: readonly StageProviderRequirement[] | undefined;
   readonly onError?: StageErrorPolicy | undefined;
+  /** Si es `false`, la etapa no lee ni persiste resultados en la caché de etapa. */
+  readonly storable?: boolean | undefined;
+  /** Configuración que participa en la clave de caché de la etapa. */
+  readonly cacheConfig?: JsonValue | undefined;
   readonly run: (
     ctx: StageRunContext,
     input: TInput,
@@ -67,11 +73,18 @@ export type AnyStageDefinition = StageDefinition<StageInputBag, unknown>;
 export interface StageExecutionStats {
   readonly stageId: string;
   readonly durationMs: number;
+  /** Elementos ejecutados en esta corrida (no reutilizados). */
+  readonly computed: number;
+  /** Elementos servidos desde caché de etapa. */
+  readonly reused: number;
   readonly processed: number;
   readonly skipped: number;
   readonly failed: number;
   readonly degraded: number;
 }
+
+/** Fuerza recomputo total o desde una etapa y sus dependientes. */
+export type PipelineForceExecution = boolean | { readonly fromStageId: string };
 
 export type PipelineRunStatus = 'completed' | 'failed' | 'cancelled';
 
@@ -101,4 +114,9 @@ export interface RunPipelineOptions {
   /** Máximo de etapas o elementos documento/chunk ejecutándose a la vez. */
   readonly concurrency?: number | undefined;
   readonly executionId?: string | undefined;
+  readonly cache?: CacheProvider | undefined;
+  readonly cacheNamespace?: string | undefined;
+  readonly forceExecution?: PipelineForceExecution | undefined;
+  /** Invalida la caché de etapa etiquetada por documento antes de ejecutar. */
+  readonly invalidateDocuments?: readonly string[] | undefined;
 }

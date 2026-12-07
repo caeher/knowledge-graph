@@ -1,5 +1,9 @@
 export { defineStage, asAnyStageDefinition } from './define-stage.js';
 export { runPipeline } from './execute-pipeline.js';
+export {
+  PIPELINE_STAGE_CACHE_NAMESPACE,
+  pipelineDocumentCacheTag,
+} from './stage-cache.js';
 export { createExecutionId } from './execution-id.js';
 export {
   activeStages,
@@ -22,6 +26,7 @@ export type {
   PipelineChunk,
   PipelineDocument,
   PipelineExecutionReport,
+  PipelineForceExecution,
   PipelineRunStatus,
   RunPipelineOptions,
   StageDefinition,

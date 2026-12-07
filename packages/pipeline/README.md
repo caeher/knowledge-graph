@@ -13,8 +13,13 @@ fallos parciales y mutaciones sobre pipelines existentes.
 - Aplicar políticas de error por etapa: detener, omitir el documento o degradar.
 - Emitir `pipeline:started`, `pipeline:completed` y `pipeline:failed` en el bus
   de eventos inyectado.
+- Reutilizar resultados de etapas **almacenables** mediante un `CacheProvider`
+  opcional: clave con hash de entrada, versión de etapa, providers, versión del
+  provider y `cacheConfig`; etiquetas por documento para invalidación; informe con
+  `computed` y `reused`; `forceExecution` para forzar recomputo total o desde una
+  etapa y sus dependientes.
 
-La reutilización/caché de resultados por etapa se aborda en issues posteriores.
+Las etapas con `storable: false` siempre se ejecutan y no usan la caché de etapa.
 
 ## Uso básico
 

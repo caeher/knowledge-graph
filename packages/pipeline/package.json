@@ -20,6 +20,7 @@
     "@knowledge-graph/event-system": "workspace:*"
   },
   "devDependencies": {
+    "@knowledge-graph/storage-memory": "workspace:*",
     "@knowledge-graph/testing": "workspace:*",
     "fast-check": "^4.3.0",
     "typescript": "~5.9.3",
