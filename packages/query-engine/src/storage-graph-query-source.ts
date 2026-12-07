@@ -29,6 +29,12 @@ export function createStorageGraphQuerySource(
         const [node] = await storage.getNodes([id], ctx);
         return node;
       },
+      listNodes(query) {
+        return storage.listNodes(query, ctx);
+      },
+      countNodes(query) {
+        return storage.countNodes(query, ctx);
+      },
     };
   }
   const sourceWithNative: GraphQuerySource = {
@@ -40,6 +46,12 @@ export function createStorageGraphQuerySource(
     async getNode(id) {
       const [node] = await storage.getNodes([id], ctx);
       return node;
+    },
+    listNodes(query) {
+      return storage.listNodes(query, ctx);
+    },
+    countNodes(query) {
+      return storage.countNodes(query, ctx);
     },
     traverseNative(
       query: GraphStorageTraversalQuery,

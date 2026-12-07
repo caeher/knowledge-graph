@@ -1,5 +1,9 @@
 import type { GraphStorageTraversalStep } from '@knowledge-graph/contracts';
 
+import {
+  createFluentGraphQuery,
+  type FluentGraphQuery,
+} from './fluent-graph-query.js';
 import type { GraphQuerySource } from './graph-query-source.js';
 import { traverseWithNativeOrGeneric } from './generic-traversal.js';
 import { expandNeighborhood } from './neighborhoods.js';
@@ -31,6 +35,7 @@ export interface GraphQueryEngine {
     options: ShortestPathOptions,
   ): Promise<ShortestPathResult | null>;
   extractSubgraph(options: SubgraphExtractionOptions): Promise<GraphSubgraph>;
+  query(): FluentGraphQuery;
 }
 
 export function createGraphQueryEngine(
@@ -52,6 +57,9 @@ export function createGraphQueryEngine(
     },
     extractSubgraph(options) {
       return extractSubgraphFromSource(source, options);
+    },
+    query() {
+      return createFluentGraphQuery(source);
     },
   };
 }

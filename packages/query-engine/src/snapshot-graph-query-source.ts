@@ -1,6 +1,9 @@
-import type {
-  GraphStorageNeighborsQuery,
-  GraphStorageNeighborsResult,
+import {
+  matchesGraphStorageFilter,
+  type GraphStorageListNodesQuery,
+  type GraphStorageNeighborsQuery,
+  type GraphStorageNeighborsResult,
+  type GraphStoragePage,
 } from '@knowledge-graph/contracts';
 import type { GraphNode, GraphSnapshot } from '@knowledge-graph/graph-model';
 
@@ -14,6 +17,39 @@ import {
 export interface SnapshotGraphQuerySourceOptions {
   readonly snapshot: GraphSnapshot;
   readonly signal?: AbortSignal | undefined;
+}
+
+function snapshotNodeMatchesQuery(
+  node: GraphNode,
+  query: GraphStorageListNodesQuery,
+): boolean {
+  if (query.types !== undefined && !query.types.includes(node.type)) {
+    return false;
+  }
+  if (query.filter !== undefined) {
+    return matchesGraphStorageFilter(query.filter, node);
+  }
+  return true;
+}
+
+function pageSnapshotNodes(
+  items: readonly GraphNode[],
+  cursor: string | undefined,
+  limit: number,
+): GraphStoragePage<GraphNode> {
+  const sorted = [...items].sort((a, b) => a.id.localeCompare(b.id));
+  let start = 0;
+  if (cursor !== undefined) {
+    const index = sorted.findIndex((item) => item.id > cursor);
+    start = index === -1 ? sorted.length : index;
+  }
+  const slice = sorted.slice(start, start + limit);
+  const last = slice.at(-1);
+  const hasMore = start + limit < sorted.length;
+  if (hasMore && last !== undefined) {
+    return { items: slice, nextCursor: last.id };
+  }
+  return { items: slice };
 }
 
 export function createSnapshotGraphQuerySource(
@@ -53,6 +89,20 @@ export function createSnapshotGraphQuerySource(
     },
     async getNode(id) {
       return index.nodesById.get(id);
+    },
+    async listNodes(query: GraphStorageListNodesQuery) {
+      const matching = [...index.nodesById.values()].filter((node) =>
+        snapshotNodeMatchesQuery(node, query),
+      );
+      return pageSnapshotNodes(matching, query.cursor, query.limit);
+    },
+    async countNodes(query: GraphStorageListNodesQuery | undefined) {
+      const resolved: GraphStorageListNodesQuery = query ?? {
+        limit: Number.MAX_SAFE_INTEGER,
+      };
+      return [...index.nodesById.values()].filter((node) =>
+        snapshotNodeMatchesQuery(node, resolved),
+      ).length;
     },
   };
 }

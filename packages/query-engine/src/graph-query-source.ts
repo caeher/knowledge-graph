@@ -1,6 +1,8 @@
 import type {
+  GraphStorageListNodesQuery,
   GraphStorageNeighborsQuery,
   GraphStorageNeighborsResult,
+  GraphStoragePage,
   GraphStorageTraversalQuery,
   GraphStorageTraversalStep,
 } from '@knowledge-graph/contracts';
@@ -24,4 +26,8 @@ export interface GraphQuerySource {
   ): AsyncIterable<GraphStorageTraversalStep>;
   readonly supportsNativeTraversal: boolean;
   getNode(id: string): Promise<GraphNode | undefined>;
+  listNodes?(
+    query: GraphStorageListNodesQuery,
+  ): Promise<GraphStoragePage<GraphNode>>;
+  countNodes?(query: GraphStorageListNodesQuery | undefined): Promise<number>;
 }

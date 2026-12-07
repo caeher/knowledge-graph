@@ -5,6 +5,24 @@ export {
   type GraphQueryEngine,
 } from './graph-query-engine.js';
 export {
+  createFluentGraphQuery,
+  type FluentGraphQuery,
+} from './fluent-graph-query.js';
+export { planFluentQuery } from './fluent-query-plan.js';
+export type {
+  GraphFluentExecutionTarget,
+  GraphFluentNeighborsOptions,
+  GraphFluentNodesSelector,
+  GraphFluentOrderBy,
+  GraphFluentOrderField,
+  GraphFluentPlanStep,
+  GraphFluentQueryDefinition,
+  GraphFluentQueryExplain,
+  GraphFluentQueryPlan,
+  GraphFluentQueryResult,
+  GraphFluentWherePredicate,
+} from './fluent-query-types.js';
+export {
   createSnapshotGraphQuerySource,
   type SnapshotGraphQuerySourceOptions,
 } from './snapshot-graph-query-source.js';

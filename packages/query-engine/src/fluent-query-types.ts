@@ -1,0 +1,97 @@
+import type { GraphStorageFilter } from '@knowledge-graph/contracts';
+import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
+
+/** Selector inicial de nodos en la API fluida. */
+export interface GraphFluentNodesSelector {
+  readonly ids?: readonly string[] | undefined;
+  readonly type?: string | undefined;
+  readonly types?: readonly string[] | undefined;
+}
+
+export type GraphFluentComparisonOperator =
+  'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'in';
+
+export type GraphFluentWhereRecordValue =
+  | string
+  | number
+  | boolean
+  | null
+  | readonly (string | number | boolean | null)[]
+  | Partial<
+      Record<GraphFluentComparisonOperator, number | string | boolean | null>
+    >
+  | Partial<
+      Record<
+        GraphFluentComparisonOperator,
+        readonly (string | number | boolean | null)[]
+      >
+    >;
+
+export type GraphFluentWhereRecord = {
+  readonly [field: string]: GraphFluentWhereRecordValue;
+};
+
+export type GraphFluentWherePredicate =
+  | GraphStorageFilter
+  | GraphFluentWhereRecord
+  | { readonly and: readonly GraphFluentWherePredicate[] }
+  | { readonly or: readonly GraphFluentWherePredicate[] }
+  | { readonly not: GraphFluentWherePredicate };
+
+export interface GraphFluentNeighborsOptions {
+  readonly depth?: number | undefined;
+  readonly direction?: 'out' | 'in' | 'both' | undefined;
+}
+
+export type GraphFluentOrderField =
+  | 'id'
+  | 'label'
+  | 'type'
+  | 'weight'
+  | 'createdAt'
+  | 'updatedAt'
+  | { readonly property: string };
+
+export interface GraphFluentOrderBy {
+  readonly field: GraphFluentOrderField;
+  readonly direction?: 'asc' | 'desc' | undefined;
+}
+
+/**
+ * Representación intermedia serializable de una consulta fluida; los backends pueden
+ * traducirla o el planificador la ejecuta por fases.
+ */
+export interface GraphFluentQueryDefinition {
+  readonly nodes?: GraphFluentNodesSelector | undefined;
+  readonly where?: readonly GraphFluentWherePredicate[] | undefined;
+  readonly neighbors?: GraphFluentNeighborsOptions | undefined;
+  readonly relationshipTypes?: readonly string[] | undefined;
+  readonly minConfidence?: number | undefined;
+  readonly minWeight?: number | undefined;
+  readonly orderBy?: readonly GraphFluentOrderBy[] | undefined;
+  readonly limit?: number | undefined;
+  readonly after?: string | undefined;
+}
+
+export type GraphFluentExecutionTarget = 'storage' | 'memory';
+
+export interface GraphFluentPlanStep {
+  readonly id: string;
+  readonly description: string;
+  readonly target: GraphFluentExecutionTarget;
+}
+
+export interface GraphFluentQueryPlan {
+  readonly definition: GraphFluentQueryDefinition;
+  readonly steps: readonly GraphFluentPlanStep[];
+}
+
+export interface GraphFluentQueryResult {
+  readonly nodes: readonly GraphNode[];
+  readonly edges: readonly GraphEdge[];
+  readonly nextCursor?: string | undefined;
+}
+
+export interface GraphFluentQueryExplain {
+  readonly plan: GraphFluentQueryPlan;
+}

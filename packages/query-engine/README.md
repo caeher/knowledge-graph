@@ -11,7 +11,28 @@ storage (ADR 0001).
 - `createSnapshotGraphQuerySource({ snapshot })` — índice en memoria sobre un
   `GraphSnapshot`.
 
-`createGraphQueryEngine(source)` expone la API de alto nivel.
+`createGraphQueryEngine(source)` expone la API de alto nivel, incluida la consulta fluida
+con `engine.query()`.
+
+## Consulta fluida básica
+
+Constructor inmutable encadenable: `nodes`, `where`, `neighbors`, `relationships`,
+`minConfidence`, `minWeight`, `orderBy`, `limit`, `after`, más `execute`, `stream`,
+`count`, `first` y `explain`.
+
+```ts
+const results = await engine
+  .query()
+  .nodes({ type: 'concept' })
+  .where({ label: 'Machine Learning' })
+  .neighbors({ depth: 2 })
+  .relationships(['RELATED_TO', 'MENTIONS'])
+  .limit(100)
+  .execute();
+```
+
+La definición serializable (`definition`) y el plan (`explain()`) indican qué fases delega
+el almacenamiento y cuáles resuelve el motor en memoria.
 
 ## Recorridos
 
