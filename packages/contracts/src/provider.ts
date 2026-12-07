@@ -1,5 +1,6 @@
 import type { EmbeddingVectorSpace } from './embedding-vector-space.js';
 import type { CapabilityForKind, ProviderKind } from './provider-kinds.js';
+import type { VectorStorageLimits } from './vector-storage/vector-storage-types.js';
 import type {
   ProviderDisposeFn,
   ProviderHealthCheckFn,
@@ -17,6 +18,10 @@ export interface Provider<K extends ProviderKind = ProviderKind> {
    * Espacio vectorial declarado; obligatorio para providers `embedding` usados en fallback.
    */
   readonly embeddingVectorSpace?: EmbeddingVectorSpace | undefined;
+  /**
+   * Límites declarados para providers `vector-storage` (métricas, filtros, dimensión máxima).
+   */
+  readonly vectorStorageLimits?: VectorStorageLimits | undefined;
   readonly initialize?: ProviderInitializeFn | undefined;
   readonly healthCheck?: ProviderHealthCheckFn | undefined;
   readonly dispose?: ProviderDisposeFn | undefined;

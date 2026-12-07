@@ -18,7 +18,12 @@ export type GraphStorageCapability =
   | 'durable'
   | 'strong-consistency'
   | 'cascade-delete';
-export type VectorStorageCapability = never;
+export type VectorStorageCapability =
+  | 'approximate-search'
+  | 'exact-search'
+  | 'pre-filter'
+  | 'post-filter'
+  | 'strong-consistency';
 export type LayoutCapability = never;
 export type SerializationCapability = never;
 export type LlmCapability = 'batch' | 'streaming' | 'structured_output';

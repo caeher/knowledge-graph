@@ -106,6 +106,30 @@ métricas sin acoplar SQL, Cypher ni motores concretos. Todas las operaciones re
 La suite reutilizable vive en `@knowledge-graph/testing` (`defineGraphStorageConformanceSuite`),
 no en este paquete, para mantener `contracts` libre de dependencias de prueba pesadas.
 
+## Almacenamiento vectorial (`VectorStorageProvider`)
+
+Contrato portable para colecciones de embeddings sin acoplar pgvector, Qdrant ni otros motores.
+Cada colección fija `model`, `dimensions`, `metric` (`cosine`, `dot`, `euclidean`) y
+`normalization`. Todas las operaciones reciben `ProcessingContext` para aislar datos por
+`workspace.root`.
+
+- Operaciones: `ensureCollection`, `upsert`, `get`, `query`, `delete`, `deleteByFilter`,
+  `count`, `list` y `dropCollection`.
+- Filtros portables sobre metadatos (`VectorFilter`): `eq`, `ne`, `in`, comparaciones
+  numéricas, `exists`, `and`, `or` y `not`. `matchesVectorStorageFilter` evalúa el
+  predicado en memoria cuando el motor no filtra nativamente.
+- `vectorStorageLimits` declara métricas admitidas, operadores de filtro y dimensión máxima;
+  `assertVectorStorageFilterSupported` y `assertVectorStorageMetricSupported` fallan con
+  `KnowledgeGraphUnsupportedCapabilityError` si el motor no admite la operación (nunca se
+  ignora en silencio).
+- Los resultados de `query` exponen `score` normalizado: mayor significa más similar (coseno
+  en `[-1, 1]`, producto punto sin transformar, euclidiana `1 / (1 + d)`). Use
+  `vectorSimilarityScore` para alinear implementaciones y pruebas.
+- Capacidades declaradas (`VectorStorageCapability`): `approximate-search`, `exact-search`,
+  `pre-filter`, `post-filter` y `strong-consistency`.
+
+La suite reutilizable vive en `@knowledge-graph/testing` (`defineVectorStorageConformanceSuite`).
+
 ## Dependencias
 
 Depende de `@knowledge-graph/graph-model` solo para tipos JSON en serialización segura.
