@@ -1,36 +1,48 @@
 import {
-  supports,
+  assertGraphStorageTransactionCapability,
   type GraphStorageProvider,
 } from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
 
 import type { KnowledgeGraph } from '../knowledge-graph-types.js';
-import type { GraphEventBuffer } from './graph-event-buffer.js';
+import { GraphEventBuffer } from './graph-event-buffer.js';
 
+/**
+ * Ejecuta `fn` con una vista del grafo cuyos eventos solo se emiten al confirmar.
+ * Falla si el almacenamiento no es transaccional: ejecutar sin atomicidad sería engañoso.
+ */
 export async function runGraphTransaction<T>(
   graph: KnowledgeGraph,
   storage: GraphStorageProvider,
-  events: EventBus,
-  eventBuffer: GraphEventBuffer,
+  outerBuffer: GraphEventBuffer | undefined,
+  createScopedGraph: (buffer: GraphEventBuffer) => KnowledgeGraph,
   fn: (scopedGraph: KnowledgeGraph) => Promise<T>,
 ): Promise<T> {
-  if (!supports(storage, 'transactions')) {
-    return fn(graph);
-  }
-
-  const ctx = graph.createProcessingContext();
-  const tx = await storage.beginTransaction(undefined, ctx);
-  eventBuffer.enterDeferred();
+  assertGraphStorageTransactionCapability(storage);
+  const tx = await storage.beginTransaction(
+    undefined,
+    graph.createProcessingContext(),
+  );
+  const buffer = new GraphEventBuffer();
+  let result: T;
   try {
-    const result = await fn(graph);
+    result = await fn(createScopedGraph(buffer));
     await tx.commit();
-    eventBuffer.drain(events);
-    return result;
   } catch (error) {
-    await tx.rollback();
-    eventBuffer.clear();
+    try {
+      await tx.rollback();
+    } catch (rollbackError) {
+      throw new AggregateError(
+        [error, rollbackError],
+        'Graph transaction failed and could not be rolled back.',
+        { cause: error },
+      );
+    }
     throw error;
-  } finally {
-    eventBuffer.leaveDeferred();
   }
+  if (outerBuffer === undefined) {
+    await buffer.flush();
+  } else {
+    buffer.moveTo(outerBuffer);
+  }
+  return result;
 }

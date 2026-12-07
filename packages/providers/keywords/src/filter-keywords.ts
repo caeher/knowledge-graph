@@ -1,3 +1,8 @@
+import {
+  compareIds,
+  KnowledgeGraphValidationError,
+} from '@knowledge-graph/contracts';
+
 import type { DocumentKeyword, KeywordFilterOptions } from './keyword-types.js';
 import {
   DEFAULT_MAX_CORPUS_DOCUMENT_FREQUENCY_RATIO,
@@ -23,8 +28,15 @@ export interface ResolvedKeywordFilters {
 export function resolveKeywordFilters(
   options: KeywordFilterOptions = {},
 ): ResolvedKeywordFilters {
+  const maxKeywords = options.maxKeywords ?? DEFAULT_MAX_KEYWORDS;
+  if (!Number.isSafeInteger(maxKeywords) || maxKeywords < 0) {
+    // El número de keywords debe estar siempre acotado.
+    throw new KnowledgeGraphValidationError([
+      { path: 'maxKeywords', reason: 'Expected a non-negative integer.' },
+    ]);
+  }
   return {
-    maxKeywords: options.maxKeywords ?? DEFAULT_MAX_KEYWORDS,
+    maxKeywords,
     minScore: options.minScore ?? DEFAULT_MIN_SCORE,
     minTermLength: options.minTermLength ?? DEFAULT_MIN_TERM_LENGTH,
     maxTermLength: options.maxTermLength ?? DEFAULT_MAX_TERM_LENGTH,
@@ -65,7 +77,8 @@ export function applyKeywordFilters(
     if (keyword.score < filters.minScore) {
       return false;
     }
-    if (useCorpusFilter && corpus !== undefined && corpus.size > 0) {
+    // Con un solo documento todos sus términos estarían en el 100 % del corpus.
+    if (useCorpusFilter && corpus !== undefined && corpus.size > 1) {
       const ratio = corpus.getDocumentFrequencyRatio(keyword.canonical);
       if (ratio > filters.maxCorpusDocumentFrequencyRatio) {
         return false;
@@ -81,7 +94,7 @@ export function applyKeywordFilters(
     if (right.frequency !== left.frequency) {
       return right.frequency - left.frequency;
     }
-    return left.keyword.canonical.localeCompare(right.keyword.canonical);
+    return compareIds(left.keyword.canonical, right.keyword.canonical);
   });
 
   return sorted.slice(0, filters.maxKeywords).map((entry) => entry.keyword);

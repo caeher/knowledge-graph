@@ -8,54 +8,30 @@ import type {
   GraphNode,
 } from '@knowledge-graph/graph-model';
 
-/** Copias defensivas para que mutar valores devueltos no altere el almacenamiento. */
+/**
+ * Copias defensivas profundas: los valores son JSON y `properties` puede anidar
+ * objetos, por lo que una copia superficial dejaría referencias compartidas.
+ */
 export function cloneNode(node: GraphNode): GraphNode {
-  return {
-    ...node,
-    aliases: [...node.aliases],
-    properties: { ...node.properties },
-    metadata: { ...node.metadata },
-    provenance: [...node.provenance],
-  };
+  return structuredClone(node);
 }
 
 export function cloneEdge(edge: GraphEdge): GraphEdge {
-  return {
-    ...edge,
-    properties: { ...edge.properties },
-    metadata: { ...edge.metadata },
-    provenance: [...edge.provenance],
-  };
+  return structuredClone(edge);
 }
 
 export function cloneCommunity(
   community: GraphStorageCommunityRecord,
 ): GraphStorageCommunityRecord {
-  const base = {
-    id: community.id,
-    memberNodeIds: [...community.memberNodeIds],
-    properties: { ...community.properties },
-    metadata: { ...community.metadata },
-  } satisfies Omit<GraphStorageCommunityRecord, 'label'>;
-  if (community.label !== undefined) {
-    return { ...base, label: community.label };
-  }
-  return base;
+  return structuredClone(community);
 }
 
 export function cloneGraphMetadata(metadata: GraphMetadata): GraphMetadata {
-  return {
-    ...metadata,
-    properties: { ...metadata.properties },
-  };
+  return structuredClone(metadata);
 }
 
 export function cloneDocumentMetadata(
   document: GraphDocumentMetadata,
 ): GraphDocumentMetadata {
-  return {
-    ...document,
-    properties: { ...document.properties },
-    metadata: { ...document.metadata },
-  };
+  return structuredClone(document);
 }

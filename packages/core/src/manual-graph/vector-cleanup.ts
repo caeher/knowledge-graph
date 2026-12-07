@@ -1,6 +1,7 @@
-import type {
-  ProcessingContext,
-  VectorStorageProvider,
+import {
+  KnowledgeGraphNotFoundError,
+  type ProcessingContext,
+  type VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 
 /** Colección por defecto donde suelen vivir embeddings de nodos. */
@@ -15,8 +16,14 @@ export async function deleteVectorsForNodeIds(
   if (vectorStorage === undefined || nodeIds.length === 0) {
     return;
   }
-  const uniqueCollections = [...new Set(collections)];
-  for (const collection of uniqueCollections) {
-    await vectorStorage.delete(collection, nodeIds, ctx);
+  for (const collection of new Set(collections)) {
+    try {
+      await vectorStorage.delete(collection, nodeIds, ctx);
+    } catch (error) {
+      // Un grafo sin embeddings no tiene colección de la que borrar.
+      if (!(error instanceof KnowledgeGraphNotFoundError)) {
+        throw error;
+      }
+    }
   }
 }

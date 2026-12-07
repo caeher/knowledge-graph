@@ -1,46 +1,29 @@
-import { XMLParser } from 'fast-xml-parser';
+import { find, parseXml, textOf } from './xml.js';
 
-export interface DocxCoreProperties {
-  readonly title?: string | undefined;
-  readonly creator?: string | undefined;
-  readonly subject?: string | undefined;
-  readonly description?: string | undefined;
-  readonly keywords?: string | undefined;
-  readonly created?: string | undefined;
-  readonly modified?: string | undefined;
-}
+const PROPERTIES = [
+  'title',
+  'creator',
+  'subject',
+  'description',
+  'keywords',
+  'created',
+  'modified',
+] as const;
+
+export type DocxCoreProperties = Partial<
+  Record<(typeof PROPERTIES)[number], string>
+>;
 
 export function parseCorePropertiesXml(
   coreXml: string | undefined,
 ): DocxCoreProperties {
-  if (coreXml === undefined || coreXml.trim() === '') {
+  if (coreXml === undefined) {
     return {};
   }
-  const parser = new XMLParser({
-    ignoreAttributes: false,
-    attributeNamePrefix: '',
-    removeNSPrefix: true,
-  });
-  const root = parser.parse(coreXml) as Record<string, unknown>;
-  const core = root.coreProperties as Record<string, unknown> | undefined;
-  if (core === undefined) {
-    return {};
-  }
-  return {
-    title: readString(core.title),
-    creator: readString(core.creator),
-    subject: readString(core.subject),
-    description: readString(core.description),
-    keywords: readString(core.keywords),
-    created: readString(core.created),
-    modified: readString(core.modified),
-  };
-}
-
-function readString(value: unknown): string | undefined {
-  if (typeof value !== 'string') {
-    return undefined;
-  }
-  const trimmed = value.trim();
-  return trimmed === '' ? undefined : trimmed;
+  const core = find(parseXml(coreXml, 'docProps/core.xml'), 'coreProperties');
+  return Object.fromEntries(
+    PROPERTIES.map((name) => [name, textOf(find(core, name)).trim()]).filter(
+      ([, value]) => value !== '',
+    ),
+  );
 }

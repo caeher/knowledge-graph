@@ -2,6 +2,7 @@ import type { ProcessingContext } from '@knowledge-graph/contracts';
 import { detectLanguage } from '@knowledge-graph/provider-chunking';
 
 import { extractKeywords } from './extract-keywords.js';
+import { DEFAULT_MAX_NGRAM } from './keyword-types.js';
 import type {
   ExtractKeywordsInput,
   ExtractKeywordsOptions,
@@ -16,18 +17,11 @@ import { TfidfCorpus } from './tfidf-corpus.js';
 export function createKeywordProvider(
   options: KeywordProviderOptions = {},
 ): KeywordProvider {
-  const corpus = options.corpus ?? new TfidfCorpus();
-  const defaultMethod = options.defaultMethod ?? 'yake';
-
-  const defaultFilters: Pick<
-    ExtractKeywordsOptions,
-    'maxKeywords' | 'minScore'
-  > = {
-    ...(options.maxKeywords !== undefined
-      ? { maxKeywords: options.maxKeywords }
-      : {}),
-    ...(options.minScore !== undefined ? { minScore: options.minScore } : {}),
-  };
+  const {
+    corpus = new TfidfCorpus(),
+    defaultMethod = 'yake',
+    ...defaults
+  } = options;
 
   return {
     name: 'default-keywords',
@@ -43,7 +37,7 @@ export function createKeywordProvider(
       callOptions?: ExtractKeywordsOptions | undefined,
     ): Promise<ExtractKeywordsResult> {
       const merged: ExtractKeywordsOptions = {
-        ...defaultFilters,
+        ...defaults,
         ...callOptions,
       };
       return Promise.resolve(
@@ -60,7 +54,7 @@ export function createKeywordProvider(
         documentId,
         source,
         language ?? detectLanguage(source),
-        3,
+        options.maxNgram ?? DEFAULT_MAX_NGRAM,
       );
     },
 

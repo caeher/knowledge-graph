@@ -6,14 +6,14 @@
 ## Contexto
 
 El monorepo agrupa varios paquetes núcleo (`graph-model`, `contracts`, `event-system`,
-`pipeline`, `query-engine`, `core`, `interaction-controller`) y categorías de extensiones
+`pipeline`, `query-engine`, `memory-engine`, `core`, `interaction-controller`) y categorías de extensiones
 (`providers`, `storage`, `layouts`, `adapters`, `integrations`). Sin límites explícitos,
 el núcleo acabaría importando implementaciones concretas (por ejemplo un driver de
 OpenAI o un backend de almacenamiento), lo que impediría sustituirlas, probar el núcleo
 en aislamiento y publicar contratos estables.
 
 Ya existe la regla de ESLint `architecture/core-boundaries`, que bloquea imports de
-`providers`, `storage` y `adapters` desde `packages/core` y `packages/contracts`. Hace
+`providers`, `storage` y `adapters` desde los paquetes núcleo. Hace
 falta documentar la responsabilidad de cada módulo núcleo y el **grafo acíclico** de
 dependencias permitidas entre ellos, alineado con esa regla.
 
@@ -28,6 +28,7 @@ dependencias permitidas entre ellos, alineado con esa regla.
 | **event-system**           | `@knowledge-graph/event-system`           | Bus de eventos tipado, suscripción y emisión entre etapas del pipeline y el ciclo de vida del grafo.                                                                                                                                                         |
 | **pipeline**               | `@knowledge-graph/pipeline`               | Motor de etapas con dependencias entre etapas, paralelismo, fallos parciales y reutilización de resultados por etapa. Invoca providers **solo a través de interfaces** definidas en `contracts`, recibidas por inyección.                                    |
 | **query-engine**           | `@knowledge-graph/query-engine`           | API de consultas (vecindarios, rutas, subgrafos, métricas expuestas en la API fluida) sobre el modelo en memoria o vistas proporcionadas por storage vía contratos.                                                                                          |
+| **memory-engine**          | `@knowledge-graph/memory-engine`          | Estado del grafo en memoria e índices de vecinos, compartidos por `core` (grafo manual) y `storage-memory`. Sin I/O ni providers.                                                                                                                            |
 | **core**                   | `@knowledge-graph/core`                   | Punto de entrada público (`createKnowledgeGraph`, builder, snapshots import/export, logging estructurado), composición e inyección de dependencias. Registra y resuelve providers por nombre sin importar paquetes `provider-*`, `storage-*` ni `adapter-*`. |
 | **interaction-controller** | `@knowledge-graph/interaction-controller` | Estado de interacción (selección, filtros, expansión de comunidades, subgrafos visibles) independiente del framework de UI; consume el modelo y las operaciones de consulta, no adapters de renderizado.                                                     |
 
@@ -39,8 +40,9 @@ Solo se permiten las siguientes dependencias **internas** entre paquetes núcleo
 - `contracts` → `graph-model`
 - `event-system` → `contracts`
 - `query-engine` → `graph-model`, `contracts`
+- `memory-engine` → `graph-model`, `contracts`
 - `pipeline` → `graph-model`, `contracts`, `event-system`
-- `core` → `graph-model`, `contracts`, `event-system`, `pipeline`, `query-engine`
+- `core` → `graph-model`, `contracts`, `event-system`, `pipeline`, `query-engine`, `memory-engine`
 - `interaction-controller` → `graph-model`, `query-engine`
 
 Ningún paquete núcleo depende de otro que, directa o indirectamente, dependa de él.
@@ -51,9 +53,11 @@ El diagrama y la comprobación topológica viven en [README.md](./README.md).
 - **`core` y `contracts`** no importan ni reexportan `packages/providers/*`,
   `packages/storage/*` ni `packages/adapters/*`. Esto coincide con
   `architecture/core-boundaries` en `tooling/eslint-boundaries.mjs`.
-- **`graph-model`**, **`event-system`**, **`pipeline`**, **`query-engine`** e
-  **`interaction-controller`** tampoco deben importar esas implementaciones; trabajan
-  con tipos de `contracts` y datos de `graph-model`.
+- **`graph-model`**, **`event-system`**, **`pipeline`**, **`query-engine`**,
+  **`memory-engine`** e **`interaction-controller`** tampoco las importan; trabajan con
+  tipos de `contracts` y datos de `graph-model`.
+- La misma regla comprueba las dependencias permitidas entre paquetes núcleo. Las pruebas
+  (`tests/`) quedan exentas, para poder usar implementaciones reales.
 - Las **apps**, **examples** e **integraciones** ensamblan implementaciones concretas
   y las pasan al `core` en tiempo de configuración o arranque.
 

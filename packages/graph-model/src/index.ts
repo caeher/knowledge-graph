@@ -50,6 +50,7 @@ export {
 export {
   GraphModelValidationError,
   assertConfidenceInRange,
+  assertFiniteWeight,
   isConfidenceInRange,
 } from './validation.js';
 export {

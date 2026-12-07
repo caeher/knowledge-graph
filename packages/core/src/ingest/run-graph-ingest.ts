@@ -25,8 +25,14 @@ import type { ProviderRegistry } from '../provider-registry-types.js';
 
 const textEncoder = new TextEncoder();
 
-function utf8ByteLength(content: string): number {
-  return textEncoder.encode(content).length;
+/** El contenido binario llega como latin1: un carácter por byte. */
+function contentByteLength(document: {
+  readonly content: string;
+  readonly encoding?: string | undefined;
+}): number {
+  return document.encoding === 'binary'
+    ? document.content.length
+    : textEncoder.encode(document.content).length;
 }
 
 export interface GraphIngestServiceDeps {
@@ -109,7 +115,7 @@ async function persistIngestedDocument(
   payload: SourceDocumentPayload | IngestDocumentInput,
   ctx: ProcessingContext,
 ): Promise<GraphIngestReportEntry> {
-  const byteLength = payload.byteLength ?? utf8ByteLength(payload.content);
+  const byteLength = payload.byteLength ?? contentByteLength(payload);
   const checksum =
     payload.checksum ?? (await documentChecksum(payload.content));
   const documentId = await deriveIngestDocumentId(
@@ -196,12 +202,33 @@ async function persistIngestedDocument(
   };
 }
 
+/** Aísla el fallo de un documento para que el resto del lote continúe. */
+async function ingestDocumentIsolated(
+  deps: GraphIngestServiceDeps,
+  input: IngestDocumentInput,
+  ctx: ProcessingContext,
+): Promise<GraphIngestReportEntry> {
+  try {
+    return await ingestDocumentInput(deps, input, ctx);
+  } catch (error) {
+    return {
+      documentId: await deriveIngestDocumentId(
+        ctx.workspace.root,
+        input.origin.uri,
+      ),
+      origin: input.origin,
+      status: 'failed',
+      reason: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
 async function ingestDocumentInput(
   deps: GraphIngestServiceDeps,
   input: IngestDocumentInput,
   ctx: ProcessingContext,
 ): Promise<GraphIngestReportEntry> {
-  const byteLength = input.byteLength ?? utf8ByteLength(input.content);
+  const byteLength = Math.max(input.byteLength ?? 0, contentByteLength(input));
   if (byteLength > deps.limits.maxDocumentBytes) {
     const documentId = await deriveIngestDocumentId(
       ctx.workspace.root,
@@ -279,7 +306,20 @@ async function ingestListingEntry(
 
   try {
     const payload = await provider.read(entry, ctx);
-    return persistIngestedDocument(deps, payload, ctx);
+    // El listado puede no declarar tamaño o quedarse desactualizado.
+    const byteLength = Math.max(
+      payload.byteLength ?? 0,
+      contentByteLength(payload),
+    );
+    if (byteLength > deps.limits.maxDocumentBytes) {
+      return {
+        documentId: await deriveIngestDocumentId(ctx.workspace.root, entry.uri),
+        origin: payload.origin,
+        status: 'skipped',
+        reason: `Document size ${String(byteLength)} exceeds maxDocumentBytes (${String(deps.limits.maxDocumentBytes)}).`,
+      };
+    }
+    return await persistIngestedDocument(deps, payload, ctx);
   } catch (error) {
     const documentId = await deriveIngestDocumentId(
       ctx.workspace.root,
@@ -317,7 +357,7 @@ async function ingestFromSourceProvider(
 
 async function ingestDocumentIterable(
   deps: GraphIngestServiceDeps,
-  iterable: AsyncIterable<IngestDocumentInput>,
+  iterable: AsyncIterable<IngestDocumentInput> | Iterable<IngestDocumentInput>,
   ctx: ProcessingContext,
 ): Promise<GraphIngestReport> {
   const entries: GraphIngestReportEntry[] = [];
@@ -325,7 +365,7 @@ async function ingestDocumentIterable(
     if (ctx.signal.aborted) {
       break;
     }
-    entries.push(await ingestDocumentInput(deps, document, ctx));
+    entries.push(await ingestDocumentIsolated(deps, document, ctx));
   }
   return buildReport(entries);
 }
@@ -340,7 +380,7 @@ async function ingestDocumentList(
     if (ctx.signal.aborted) {
       break;
     }
-    entries.push(await ingestDocumentInput(deps, document, ctx));
+    entries.push(await ingestDocumentIsolated(deps, document, ctx));
   }
   return buildReport(entries);
 }
@@ -369,7 +409,7 @@ export async function runGraphIngest(
   }
 
   if (isIngestDocumentInput(input)) {
-    const report = await ingestDocumentInput(deps, input, ctx);
+    const report = await ingestDocumentIsolated(deps, input, ctx);
     return buildReport([report]);
   }
 

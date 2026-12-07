@@ -1,7 +1,8 @@
-import type {
-  EntityExtractionSchema,
-  EntityMention,
-  ExtractEntitiesInput,
+import {
+  KnowledgeGraphConfigurationError,
+  type EntityExtractionSchema,
+  type EntityMention,
+  type ExtractEntitiesInput,
 } from '@knowledge-graph/contracts';
 
 import { filterSchemaTypes } from './extract-dictionary-entities.js';
@@ -14,6 +15,19 @@ export interface ExtractRuleEntitiesParams {
   readonly schema?: EntityExtractionSchema | undefined;
 }
 
+/** El flag `d` da la posición exacta del grupo aunque su texto se repita. */
+export function compileRule(rule: EntityRuleDefinition): RegExp {
+  const flags = rule.flags ?? 'gu';
+  try {
+    return new RegExp(rule.pattern, flags.includes('d') ? flags : `${flags}d`);
+  } catch (cause) {
+    throw new KnowledgeGraphConfigurationError(
+      `Entity rule "${rule.id}" has an invalid pattern.`,
+      { cause, context: { ruleId: rule.id } },
+    );
+  }
+}
+
 export function extractRuleEntities(
   params: ExtractRuleEntitiesParams,
 ): readonly EntityMention[] {
@@ -24,33 +38,24 @@ export function extractRuleEntities(
     if (!filterSchemaTypes(rule.type, schema)) {
       continue;
     }
-    const flags = rule.flags ?? 'gu';
-    const regex = new RegExp(rule.pattern, flags);
-    regex.lastIndex = 0;
-    let match = regex.exec(input.text);
-    while (match !== null) {
-      const groupIndex = rule.captureGroup ?? 0;
-      const capture = match[groupIndex];
-      if (typeof capture !== 'string' || capture.length === 0) {
-        match = regex.exec(input.text);
+    const regex = compileRule(rule);
+    const matches = regex.global
+      ? input.text.matchAll(regex)
+      : [regex.exec(input.text)];
+    for (const match of matches) {
+      const range = match?.indices?.[rule.captureGroup ?? 0];
+      if (range === undefined || range[0] === range[1]) {
         continue;
       }
-      const offsetInMatch = match.index + match[0].indexOf(capture);
-      const start = offsetInMatch;
-      const end = start + capture.length;
-      const confidence = clamp01(rule.confidence ?? 0.85);
+      const [start, end] = range;
       mentions.push({
-        text: capture,
+        text: input.text.slice(start, end),
         type: rule.type,
-        confidence,
+        confidence: clamp01(rule.confidence ?? 0.85),
         range: { start, end },
         provider: providerName,
         method: 'rules',
       });
-      if (!regex.global) {
-        break;
-      }
-      match = regex.exec(input.text);
     }
   }
 

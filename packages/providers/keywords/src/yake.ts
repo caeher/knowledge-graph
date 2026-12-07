@@ -1,163 +1,164 @@
-import { canonicalizeTerm } from './canonicalize-term.js';
-import { resolveStopwords } from './stopwords.js';
-import { tokenizeSource } from './tokenize-source.js';
+import type { SourceToken } from './tokenize-source.js';
 
-const SENTENCE_SPLIT = /(?<=[.!?…])\s+|\n+/u;
-
-interface YakeWordStats {
-  casing: number;
+interface WordStats {
   frequency: number;
-  positions: number[];
-  leftContexts: Map<string, number>;
-  rightContexts: Map<string, number>;
+  acronyms: number;
+  capitalized: number;
+  readonly sentences: Set<number>;
+  readonly left: Map<string, number>;
+  readonly right: Map<string, number>;
+}
+
+function increment(map: Map<string, number>, key: string): void {
+  map.set(key, (map.get(key) ?? 0) + 1);
+}
+
+function median(sorted: readonly number[]): number {
+  const middle = sorted.length >> 1;
+  return sorted.length % 2 === 1
+    ? sorted[middle]!
+    : (sorted[middle - 1]! + sorted[middle]!) / 2;
+}
+
+/** Proporción de palabras vecinas distintas; las stopwords rondan el 1. */
+function dispersion(neighbors: ReadonlyMap<string, number>): number {
+  let total = 0;
+  for (const count of neighbors.values()) {
+    total += count;
+  }
+  return total === 0 ? 0 : neighbors.size / total;
+}
+
+function collectStats(tokens: readonly SourceToken[]): Map<string, WordStats> {
+  const stats = new Map<string, WordStats>();
+  tokens.forEach((token, index) => {
+    let word = stats.get(token.canonical);
+    if (word === undefined) {
+      word = {
+        frequency: 0,
+        acronyms: 0,
+        capitalized: 0,
+        sentences: new Set(),
+        left: new Map(),
+        right: new Map(),
+      };
+      stats.set(token.canonical, word);
+    }
+    word.frequency += 1;
+    word.sentences.add(token.sentence);
+    const previous = tokens[index - 1];
+    const next = tokens[index + 1];
+    if (/^\p{Lu}[\p{Lu}\p{N}]+$/u.test(token.surface)) {
+      word.acronyms += 1;
+    } else if (
+      /^\p{Lu}/u.test(token.surface) &&
+      previous?.sentence === token.sentence
+    ) {
+      // La mayúscula inicial de oración no aporta información.
+      word.capitalized += 1;
+    }
+    if (previous?.phrase === token.phrase) {
+      increment(word.left, previous.canonical);
+    }
+    if (next?.phrase === token.phrase) {
+      increment(word.right, next.canonical);
+    }
+  });
+  return stats;
+}
+
+/** Puntuación de YAKE por palabra; cuanto menor, más relevante. */
+function scoreWords(
+  stats: ReadonlyMap<string, WordStats>,
+  stopwords: ReadonlySet<string>,
+  sentenceCount: number,
+): Map<string, number> {
+  const frequencies = [...stats]
+    .filter(([word]) => !stopwords.has(word))
+    .map(([, word]) => word.frequency);
+  const mean =
+    frequencies.reduce((sum, value) => sum + value, 0) /
+    Math.max(1, frequencies.length);
+  const deviation = Math.sqrt(
+    frequencies.reduce((sum, value) => sum + (value - mean) ** 2, 0) /
+      Math.max(1, frequencies.length),
+  );
+  let maxFrequency = 1;
+  for (const { frequency } of stats.values()) {
+    maxFrequency = Math.max(maxFrequency, frequency);
+  }
+
+  const scores = new Map<string, number>();
+  for (const [word, item] of stats) {
+    if (stopwords.has(word)) {
+      continue;
+    }
+    const casing =
+      Math.max(item.acronyms, item.capitalized) /
+      (1 + Math.log(item.frequency));
+    const position = Math.log(
+      Math.log(3 + median([...item.sentences].sort((a, b) => a - b))),
+    );
+    const frequency = item.frequency / (mean + deviation);
+    const relatedness =
+      1 +
+      (dispersion(item.left) + dispersion(item.right)) *
+        (item.frequency / maxFrequency);
+    const spread = item.sentences.size / sentenceCount;
+    scores.set(
+      word,
+      (relatedness * position) /
+        (casing + frequency / relatedness + spread / relatedness),
+    );
+  }
+  return scores;
 }
 
 /**
- * Extracción YAKE (documento individual). Devuelve relevancia bruta (mayor = mejor).
+ * Extracción YAKE (Campos et al., 2020) de los `candidates`, dados con su frecuencia.
+ * Devuelve relevancia en `(0, 1)`: mayor es mejor y 0,5 corresponde al término mediano.
  */
 export function scoreTermsWithYake(
-  source: string,
-  language: string,
-  maxNgram: number,
-  additionalStopwords: readonly string[] = [],
+  tokens: readonly SourceToken[],
+  candidates: ReadonlyMap<string, number>,
+  stopwords: ReadonlySet<string>,
 ): Map<string, number> {
-  const stopwords = resolveStopwords(language, additionalStopwords);
-  const sentences = source
-    .split(SENTENCE_SPLIT)
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
-  const sentenceCount = Math.max(1, sentences.length);
+  const stats = collectStats(tokens);
+  const words = scoreWords(
+    stats,
+    stopwords,
+    (tokens.at(-1)?.sentence ?? 0) + 1,
+  );
 
-  const stats = new Map<string, YakeWordStats>();
-
-  for (const sentence of sentences) {
-    const tokens = tokenizeSource(sentence, language).filter(
-      (token) => token.canonical.length > 0 && !stopwords.has(token.canonical),
-    );
-    for (let index = 0; index < tokens.length; index += 1) {
-      const token = tokens[index];
-      if (token === undefined) {
-        continue;
+  const scores = new Map<string, number>();
+  for (const [term, frequency] of candidates) {
+    const parts = term.split(' ');
+    let product = 1;
+    let sum = 0;
+    parts.forEach((part, index) => {
+      const score = words.get(part);
+      if (score !== undefined) {
+        product *= score;
+        sum += score;
+        return;
       }
-      const current =
-        stats.get(token.canonical) ??
-        ({
-          casing: 0,
-          frequency: 0,
-          positions: [],
-          leftContexts: new Map<string, number>(),
-          rightContexts: new Map<string, number>(),
-        } satisfies YakeWordStats);
-      current.frequency += 1;
-      if (token.surface !== token.canonical && /[A-Z]/.test(token.surface)) {
-        current.casing += 1;
-      }
-      const relativePosition = sentence.length > 0 ? index / tokens.length : 0;
-      current.positions.push(relativePosition);
-      const left = tokens[index - 1];
-      if (left !== undefined) {
-        current.leftContexts.set(
-          left.canonical,
-          (current.leftContexts.get(left.canonical) ?? 0) + 1,
-        );
-      }
-      const right = tokens[index + 1];
-      if (right !== undefined) {
-        current.rightContexts.set(
-          right.canonical,
-          (current.rightContexts.get(right.canonical) ?? 0) + 1,
-        );
-      }
-      stats.set(token.canonical, current);
-    }
+      // Stopword interior: cuenta menos cuanto más fija es la expresión.
+      const before = parts[index - 1]!;
+      const after = parts[index + 1]!;
+      const item = stats.get(part)!;
+      const cohesion =
+        ((item.left.get(before) ?? 0) / stats.get(before)!.frequency) *
+        ((item.right.get(after) ?? 0) / stats.get(after)!.frequency);
+      product *= 2 - cohesion;
+      sum -= 1 - cohesion;
+    });
+    // La corrección por stopwords puede anular el denominador.
+    scores.set(term, product / (frequency * Math.max(0.1, 1 + sum)));
   }
 
-  const wordScores = new Map<string, number>();
-  for (const [word, wordStats] of stats) {
-    const tf = wordStats.frequency;
-    const avgPosition =
-      wordStats.positions.reduce((sum, value) => sum + value, 0) /
-      Math.max(1, wordStats.positions.length);
-    const dispersion =
-      wordStats.positions.length > 0
-        ? new Set(wordStats.positions.map((value) => Math.floor(value * 10)))
-            .size / sentenceCount
-        : 0;
-    const casingRatio = wordStats.casing / Math.max(1, wordStats.frequency);
-    const leftEntropy = contextEntropy(wordStats.leftContexts);
-    const rightEntropy = contextEntropy(wordStats.rightContexts);
-    const relatedness = 1 + leftEntropy + rightEntropy;
-    const yakeScore =
-      (relatedness * tf) /
-      (tf + relatedness / tf + casingRatio + avgPosition + dispersion + 1);
-    const relevance = 1 / (1 + yakeScore);
-    wordScores.set(word, relevance);
-  }
-
-  const cappedNgram = Math.max(1, maxNgram);
-  const phraseScores = new Map<string, number>();
-  if (cappedNgram >= 2) {
-    for (const sentence of sentences) {
-      const tokens = tokenizeSource(sentence, language).filter(
-        (token) =>
-          token.canonical.length > 0 && !stopwords.has(token.canonical),
-      );
-      for (let index = 0; index < tokens.length; index += 1) {
-        const parts: string[] = [];
-        for (
-          let size = 1;
-          size <= cappedNgram && index + size <= tokens.length;
-          size += 1
-        ) {
-          const token = tokens[index + size - 1];
-          if (token === undefined) {
-            break;
-          }
-          parts.push(token.canonical);
-          if (size < 2) {
-            continue;
-          }
-          const phrase = parts.join(' ');
-          if (phrase.split(' ').some((part) => stopwords.has(part))) {
-            continue;
-          }
-          let aggregate = 0;
-          for (const part of parts) {
-            aggregate += wordScores.get(part) ?? 0;
-          }
-          const candidateScore = aggregate / parts.length;
-          const current = phraseScores.get(phrase) ?? 0;
-          if (candidateScore > current) {
-            phraseScores.set(phrase, candidateScore);
-          }
-        }
-      }
-    }
-  }
-
-  for (const [phrase, score] of phraseScores) {
-    const current = wordScores.get(phrase) ?? 0;
-    if (score > current) {
-      wordScores.set(phrase, score);
-    }
-  }
-
-  return wordScores;
-}
-
-function contextEntropy(contexts: ReadonlyMap<string, number>): number {
-  const total = [...contexts.values()].reduce((sum, value) => sum + value, 0);
-  if (total === 0) {
-    return 0;
-  }
-  let entropy = 0;
-  for (const count of contexts.values()) {
-    const probability = count / total;
-    entropy -= probability * Math.log(probability);
-  }
-  return entropy;
-}
-
-export function canonicalPhrase(value: string, language: string): string {
-  return canonicalizeTerm(value, language);
+  const sorted = [...scores.values()].sort((left, right) => left - right);
+  const pivot = sorted.length === 0 ? 1 : Math.max(median(sorted), 1e-12);
+  return new Map(
+    Array.from(scores, ([term, score]) => [term, 1 / (1 + score / pivot)]),
+  );
 }

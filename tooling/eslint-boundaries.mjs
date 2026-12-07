@@ -2,7 +2,29 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 const normalize = (value) => value.replaceAll('\\', '/');
-const protectedPath = /\/packages\/(?:core|contracts)(?:\/|$)/;
+
+// Dependencias permitidas entre paquetes del núcleo (ADR 0001).
+const allowed = {
+  'graph-model': [],
+  contracts: ['graph-model'],
+  'event-system': ['contracts'],
+  'query-engine': ['graph-model', 'contracts'],
+  'memory-engine': ['graph-model', 'contracts'],
+  pipeline: ['graph-model', 'contracts', 'event-system'],
+  core: [
+    'graph-model',
+    'contracts',
+    'event-system',
+    'query-engine',
+    'memory-engine',
+    'pipeline',
+  ],
+  'interaction-controller': ['graph-model', 'query-engine'],
+};
+const corePackages = Object.keys(allowed).join('|');
+const ownerPath = new RegExp(`/packages/(${corePackages})/(.*)$`);
+const coreName = new RegExp(`^@knowledge-graph/(${corePackages})(?:/|$)`);
+const corePath = new RegExp(`/packages/(${corePackages})(?:/|$)`);
 const forbiddenPath = /\/packages\/(?:providers|storage|adapters)(?:\/|$)/;
 const forbiddenName = /(?:^|\/)(?:providers?|storages?|adapters?)(?:[-/]|$)/;
 
@@ -40,12 +62,16 @@ export default {
         schema: [],
         messages: {
           forbidden:
-            'Core and contracts cannot import providers, storage or adapters ({{source}}).',
+            'Core packages cannot import providers, storage or adapters ({{source}}).',
+          dependency:
+            '{{owner}} cannot depend on {{target}} (see docs/adr/0001-module-boundaries.md).',
         },
       },
       create(context) {
         const filename = context.filename;
-        if (!protectedPath.test(normalize(filename))) return {};
+        const [, owner, file] = ownerPath.exec(normalize(filename)) ?? [];
+        // Las pruebas sí pueden usar implementaciones reales.
+        if (owner === undefined || file.startsWith('tests/')) return {};
         const root = workspaceRoot(filename);
         const names = root ? forbiddenPackages(root) : [];
         function check(node) {
@@ -65,6 +91,21 @@ export default {
               node,
               messageId: 'forbidden',
               data: { source },
+            });
+            return;
+          }
+          const target = source.startsWith('.')
+            ? corePath.exec(resolved)?.[1]
+            : coreName.exec(source)?.[1];
+          if (
+            target !== undefined &&
+            target !== owner &&
+            !allowed[owner].includes(target)
+          ) {
+            context.report({
+              node,
+              messageId: 'dependency',
+              data: { owner, target },
             });
           }
         }

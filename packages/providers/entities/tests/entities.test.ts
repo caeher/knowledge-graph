@@ -243,3 +243,91 @@ describe('resolveOverlappingEntityMentions', () => {
     expect(resolved[0]?.text).toBe('Nova Labs');
   });
 });
+
+describe('regresiones de extracción', () => {
+  it('encuentra términos con emojis y no confunde C con C++', async () => {
+    const provider = createDictionaryEntityProvider({
+      entries: [
+        { canonical: 'C', type: 'technology', terms: [] },
+        { canonical: '🚀 Labs', type: 'organization', terms: [] },
+      ],
+    });
+    const { mentions } = await provider.extract(
+      chunkInput('C++, C#, 🚀 Labs y C.'),
+      ctx,
+    );
+    expect(mentions.map((mention) => mention.text)).toEqual(['🚀 Labs', 'C']);
+  });
+
+  it('las reglas aceptan coincidencias vacías y sitúan bien el grupo', async () => {
+    const provider = createRulesEntityProvider({
+      rules: [
+        { id: 'empty', type: 'concept', pattern: 'x*' },
+        { id: 'group', type: 'person', pattern: 'a (a)', captureGroup: 1 },
+      ],
+    });
+    const { mentions } = await provider.extract(chunkInput('a a'), ctx);
+    expect(mentions.map((mention) => mention.range)).toEqual([
+      { start: 2, end: 3 },
+    ]);
+    expect(() =>
+      createRulesEntityProvider({
+        rules: [{ id: 'bad', type: 'concept', pattern: '(' }],
+      }),
+    ).toThrow(/"bad"/);
+  });
+
+  it('el resultado nunca tiene solapes ni depende del orden', () => {
+    const mention = (start: number, end: number, confidence: number) => ({
+      text: '',
+      type: 'concept' as const,
+      confidence,
+      range: { start, end },
+      provider: 'p',
+      method: 'rules' as const,
+    });
+    const mentions = [
+      mention(0, 4, 0.5),
+      mention(5, 8, 0.6),
+      mention(3, 6, 0.9),
+      mention(3, 5, 1),
+    ];
+    const expected = [mention(3, 6, 0.9)];
+    expect(resolveOverlappingEntityMentions(mentions)).toEqual(expected);
+    expect(resolveOverlappingEntityMentions([...mentions].reverse())).toEqual(
+      expected,
+    );
+  });
+
+  it('conserva las entidades válidas y sitúa las citas repetidas', async () => {
+    const entities = [
+      { name: 'Ana Ruiz', type: 'person', quote: 'Ana' },
+      { name: 'Ana Ruiz', type: 'person', quote: 'Ana' },
+      { name: 'Nova', type: 'organization', quote: 'works at\nNova' },
+      { name: 'Ghost', type: 'person', quote: 'Ghost' },
+    ];
+    const structured = {
+      rawText: JSON.stringify({ entities }),
+      parsed: { entities },
+      usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
+      finishReason: 'stop' as const,
+    };
+    const text = 'Banana. Ana works at Nova. Ana left.';
+    const mentions = await extractLlmEntities({
+      input: chunkInput(text),
+      llm: createRecordedLlmProvider({
+        capabilities: ['structured_output'],
+        queue: [{ structured }, { structured }],
+      }),
+      ctx,
+      providerName: 'llm',
+    });
+    expect(
+      mentions.map(({ text: surface, range }) => [surface, range.start]),
+    ).toEqual([
+      ['Ana', 8],
+      ['Ana', 27],
+      ['Nova', 21],
+    ]);
+  });
+});

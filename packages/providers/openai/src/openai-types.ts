@@ -48,7 +48,11 @@ export interface OpenAiTokenUsage {
 
 export interface OpenAiChatCompletionChoice {
   readonly index?: number | undefined;
-  readonly message?: { readonly role: string; readonly content: string | null };
+  readonly message?: {
+    readonly role: string;
+    readonly content: string | null;
+    readonly refusal?: string | null | undefined;
+  };
   readonly finish_reason?: string | null | undefined;
 }
 
@@ -59,11 +63,15 @@ export interface OpenAiChatCompletionResponse {
 
 export interface OpenAiStreamDeltaChoice {
   readonly index?: number | undefined;
-  readonly delta?: { readonly content?: string | undefined };
+  readonly delta?: {
+    readonly content?: string | null | undefined;
+    readonly refusal?: string | null | undefined;
+  };
   readonly finish_reason?: string | null | undefined;
 }
 
 export interface OpenAiStreamChunk {
+  readonly error?: unknown;
   readonly choices?: readonly OpenAiStreamDeltaChoice[] | undefined;
-  readonly usage?: OpenAiTokenUsage | undefined;
+  readonly usage?: OpenAiTokenUsage | null | undefined;
 }

@@ -1,7 +1,9 @@
 import {
+  KnowledgeGraphCancelledError,
   KnowledgeGraphConfigurationError,
   KnowledgeGraphValidationError,
   resolveEmbeddingProviderLimits,
+  withEmbedSignal,
   type EmbeddingEmbedInput,
   type EmbeddingEmbedOptions,
   type EmbeddingEmbedResult,
@@ -36,13 +38,14 @@ export function createTransformersEmbeddingProvider(
   const providerVersion = options.version ?? '0.0.0';
   const space = options.embeddingVectorSpace;
   const allowModelDownload = options.allowModelDownload ?? false;
-  let runtime: TransformersEmbeddingRuntime | undefined = options.runtime;
+  /** Un runtime cargado solo sirve para su modelo; el inyectado recibe el modelo. */
+  const loaded = new Map<string, Promise<TransformersEmbeddingRuntime>>();
 
   async function resolveRuntime(
     model: string,
   ): Promise<TransformersEmbeddingRuntime> {
-    if (runtime !== undefined) {
-      return runtime;
+    if (options.runtime !== undefined) {
+      return options.runtime;
     }
     if (!allowModelDownload) {
       throw new KnowledgeGraphConfigurationError(
@@ -50,11 +53,19 @@ export function createTransformersEmbeddingProvider(
         { context: { provider: providerName, model } },
       );
     }
-    runtime = await createTransformersJsEmbeddingRuntime({
-      model,
-      allowModelDownload: true,
-    });
-    return runtime;
+    let pending = loaded.get(model);
+    if (pending === undefined) {
+      pending = createTransformersJsEmbeddingRuntime({
+        model,
+        allowModelDownload: true,
+        normalize: space.normalization !== 'none',
+        lengthPolicy: options.lengthPolicy,
+      });
+      loaded.set(model, pending);
+      // Una carga fallida se puede reintentar.
+      pending.catch(() => loaded.delete(model));
+    }
+    return pending;
   }
 
   function assertVectorDimensions(
@@ -94,7 +105,7 @@ export function createTransformersEmbeddingProvider(
       _context: ProviderContext,
     ): Promise<ProviderHealthCheckResult> {
       void _context;
-      if (runtime !== undefined) {
+      if (options.runtime !== undefined || loaded.size > 0) {
         return { ok: true };
       }
       if (!allowModelDownload) {
@@ -108,10 +119,14 @@ export function createTransformersEmbeddingProvider(
     },
 
     async dispose(): Promise<void> {
-      if (runtime?.dispose !== undefined) {
-        await runtime.dispose();
+      const runtimes = await Promise.allSettled(loaded.values());
+      loaded.clear();
+      for (const result of runtimes) {
+        if (result.status === 'fulfilled') {
+          await result.value.dispose?.();
+        }
       }
-      runtime = undefined;
+      await options.runtime?.dispose?.();
     },
 
     async embed(
@@ -130,9 +145,12 @@ export function createTransformersEmbeddingProvider(
       );
       const batches = chunkArray(prepared, maxBatchSize);
       const vectors: (readonly number[])[] = [];
-      const signal = embedOptions?.signal ?? ctx.signal;
+      const { signal } = withEmbedSignal(ctx, embedOptions);
 
       for (const batch of batches) {
+        if (signal.aborted) {
+          throw new KnowledgeGraphCancelledError('Embedding was cancelled.');
+        }
         const batchVectors = await activeRuntime.embed({
           model,
           texts: batch,

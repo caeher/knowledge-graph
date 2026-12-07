@@ -8,6 +8,7 @@ import {
   parseJsonFromModelText,
   supports,
   validateStructuredModelValue,
+  type LlmFinishReason,
   type LlmGenerateOptions,
   type LlmInvocationBudgetTracker,
   type LlmMessage,
@@ -48,6 +49,7 @@ export interface InvokeStructuredLlmOptions<Input, Output> {
 
 function formatRepairMessages(
   baseMessages: readonly LlmMessage[],
+  previousAnswer: string,
   issues: readonly ValidationIssue[],
 ): LlmMessage[] {
   const summary = issues
@@ -57,14 +59,23 @@ function formatRepairMessages(
     ...baseMessages,
     {
       role: 'assistant',
-      content:
-        'Previous response could not be validated. Please correct the JSON.',
+      // Los modelos rechazan mensajes vacíos.
+      content: previousAnswer.trim() === '' ? '(empty)' : previousAnswer,
     },
     {
       role: 'user',
-      content: `Fix the JSON to satisfy:\n${summary}`,
+      content: `Your previous answer is not valid:\n${summary}\n\nReturn the complete corrected JSON.`,
     },
   ];
+}
+
+/** El presupuesto se agotó al reintentar; no es un fallo del proveedor. */
+class BudgetExhaustedError extends KnowledgeGraphCancelledError {}
+
+interface StructuredRawResponse {
+  readonly rawText: string;
+  readonly usage: LlmTokenUsage;
+  readonly finishReason: LlmFinishReason;
 }
 
 async function callLlmForStructuredRaw<Input, Output>(
@@ -73,9 +84,20 @@ async function callLlmForStructuredRaw<Input, Output>(
   input: InvokeStructuredLlmInput,
   ctx: ProcessingContext,
   options: InvokeStructuredLlmOptions<Input, Output>,
-): Promise<{ readonly rawText: string; readonly usage: LlmTokenUsage }> {
+): Promise<StructuredRawResponse> {
   const generateOptions = options.generateOptions;
-  const executorOptions = options.executorOptions;
+  const signal = options.executorOptions?.signal;
+  const executorOptions = {
+    ...options.executorOptions,
+    signal:
+      signal === undefined ? ctx.signal : AbortSignal.any([signal, ctx.signal]),
+  };
+  // Cada reintento del ejecutor es otra llamada facturable.
+  const reserve = () => {
+    if (options.budget?.tryReserveCall() === false) {
+      throw new BudgetExhaustedError('LLM invocation budget is exhausted.');
+    }
+  };
 
   if (
     input.structuredOutput.mode === 'json_schema' &&
@@ -84,19 +106,21 @@ async function callLlmForStructuredRaw<Input, Output>(
   ) {
     const structured = await executor.execute(
       provider,
-      () =>
-        provider.generateStructured!(
+      (attemptSignal) => {
+        reserve();
+        return provider.generateStructured!(
           {
             messages: input.messages,
             model: input.model,
             structuredOutput: input.structuredOutput,
           },
-          ctx,
+          { ...ctx, signal: attemptSignal },
           generateOptions,
-        ),
+        );
+      },
       executorOptions,
     );
-    return { rawText: structured.rawText, usage: structured.usage };
+    return structured;
   }
 
   const instructions =
@@ -105,7 +129,7 @@ async function callLlmForStructuredRaw<Input, Output>(
           input.structuredOutput.instructions,
         )
       : buildInstructionModeStructuredPreamble(
-          'Return JSON matching the requested schema.',
+          `Return JSON matching this JSON Schema:\n${JSON.stringify(input.structuredOutput.schema)}`,
         );
 
   const messages: LlmMessage[] = [
@@ -115,11 +139,21 @@ async function callLlmForStructuredRaw<Input, Output>(
 
   const generated = await executor.execute(
     provider,
-    () =>
-      provider.generate({ messages, model: input.model }, ctx, generateOptions),
+    (attemptSignal) => {
+      reserve();
+      return provider.generate(
+        { messages, model: input.model },
+        { ...ctx, signal: attemptSignal },
+        generateOptions,
+      );
+    },
     executorOptions,
   );
-  return { rawText: generated.text, usage: generated.usage };
+  return {
+    rawText: generated.text,
+    usage: generated.usage,
+    finishReason: generated.finishReason,
+  };
 }
 
 export async function invokeStructuredLlm<Input, Output>(
@@ -189,7 +223,7 @@ export async function invokeStructuredLlm<Input, Output>(
     }
 
     attempts += 1;
-    let response: { readonly rawText: string; readonly usage: LlmTokenUsage };
+    let response: StructuredRawResponse;
     try {
       response = await callLlmForStructuredRaw(
         provider,
@@ -199,6 +233,15 @@ export async function invokeStructuredLlm<Input, Output>(
         options,
       );
     } catch (error) {
+      if (error instanceof BudgetExhaustedError) {
+        return buildResult<Output>('budget_exhausted', undefined, {
+          attempts,
+          budget,
+          tokenUsage,
+          schemaRejectedAttempts,
+          evidenceRejections,
+        });
+      }
       if (error instanceof KnowledgeGraphCancelledError) {
         return buildResult<Output>('cancelled', undefined, {
           attempts,
@@ -211,8 +254,18 @@ export async function invokeStructuredLlm<Input, Output>(
       throw error;
     }
 
-    budget?.recordCall(response.usage);
+    budget?.recordUsage(response.usage);
     tokenUsage = mergeLlmTokenUsage(tokenUsage, response.usage);
+
+    if (response.finishReason === 'content_filter') {
+      return buildResult<Output>('content_filtered', undefined, {
+        attempts,
+        budget,
+        tokenUsage,
+        schemaRejectedAttempts,
+        evidenceRejections,
+      });
+    }
 
     let parsed: unknown;
     try {
@@ -221,7 +274,11 @@ export async function invokeStructuredLlm<Input, Output>(
       schemaRejectedAttempts += 1;
       lastIssues = [{ path: '', reason: 'Model output is not valid JSON.' }];
       if (attempts < totalAttempts) {
-        messages = formatRepairMessages(messages, lastIssues);
+        messages = formatRepairMessages(
+          input.messages,
+          response.rawText,
+          lastIssues,
+        );
         continue;
       }
       break;
@@ -232,7 +289,11 @@ export async function invokeStructuredLlm<Input, Output>(
       schemaRejectedAttempts += 1;
       lastIssues = validated.issues;
       if (attempts < totalAttempts) {
-        messages = formatRepairMessages(messages, lastIssues);
+        messages = formatRepairMessages(
+          input.messages,
+          response.rawText,
+          lastIssues,
+        );
         continue;
       }
       break;
@@ -253,7 +314,11 @@ export async function invokeStructuredLlm<Input, Output>(
         schemaRejectedAttempts += 1;
         lastIssues = missing;
         if (attempts < totalAttempts) {
-          messages = formatRepairMessages(messages, lastIssues);
+          messages = formatRepairMessages(
+            input.messages,
+            response.rawText,
+            lastIssues,
+          );
           continue;
         }
         break;

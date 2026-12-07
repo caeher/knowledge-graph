@@ -22,6 +22,8 @@ export interface NeighborhoodOptions extends GraphAdjacencyFilter {
   readonly depth?: number | undefined;
   /** Máximo de aristas vecinas conservadas por nodo de origen en cada nivel. */
   readonly maxNeighborsPerNode?: number | undefined;
+  /** Relaciones por las que se puede expandir; se evalúa antes del límite por nodo. */
+  readonly edgeFilter?: ((edge: GraphEdge) => boolean) | undefined;
   readonly maxVisitedNodes?: number | undefined;
 }
 

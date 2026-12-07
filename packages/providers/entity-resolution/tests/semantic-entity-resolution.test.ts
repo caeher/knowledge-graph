@@ -1,217 +1,236 @@
 import {
   createDeterministicEmbeddingProvider,
   createRecordedLlmProvider,
+  type EmbeddingProvider,
+  type LlmProvider,
   type ProcessingContext,
+  type VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 import { createInMemoryVectorStorage } from '@knowledge-graph/storage-memory';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { EntityAliasRegistry } from '../src/entity-alias-registry.js';
-import type { EntityResolutionMention } from '../src/entity-resolution-types.js';
-import { uniqueMentionFromInput } from '../src/entity-resolution-mention-blocking.js';
 import {
-  ENTITY_RESOLUTION_SEMANTIC_EVALUATION_PAIRS,
   createSemanticEntityResolutionProvider,
+  ENTITY_RESOLUTION_SEMANTIC_EVALUATION_PAIRS,
   measureEntityResolutionEvaluation,
+  type CreateSemanticEntityResolutionProviderOptions,
+  type EntityResolutionDecision,
+  type EntityResolutionMention,
 } from '../src/index.js';
-import { scoreEntityResolutionSemanticPair } from '../src/score-entity-resolution-semantic-pair.js';
-import {
-  embedEntityResolutionMentions,
-  lookupMentionVectors,
-} from '../src/semantic-entity-resolution-vectors.js';
 
-const EMBEDDING_SPACE = {
-  model: 'deterministic-entity-resolution',
-  dimensions: 32,
-  normalization: 'unit' as const,
+const noop = () => undefined;
+const ctx: ProcessingContext = {
+  executionId: 'e',
+  workspace: { root: 'w' },
+  signal: new AbortController().signal,
+  logger: { debug: noop, info: noop, warn: noop, error: noop },
 };
 
-function createTestContext(): ProcessingContext {
-  const noop = () => {};
+/** Temas con los que se simula un modelo: cada dimensión cuenta sus palabras. */
+const TOPICS = [
+  /planeta|órbita|orbita|\bsol\b|cráter/g,
+  /químico|metal|líquido/g,
+  /interfaces|virtual dom/g,
+  /reactividad|progresiva/g,
+  /aplicaciones web|interfaces de usuario/g,
+  /lenguaje|scripting|programar/g,
+  /navegadores|la web|interactivo/g,
+  /contenedores|clúster/g,
+  /\bsql\b|base de datos/g,
+  /bytecode/g,
+];
+
+/** Comprueba la combinación de señales; no mide la calidad de un modelo real. */
+function createTopicEmbedding(): EmbeddingProvider {
+  const space = {
+    model: 'topics',
+    dimensions: TOPICS.length + 1,
+    normalization: 'none' as const,
+  };
   return {
-    executionId: 'entity-resolution-semantic-test',
-    workspace: { root: 'entity-resolution-semantic-test' },
-    signal: new AbortController().signal,
-    logger: { debug: noop, info: noop, warn: noop, error: noop },
+    ...createDeterministicEmbeddingProvider({ space }),
+    embed: async ({ items }) => ({
+      vectors: items.map(({ text }) => [
+        ...TOPICS.map((topic) =>
+          Math.min(1, text.toLowerCase().match(topic)?.length ?? 0),
+        ),
+        0.1,
+      ]),
+      model: space.model,
+    }),
   };
 }
 
-const testContext = createTestContext();
-
-function uniqueMentionsFromPairs(): readonly EntityResolutionMention[] {
-  const byId = new Map<
-    string,
-    (typeof ENTITY_RESOLUTION_SEMANTIC_EVALUATION_PAIRS)[0]['left']
-  >();
-  for (const pair of ENTITY_RESOLUTION_SEMANTIC_EVALUATION_PAIRS) {
-    byId.set(pair.left.mentionId, pair.left);
-    byId.set(pair.right.mentionId, pair.right);
-  }
-  return [...byId.values()];
-}
-
-function createTestSemanticProvider() {
-  return createSemanticEntityResolutionProvider({
-    embedding: createDeterministicEmbeddingProvider({
-      space: EMBEDDING_SPACE,
-    }),
+const create = (
+  options: Partial<CreateSemanticEntityResolutionProviderOptions> = {},
+) =>
+  createSemanticEntityResolutionProvider({
+    embedding: createTopicEmbedding(),
     vectorStorage: createInMemoryVectorStorage(),
-    thresholds: {
-      perType: {
-        concept: { merge: 0.75, review: 0.6 },
-        technology: { merge: 0.75, review: 0.6 },
+    ...options,
+  });
+
+const mention = (
+  mentionId: string,
+  surface: string,
+  context: string,
+): EntityResolutionMention => ({
+  mentionId,
+  surface,
+  type: 'concept',
+  context,
+});
+const PLANET = mention('planet', 'Mercurio', 'El planeta más próximo al Sol.');
+const ELEMENT = mention('element', 'mercurio', 'Un metal líquido.');
+const K8S = mention('k8s', 'K8s', 'Un clúster de contenedores.');
+const KUBERNETES = mention('kube', 'Kubernetes', 'Contenedores en un clúster.');
+
+const llmAnswering = (decision: string): LlmProvider =>
+  createRecordedLlmProvider({
+    queue: [
+      {
+        structured: {
+          rawText: JSON.stringify({ decision }),
+          parsed: { decision },
+          usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
+          finishReason: 'stop',
+        },
       },
-    },
+    ],
   });
-}
 
-describe('semantic entity resolution', () => {
-  it('keeps Mercurio planet and chemical element separate', async () => {
-    const provider = createTestSemanticProvider();
-    const result = await provider.resolveMentions(
-      [
-        {
-          mentionId: 'planet',
-          surface: 'Mercurio',
-          type: 'concept',
-          context: 'El planeta Mercurio orbita muy cerca del Sol.',
-        },
-        {
-          mentionId: 'element',
-          surface: 'Mercurio',
-          type: 'concept',
-          context: 'El mercurio químico es un metal pesado líquido.',
-        },
-      ],
-      testContext,
+describe('resolución semántica', () => {
+  it('cumple la precisión y cobertura del conjunto etiquetado', async () => {
+    const decisions = new Map<string, EntityResolutionDecision>();
+    for (const {
+      label,
+      left,
+      right,
+    } of ENTITY_RESOLUTION_SEMANTIC_EVALUATION_PAIRS) {
+      const result = await create().resolveMentions([left, right], ctx);
+      decisions.set(
+        label,
+        result.clusters.length === 1
+          ? 'merge'
+          : result.pendingReview.length > 0
+            ? 'review'
+            : 'separate',
+      );
+    }
+    expect(Object.fromEntries(decisions)).toEqual(
+      Object.fromEntries(
+        ENTITY_RESOLUTION_SEMANTIC_EVALUATION_PAIRS.map((pair) => [
+          pair.label,
+          pair.expected,
+        ]),
+      ),
     );
-    expect(result.clusters).toHaveLength(2);
-  });
-
-  it('does not merge React and Vue on vector similarity alone', async () => {
-    const provider = createTestSemanticProvider();
-    const result = await provider.resolveMentions(
-      [
-        {
-          mentionId: 'react',
-          surface: 'React',
-          type: 'technology',
-          context: 'React usa un virtual DOM.',
-        },
-        {
-          mentionId: 'vue',
-          surface: 'Vue',
-          type: 'technology',
-          context: 'Vue ofrece reactividad progresiva.',
-        },
-      ],
-      testContext,
-    );
-    expect(result.clusters).toHaveLength(2);
-  });
-
-  it('uses any vector storage provider for neighbor search', async () => {
-    const vectorStorage = createInMemoryVectorStorage({
-      capabilities: ['exact-search', 'pre-filter'],
-    });
-    const provider = createSemanticEntityResolutionProvider({
-      embedding: createDeterministicEmbeddingProvider({
-        space: EMBEDDING_SPACE,
+    expect(
+      measureEntityResolutionEvaluation({
+        pairs: ENTITY_RESOLUTION_SEMANTIC_EVALUATION_PAIRS,
+        predict: (pair) => decisions.get(pair.label)!,
       }),
-      vectorStorage,
-    });
-    const result = await provider.resolveMentions(
-      uniqueMentionsFromPairs(),
-      testContext,
-    );
-    expect(result.clusters.length).toBeGreaterThan(0);
+    ).toMatchObject({ accuracy: 1, precision: 1, coverage: 1 });
   });
 
-  it('meets labeled evaluation precision and coverage in CI', async () => {
-    const provider = createTestSemanticProvider();
-    const registry = EntityAliasRegistry.fromDictionary([]);
-    const { vectorsByMentionId } = await embedEntityResolutionMentions({
-      mentions: uniqueMentionsFromPairs(),
-      embedding: createDeterministicEmbeddingProvider({
-        space: EMBEDDING_SPACE,
-      }),
-      vectorStorage: createInMemoryVectorStorage(),
-      ctx: testContext,
-    });
-
+  it('la precisión penaliza las fusiones incorrectas', () => {
     const metrics = measureEntityResolutionEvaluation({
       pairs: ENTITY_RESOLUTION_SEMANTIC_EVALUATION_PAIRS,
-      predict: (pair) => {
-        const left = uniqueMentionFromInput(pair.left);
-        const right = uniqueMentionFromInput(pair.right);
-        const vectors = lookupMentionVectors(left, right, vectorsByMentionId);
-        expect(vectors).toBeDefined();
-        const scored = scoreEntityResolutionSemanticPair({
-          left,
-          right,
-          leftVector: vectors!.leftVector,
-          rightVector: vectors!.rightVector,
-          registry,
-          neverMerge: new Set(),
-          fuzzyGuard: { shortAcronymMaxLength: 3 },
-          characterNgramSize: 2,
-        });
-        return provider.decide(scored);
-      },
+      predict: () => 'merge',
     });
-
-    expect(metrics.pairCount).toBe(
-      ENTITY_RESOLUTION_SEMANTIC_EVALUATION_PAIRS.length,
+    expect(metrics.coverage).toBe(1);
+    expect(metrics.precision).toBe(
+      metrics.mergeExpected /
+        ENTITY_RESOLUTION_SEMANTIC_EVALUATION_PAIRS.length,
     );
-    expect(metrics.precision).toBeGreaterThanOrEqual(0.99);
-    expect(metrics.coverage).toBeGreaterThanOrEqual(0.99);
   });
 
-  it('optionally verifies doubtful pairs with a recorded LLM', async () => {
-    const llm = createRecordedLlmProvider({
-      queue: [
-        {
-          structured: {
-            rawText: '{"decision":"merge"}',
-            parsed: { decision: 'merge' },
-            usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
-            finishReason: 'stop',
-          },
-        },
-      ],
+  it('separa homónimos aunque una mención ambigua los conecte', async () => {
+    const { clusters } = await create().resolveMentions(
+      [ELEMENT, mention('unknown', 'Mercurio', ''), PLANET],
+      ctx,
+    );
+    expect(clusters).toHaveLength(2);
+    expect(clusters.flatMap((cluster) => cluster.mentionIds).sort()).toEqual([
+      'element',
+      'planet',
+      'unknown',
+    ]);
+    expect(
+      clusters.some(
+        ({ mentionIds }) =>
+          mentionIds!.includes('planet') && mentionIds!.includes('element'),
+      ),
+    ).toBe(false);
+  });
+
+  it('ni con vectores idénticos fusiona nombres que no se parecen', async () => {
+    const result = await create({
+      signalWeights: { exact: 0, fuzzy: 0, semantic: 1 },
+    }).resolveMentions(
+      [mention('r', 'React', 'interfaces'), mention('v', 'Vue', 'interfaces')],
+      ctx,
+    );
+    expect(result.clusters).toHaveLength(2);
+  });
+
+  it('funciona sin filtros y sin dejar vectores', async () => {
+    const storage = createInMemoryVectorStorage({
+      capabilities: ['exact-search'],
     });
-    const provider = createSemanticEntityResolutionProvider({
-      embedding: createDeterministicEmbeddingProvider({
-        space: EMBEDDING_SPACE,
-      }),
-      vectorStorage: createInMemoryVectorStorage(),
+    const query = vi.spyOn(storage, 'query');
+    const result = await create({
+      vectorStorage: storage,
+      collectionName: 'c',
+    }).resolveMentions([K8S, KUBERNETES], ctx);
+    expect(result.pendingReview).toHaveLength(1);
+    expect(query.mock.calls.every(([, input]) => !('filter' in input))).toBe(
+      true,
+    );
+    expect(
+      await (storage as VectorStorageProvider).count('c', undefined, ctx),
+    ).toBe(0);
+  });
+});
+
+describe('verificación con LLM', () => {
+  const resolve = (llm: LlmProvider) =>
+    create({ llm, llmVerification: { enabled: true } }).resolveMentions(
+      [K8S, KUBERNETES],
+      ctx,
+    );
+
+  it.each([
+    ['merge', 1, 0],
+    ['separate', 2, 0],
+    ['review', 2, 1],
+    ['otra cosa', 2, 1],
+  ])('aplica la respuesta %s', async (decision, clusters, pending) => {
+    const result = await resolve(llmAnswering(decision));
+    expect(result.clusters).toHaveLength(clusters);
+    expect(result.pendingReview).toHaveLength(pending);
+  });
+
+  it('envía el contexto y tolera fallos del proveedor', async () => {
+    const fail = vi.fn<(input: unknown) => Promise<never>>(() =>
+      Promise.reject(new Error('caído')),
+    );
+    const llm = {
+      ...llmAnswering('merge'),
+      generate: fail,
+      generateStructured: fail,
+    } as unknown as LlmProvider;
+    const result = await resolve(llm);
+    expect(result.pendingReview).toHaveLength(1);
+    expect(JSON.stringify(fail.mock.calls[0]![0])).toContain(K8S.context);
+  });
+
+  it('no consulta los pares claros', async () => {
+    const llm = llmAnswering('merge');
+    const result = await create({
       llm,
       llmVerification: { enabled: true },
-      thresholds: {
-        perType: {
-          concept: { merge: 0.99, review: 0.5 },
-        },
-      },
-    });
-
-    expect(provider.capabilities).toContain('llm-verify');
-    const result = await provider.resolveMentions(
-      [
-        {
-          mentionId: 'a',
-          surface: 'Saturno',
-          type: 'concept',
-          context: 'Saturno es un planeta con anillos.',
-        },
-        {
-          mentionId: 'b',
-          surface: 'Saturn',
-          type: 'concept',
-          context: 'Saturn is a ringed planet in the solar system.',
-        },
-      ],
-      testContext,
-    );
-    expect(result.clusters.length).toBeGreaterThanOrEqual(1);
+    }).resolveMentions([PLANET, ELEMENT], ctx);
+    expect(result.clusters).toHaveLength(2);
   });
 });

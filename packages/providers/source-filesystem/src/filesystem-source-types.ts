@@ -5,7 +5,7 @@ export interface FilesystemSourceOptions {
   readonly include?: readonly string[] | undefined;
   /** Patrones adicionales de exclusión relativos al raíz. */
   readonly exclude?: readonly string[] | undefined;
-  /** Cuando es `true` (predeterminado), aplica `.gitignore` del raíz. */
+  /** Cuando es `true` (predeterminado), aplica cada `.gitignore` a su directorio y omite `.git`. */
   readonly respectGitignore?: boolean | undefined;
   /** Nombre del provider en el registro; por defecto `filesystem`. */
   readonly name?: string | undefined;

@@ -1,15 +1,22 @@
 import { defineStage } from '@knowledge-graph/pipeline';
 import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
-import type {
-  EntityMention,
-  EntityProvider,
-  ExtractEntitiesOptions,
+import {
+  KnowledgeGraphConfigurationError,
+  type EntityMention,
+  type EntityProvider,
+  type ExtractEntitiesOptions,
 } from '@knowledge-graph/contracts';
-import type { DocumentChunk } from '@knowledge-graph/provider-chunking';
+import type {
+  ChunkStageOutput,
+  DocumentChunk,
+} from '@knowledge-graph/provider-chunking';
 
 export interface EntityStageInput extends StageInputBag {
-  readonly documentId: string;
-  readonly chunks: readonly DocumentChunk[];
+  /** Por defecto, el documento que procesa el pipeline. */
+  readonly documentId?: string | undefined;
+  /** Por defecto, los de la etapa `chunk`. */
+  readonly chunks?: readonly DocumentChunk[] | undefined;
+  readonly chunk?: ChunkStageOutput | undefined;
 }
 
 export interface EntityStageChunkResult {
@@ -25,23 +32,31 @@ export function createEntityStage(
   provider: EntityProvider,
   options?: ExtractEntitiesOptions | undefined,
 ): StageDefinition<EntityStageInput, EntityStageOutput> {
-  const cacheConfig =
-    options?.schema !== undefined
-      ? { allowedTypes: [...options.schema.allowedTypes] }
-      : {};
+  const cacheConfig = {
+    provider: provider.name,
+    version: provider.version,
+    allowedTypes: options?.schema ? [...options.schema.allowedTypes] : null,
+  };
 
   return defineStage({
     id: 'entities',
-    version: '1',
+    version: '2',
     scope: 'document',
     dependsOn: ['chunk'],
     cacheConfig,
-    run: async (ctx, input) => {
+    run: async (ctx, input, item) => {
+      const documentId = input.documentId ?? item?.documentId;
+      const chunks = input.chunks ?? input.chunk?.chunking.chunks;
+      if (documentId === undefined || chunks === undefined) {
+        throw new KnowledgeGraphConfigurationError(
+          'Entity stage requires a document id and its chunks.',
+        );
+      }
       const entities: EntityStageChunkResult[] = [];
-      for (const chunk of input.chunks) {
+      for (const chunk of chunks) {
         const result = await provider.extract(
           {
-            documentId: input.documentId,
+            documentId,
             chunkId: chunk.id,
             text: chunk.text,
             chunkRange: chunk.range,

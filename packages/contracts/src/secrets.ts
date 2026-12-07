@@ -25,9 +25,16 @@ export function isSecretRef(value: unknown): value is SecretRef {
   );
 }
 
+/**
+ * Compara la clave sin separadores ni mayúsculas para cubrir `openaiApiKey`,
+ * `x-api-key` o `client_secret`. `token` solo cuenta en singular y al final:
+ * `maxTokens` o `tokensPerMinute` son límites, no credenciales.
+ */
 const SENSITIVE_CONFIG_KEY =
-  /^(api[_-]?key|access[_-]?token|auth(?:orization)?[_-]?token|token|secret|password|private[_-]?key)$/i;
+  /(?:apikey|accesskey|privatekey|secretkey|signingkey|encryptionkey|token|secret|password|passwd|passphrase|credentials?|bearer|connectionstring)$|^(?:(?:proxy)?authorization|(?:set)?cookie)$/;
 
 export function isSensitiveConfigKey(key: string): boolean {
-  return SENSITIVE_CONFIG_KEY.test(key);
+  return SENSITIVE_CONFIG_KEY.test(
+    key.replace(/[^a-z0-9]/gi, '').toLowerCase(),
+  );
 }

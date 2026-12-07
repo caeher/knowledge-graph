@@ -3,6 +3,7 @@ import {
   KnowledgeGraphProviderError,
   KnowledgeGraphValidationError,
   resolveEmbeddingProviderLimits,
+  withEmbedSignal,
   type EmbeddingEmbedInput,
   type EmbeddingEmbedOptions,
   type EmbeddingEmbedResult,
@@ -89,7 +90,11 @@ export function createOllamaEmbeddingProvider(
     const response = await fetchImpl(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      // Por defecto Ollama recorta en silencio lo que no cabe en el contexto.
+      body: JSON.stringify({
+        ...body,
+        truncate: options.lengthPolicy === 'truncate',
+      }),
       signal: ctx.signal,
     });
     if (!response.ok) {
@@ -151,9 +156,8 @@ export function createOllamaEmbeddingProvider(
       ctx: ProcessingContext,
       embedOptions?: EmbeddingEmbedOptions | undefined,
     ): Promise<EmbeddingEmbedResult> {
-      if (embedOptions?.signal?.aborted === true) {
-        throwIfEmbeddingAborted(embedOptions.signal);
-      }
+      const callContext = withEmbedSignal(ctx, embedOptions);
+      throwIfEmbeddingAborted(callContext.signal);
       const model = resolveModelId(input, options.defaultModel, space.model);
       const prepared = input.items.map((item) =>
         prepareEmbeddingText(item.text, item.kind, options),
@@ -167,7 +171,7 @@ export function createOllamaEmbeddingProvider(
       let responseModel = model;
 
       for (const batch of batches) {
-        const payload = await postEmbed({ model, input: batch }, ctx);
+        const payload = await postEmbed({ model, input: batch }, callContext);
         responseModel = payload.model ?? responseModel;
         const batchVectors = payload.embeddings ?? [];
         if (batchVectors.length !== batch.length) {

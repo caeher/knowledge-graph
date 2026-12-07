@@ -40,7 +40,12 @@ const api = createHttpApiSourceProvider({
 ## Seguridad
 
 Por defecto se bloquean hosts privados y locales (protección SSRF), también tras redirecciones.
-Para pruebas con un servidor local, usa `allowPrivateAddresses: true`.
+Se comprueban los rangos especiales de IPv4 e IPv6 y, con el `fetch` global, también las
+direcciones a las que resuelve el nombre. La comprobación DNS es previa a la conexión: frente a
+un DNS hostil que cambie de respuesta, añade además un proxy o cortafuegos de salida.
+
+Al redirigir a otro origen se eliminan las cabeceras con posibles credenciales, y cada respuesta
+está limitada por `maxBodyBytes` (64 MiB por defecto). Para pruebas con un servidor local, usa `allowPrivateAddresses: true`.
 
 ## Entorno
 

@@ -1,56 +1,65 @@
 import {
+  KnowledgeGraphValidationError,
+  mimeTypeFromPath,
   type ProcessingContext,
   type SourceDocumentPayload,
   type SourceListingEntry,
   type SourceProvider,
 } from '@knowledge-graph/contracts';
-import { sha256Hex } from '@knowledge-graph/graph-model';
 
-import { SourceDocumentCache } from './document-cache.js';
-import {
-  discoverUrlsByCrawl,
-  discoverUrlsFromList,
-  discoverUrlsFromSitemap,
-} from './discover-urls.js';
-import { safeFetch } from './safe-fetch.js';
+import { ConditionalFetcher } from './conditional-fetcher.js';
+import { discoverUrls, WEB_REQUEST_HEADERS } from './discover-urls.js';
+import { createDocumentPayload } from './document-payload.js';
+import { assertSuccessfulResponse } from './safe-fetch.js';
+import { assertUrlAllowedForFetch } from './ssrf-guard.js';
+import { decodeWebLocator, type WebDocumentLocator } from './web-locator.js';
 import type { WebSourceOptions } from './web-source-types.js';
-import { decodeWebLocator, encodeWebLocator } from './web-locator.js';
 
 const PROVIDER_VERSION = '0.0.0';
 
-function entryConditionalFromCache(
-  cached: ReturnType<SourceDocumentCache['get']>,
-): { etag?: string; lastModified?: string } {
-  if (cached === undefined) {
-    return {};
+function assertOptions(options: WebSourceOptions): void {
+  const issues = (['maxPages', 'maxDepth'] as const)
+    .filter(
+      (key) =>
+        !Number.isSafeInteger(options.limits[key]) || options.limits[key] < 0,
+    )
+    .map((key) => ({
+      path: `limits.${key}`,
+      reason: 'Expected a non-negative integer.',
+    }));
+  const { discovery } = options;
+  if (
+    discovery.mode === 'crawl' &&
+    URL.canParse(discovery.seedUrl) &&
+    discovery.allowedHostnames?.includes(
+      new URL(discovery.seedUrl).hostname,
+    ) === false
+  ) {
+    issues.push({
+      path: 'discovery.seedUrl',
+      reason: 'Seed URL hostname is not in allowedHostnames.',
+    });
   }
-  return {
-    ...(cached.etag !== undefined ? { etag: cached.etag } : {}),
-    ...(cached.lastModified !== undefined
-      ? { lastModified: cached.lastModified }
-      : {}),
-  };
-}
-
-function mimeTypeFromUrl(url: string): string {
-  const pathname = new URL(url).pathname.toLowerCase();
-  if (pathname.endsWith('.html') || pathname.endsWith('.htm')) {
-    return 'text/html';
+  if (issues.length > 0) {
+    throw new KnowledgeGraphValidationError(issues);
   }
-  if (pathname.endsWith('.md')) {
-    return 'text/markdown';
+  const urls =
+    discovery.mode === 'urls'
+      ? discovery.urls
+      : [discovery.mode === 'crawl' ? discovery.seedUrl : discovery.sitemapUrl];
+  for (const url of urls) {
+    assertUrlAllowedForFetch(url, options);
   }
-  return 'text/plain';
 }
 
 export function createWebSourceProvider(
   options: WebSourceOptions,
 ): SourceProvider {
+  assertOptions(options);
   const providerName = options.name ?? 'web';
-  const cache = new SourceDocumentCache();
-  const respectRobots = options.respectRobots ?? true;
+  const fetcher = new ConditionalFetcher(options);
 
-  const provider: SourceProvider = {
+  return {
     name: providerName,
     version: PROVIDER_VERSION,
     kind: 'source',
@@ -58,70 +67,17 @@ export function createWebSourceProvider(
     capabilities: ['batch', 'incremental', 'remote'],
 
     async *list(ctx: ProcessingContext): AsyncIterable<SourceListingEntry> {
-      const fetchOptions = {
-        fetch: options.fetch,
+      for await (const url of discoverUrls(options.discovery, {
+        fetcher,
         signal: ctx.signal,
-        allowPrivateAddresses: options.allowPrivateAddresses,
-        respectRobots,
-      };
-      const limits = {
-        maxPages: options.limits.maxPages,
-        maxDepth: options.limits.maxDepth,
-      };
-
-      let urls: string[];
-      const discovery = options.discovery;
-      switch (discovery.mode) {
-        case 'urls':
-          urls = await discoverUrlsFromList(discovery.urls, limits, {
-            ...fetchOptions,
-            respectRobots,
-          });
-          break;
-        case 'sitemap': {
-          const allowedHostnames = [new URL(discovery.sitemapUrl).hostname];
-          urls = await discoverUrlsFromSitemap(discovery.sitemapUrl, limits, {
-            ...fetchOptions,
-            respectRobots,
-            allowedHostnames,
-          });
-          break;
-        }
-        case 'crawl':
-          urls = await discoverUrlsByCrawl(discovery.seedUrl, limits, {
-            ...fetchOptions,
-            respectRobots,
-            allowedHostnames:
-              discovery.allowedHostnames !== undefined
-                ? discovery.allowedHostnames
-                : [new URL(discovery.seedUrl).hostname],
-          });
-          break;
-        default: {
-          const _exhaustive: never = discovery;
-          return _exhaustive;
-        }
-      }
-
-      for (const url of urls) {
-        if (ctx.signal.aborted) {
-          break;
-        }
-        const prior = cache.get(url);
+        respectRobots: options.respectRobots ?? true,
+        limits: options.limits,
+      })) {
+        const locator: WebDocumentLocator = { kind: 'web', url };
         yield {
-          locator: encodeWebLocator({
-            kind: 'web',
-            url,
-            ...entryConditionalFromCache(prior),
-          }),
+          locator: JSON.stringify(locator),
           uri: url,
-          mimeType: mimeTypeFromUrl(url),
-          ...(prior?.payload.modifiedAt !== undefined
-            ? { modifiedAt: prior.payload.modifiedAt }
-            : {}),
-          ...(prior?.payload.checksum !== undefined
-            ? { checksum: prior.payload.checksum }
-            : {}),
+          mimeType: mimeTypeFromPath(new URL(url).pathname),
         };
       }
     },
@@ -130,60 +86,27 @@ export function createWebSourceProvider(
       entry: SourceListingEntry,
       ctx: ProcessingContext,
     ): Promise<SourceDocumentPayload> {
-      const locator = decodeWebLocator(entry.locator);
-      const response = await safeFetch(
-        {
-          url: locator.url,
-          ifNoneMatch: locator.etag,
-          ifModifiedSince: locator.lastModified,
-        },
-        {
-          fetch: options.fetch,
-          signal: ctx.signal,
-          allowPrivateAddresses: options.allowPrivateAddresses,
-        },
+      const { url } = decodeWebLocator(entry.locator);
+      const response = await fetcher.fetch(
+        { url, headers: WEB_REQUEST_HEADERS },
+        ctx.signal,
       );
-
-      if (response.status === 304) {
-        const cached = cache.get(entry.uri);
-        if (cached !== undefined) {
-          return cached.payload;
-        }
-      }
-
-      if (response.status < 200 || response.status >= 300) {
-        throw new Error(
-          `Failed to fetch ${locator.url} (status ${String(response.status)}).`,
-        );
-      }
-
-      const checksum = await sha256Hex(response.body);
-      const payload: SourceDocumentPayload = {
+      assertSuccessfulResponse(response, 'Web document');
+      const { hostname, pathname } = new URL(url);
+      return createDocumentPayload({
         content: response.body,
-        mimeType: entry.mimeType ?? mimeTypeFromUrl(locator.url),
-        byteLength: Buffer.byteLength(response.body, 'utf8'),
-        checksum,
-        ...(response.lastModified !== undefined
-          ? { modifiedAt: response.lastModified }
-          : {}),
-        encoding: 'utf-8',
+        // Lo que declara el servidor prevalece sobre la extensión.
+        mimeType: response.mimeType ?? entry.mimeType ?? 'text/plain',
+        byteLength: response.bytes.byteLength,
+        modifiedAt: response.lastModified,
+        encoding: response.encoding,
         origin: {
           uri: entry.uri,
-          relativePath: new URL(locator.url).pathname,
+          relativePath: pathname,
           sourceProvider: providerName,
         },
-        title: new URL(locator.url).pathname.split('/').pop() ?? locator.url,
-      };
-      cache.remember(entry.uri, {
-        payload,
-        ...(response.etag !== undefined ? { etag: response.etag } : {}),
-        ...(response.lastModified !== undefined
-          ? { lastModified: response.lastModified }
-          : {}),
+        title: pathname.split('/').filter(Boolean).pop() ?? hostname,
       });
-      return payload;
     },
   };
-
-  return provider;
 }

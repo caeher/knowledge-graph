@@ -1,42 +1,13 @@
-import { detectLanguage } from './detect-language.js';
 import type {
   NormalizeSourceInput,
   NormalizedSource,
 } from './chunking-types.js';
+import { detectLanguage } from './detect-language.js';
+import { iterateGraphemes } from './graphemes.js';
 
-const graphemeSegmenter =
-  typeof Intl !== 'undefined' && 'Segmenter' in Intl
-    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-    : undefined;
-
-function appendMappedChar(
-  normalizedChars: string[],
-  originalIndices: number[],
-  character: string,
-  originalIndex: number,
-): void {
-  for (let offset = 0; offset < character.length; offset += 1) {
-    normalizedChars.push(character[offset]!);
-    originalIndices.push(originalIndex);
-  }
-}
-
-function readGraphemeAt(
-  source: string,
-  index: number,
-): { readonly grapheme: string; readonly length: number } {
-  if (graphemeSegmenter === undefined) {
-    return { grapheme: source[index] ?? '', length: 1 };
-  }
-  for (const segment of graphemeSegmenter.segment(source.slice(index))) {
-    return { grapheme: segment.segment, length: segment.segment.length };
-  }
-  return { grapheme: source[index] ?? '', length: 1 };
-}
-
-function isWhitespace(character: string): boolean {
-  return character === ' ' || character === '\t' || character === '\n';
-}
+/** Guion que parte una palabra al final de línea, con la sangría de la siguiente. */
+const LINE_HYPHENATION =
+  /(?<=\p{L})-[^\S\r\n]*(?:\r\n|\r|\n)[^\S\r\n]*(?=\p{Ll})/gu;
 
 /**
  * Normaliza Unicode (NFKC), unifica saltos de línea, colapsa espacios,
@@ -46,94 +17,51 @@ function isWhitespace(character: string): boolean {
 export function normalizeSourceText(
   input: NormalizeSourceInput,
 ): NormalizedSource {
-  const source = input.source;
-  const normalizedChars: string[] = [];
+  const { source } = input;
+  const hyphenations = Array.from(
+    source.matchAll(LINE_HYPHENATION),
+    (match) => ({
+      start: match.index,
+      end: match.index + match[0].length,
+    }),
+  );
+  const parts: string[] = [];
   const originalIndices: number[] = [];
-
-  let index = 0;
-  while (index < source.length) {
-    if (source[index] === '\r') {
-      const lineBreakStart = index;
-      if (source[index + 1] === '\n') {
-        index += 2;
-      } else {
-        index += 1;
-      }
-      appendMappedChar(normalizedChars, originalIndices, '\n', lineBreakStart);
-      continue;
+  const append = (value: string, originalIndex: number) => {
+    parts.push(value);
+    for (let offset = 0; offset < value.length; offset += 1) {
+      originalIndices.push(originalIndex);
     }
-
-    if (source[index] === '-' && source[index + 1] === '\n') {
-      let lookahead = index + 2;
-      while (lookahead < source.length && isWhitespace(source[lookahead]!)) {
-        if (source[lookahead] === '\n') {
-          break;
-        }
-        lookahead += 1;
-      }
-      const next = source[lookahead];
-      if (next !== undefined && next !== '\n' && !isWhitespace(next)) {
-        index = index + 1;
-        while (index < source.length && source[index] !== '\n') {
-          index += 1;
-        }
-        if (index < source.length && source[index] === '\n') {
-          index += 1;
-        }
-        continue;
-      }
-    }
-
-    const char = source[index]!;
-    if (isWhitespace(char)) {
-      const whitespaceStart = index;
-      let sawNewline = char === '\n';
-      index += 1;
-      while (index < source.length) {
-        const next = source[index]!;
-        if (next === '\r') {
-          sawNewline = true;
-          if (source[index + 1] === '\n') {
-            index += 2;
-          } else {
-            index += 1;
-          }
-          continue;
-        }
-        if (next === '\n') {
-          sawNewline = true;
-          index += 1;
-          continue;
-        }
-        if (next === '\t' || next === ' ') {
-          index += 1;
-          continue;
-        }
-        break;
-      }
-      appendMappedChar(
-        normalizedChars,
-        originalIndices,
-        sawNewline ? '\n' : ' ',
-        whitespaceStart,
-      );
-      continue;
-    }
-
-    const { grapheme, length } = readGraphemeAt(source, index);
-    appendMappedChar(
-      normalizedChars,
-      originalIndices,
-      grapheme.normalize('NFKC'),
-      index,
-    );
-    index += length;
-  }
-
-  const text = normalizedChars.join('');
-  return {
-    text,
-    originalIndices,
-    detectedLanguage: detectLanguage(text),
   };
+
+  let hyphenation = 0;
+  let space: { index: number; newline: boolean } | undefined;
+  const flushSpace = () => {
+    if (space !== undefined) {
+      append(space.newline ? '\n' : ' ', space.index);
+      space = undefined;
+    }
+  };
+  for (const { grapheme, index } of iterateGraphemes(source)) {
+    while (
+      hyphenations[hyphenation] &&
+      hyphenations[hyphenation]!.end <= index
+    ) {
+      hyphenation += 1;
+    }
+    if (index >= (hyphenations[hyphenation]?.start ?? Infinity)) {
+      continue;
+    }
+    if (/^\s+$/u.test(grapheme)) {
+      space ??= { index, newline: false };
+      space.newline ||= /[\r\n]/.test(grapheme);
+      continue;
+    }
+    flushSpace();
+    append(grapheme.normalize('NFKC'), index);
+  }
+  flushSpace();
+
+  const text = parts.join('');
+  return { text, originalIndices, detectedLanguage: detectLanguage(text) };
 }

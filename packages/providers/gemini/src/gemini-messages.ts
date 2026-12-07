@@ -113,7 +113,7 @@ export function buildStructuredGenerateRequest(
         generationConfig: {
           ...(base.generationConfig ?? {}),
           responseMimeType: 'application/json',
-          responseSchema: structured.schema,
+          responseJsonSchema: structured.schema,
         },
       };
     }

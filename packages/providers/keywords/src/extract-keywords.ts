@@ -1,13 +1,13 @@
+import { KnowledgeGraphConfigurationError } from '@knowledge-graph/contracts';
 import { detectLanguage } from '@knowledge-graph/provider-chunking';
 
-import { buildDocumentTermMap } from './document-terms.js';
+import { buildDocumentTermMap, countTerms } from './document-terms.js';
 import {
   applyKeywordFilters,
   normalizeScores,
   resolveKeywordFilters,
 } from './filter-keywords.js';
 import type {
-  DocumentKeyword,
   ExtractKeywordsInput,
   ExtractKeywordsOptions,
   ExtractKeywordsResult,
@@ -15,6 +15,7 @@ import type {
 } from './keyword-types.js';
 import { resolveStopwords } from './stopwords.js';
 import type { TfidfCorpus } from './tfidf-corpus.js';
+import { tokenizeSource } from './tokenize-source.js';
 import { scoreTermsWithYake } from './yake.js';
 
 export interface ExtractKeywordsRuntime {
@@ -31,98 +32,78 @@ export function extractKeywords(
   const language =
     options.language ?? input.language ?? detectLanguage(input.source);
   const filters = resolveKeywordFilters(options);
-  const stopwords = resolveStopwords(
-    language,
-    options.additionalStopwords ?? [],
-  );
+  const stopwords = resolveStopwords(language, [
+    ...(options.additionalStopwords ?? []),
+    ...(options.stopwordsByLanguage?.[language.slice(0, 2)] ?? []),
+  ]);
 
+  const tokens = tokenizeSource(input.source, language);
   const termMap = buildDocumentTermMap(
     input.source,
     language,
     filters.maxNgram,
+    tokens,
   );
-
-  const combinedTerms = new Map<
-    string,
-    { appearances: DocumentKeyword['appearances'] }
-  >();
-  for (const [term, bucket] of termMap.unigrams) {
-    combinedTerms.set(term, { appearances: [...bucket.appearances] });
-  }
-  for (const [term, bucket] of termMap.ngrams) {
-    const existing = combinedTerms.get(term);
-    if (existing === undefined) {
-      combinedTerms.set(term, { appearances: [...bucket.appearances] });
-    } else {
-      combinedTerms.set(term, {
-        appearances: [...existing.appearances, ...bucket.appearances],
-      });
-    }
-  }
-
-  const registerInCorpus = options.registerInCorpus ?? method === 'tf-idf';
-  if (method === 'tf-idf' && registerInCorpus) {
-    runtime.corpus.addDocument(
-      input.documentId,
-      input.source,
-      language,
-      filters.maxNgram,
-    );
-  }
+  const terms = new Map(
+    [...termMap.unigrams, ...termMap.ngrams].filter(([term]) =>
+      isCandidate(term, stopwords),
+    ),
+  );
 
   let rawScores: Map<string, number>;
   switch (method) {
     case 'tf-idf': {
-      rawScores = new Map<string, number>();
-      for (const term of combinedTerms.keys()) {
-        if (stopwords.has(term)) {
-          continue;
-        }
-        rawScores.set(term, runtime.corpus.scoreTerm(input.documentId, term));
+      if (options.registerInCorpus ?? true) {
+        runtime.corpus.addDocument(
+          input.documentId,
+          input.source,
+          language,
+          filters.maxNgram,
+        );
       }
-      break;
-    }
-    case 'yake': {
-      rawScores = scoreTermsWithYake(
-        input.source,
-        language,
-        filters.maxNgram,
-        options.additionalStopwords ?? [],
+      const totalTerms =
+        countTerms(termMap.unigrams) + countTerms(termMap.ngrams);
+      rawScores = new Map(
+        Array.from(terms, ([term, bucket]) => [
+          term,
+          runtime.corpus.scoreFrequency(
+            term,
+            bucket.appearances.length / totalTerms,
+          ),
+        ]),
       );
       break;
     }
+    case 'yake':
+      rawScores = scoreTermsWithYake(
+        tokens,
+        new Map(
+          Array.from(terms, ([term, bucket]) => [
+            term,
+            bucket.appearances.length,
+          ]),
+        ),
+        stopwords,
+      );
+      break;
     default: {
       const exhaustive: never = method;
-      throw new Error(`Unsupported keyword method: ${String(exhaustive)}`);
+      throw new KnowledgeGraphConfigurationError(
+        `Unsupported keyword method: ${String(exhaustive)}`,
+      );
     }
   }
 
   const normalized = normalizeScores(rawScores);
-
-  const candidates: {
-    keyword: DocumentKeyword;
-    frequency: number;
-  }[] = [];
-
-  for (const [term, appearances] of combinedTerms) {
-    if (stopwords.has(term)) {
-      continue;
-    }
-    const score = normalized.get(term);
-    if (score === undefined) {
-      continue;
-    }
-    const keyword: DocumentKeyword = {
-      canonical: term,
-      score,
+  const candidates = Array.from(terms, ([canonical, { appearances }]) => ({
+    keyword: {
+      canonical,
+      score: normalized.get(canonical) ?? 0,
       method,
-      appearances: appearances.appearances,
-    };
-    candidates.push({
-      keyword,
-      frequency: appearances.appearances.length,
-    });
-  }
+      appearances,
+    },
+    frequency: appearances.length,
+  }));
 
   const keywords = applyKeywordFilters(
     candidates,
@@ -137,4 +118,15 @@ export function extractKeywords(
     method,
     keywords,
   };
+}
+
+/** Una expresión no empieza ni termina en stopword o número. */
+function isCandidate(term: string, stopwords: ReadonlySet<string>): boolean {
+  if (stopwords.has(term)) {
+    return false;
+  }
+  const parts = term.split(' ');
+  return [parts[0]!, parts.at(-1)!].every(
+    (part) => !stopwords.has(part) && /\p{L}/u.test(part),
+  );
 }

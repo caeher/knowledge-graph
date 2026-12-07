@@ -1,6 +1,7 @@
 import type { GraphEdge, GraphSnapshot } from '@knowledge-graph/graph-model';
 
 import type { GraphQuerySource } from './graph-query-source.js';
+import { loadNodes } from './load-nodes.js';
 import {
   buildSnapshotIndex,
   collectSnapshotNeighborEdges,
@@ -19,13 +20,10 @@ export async function extractSubgraphFromSource(
   options: SubgraphExtractionOptions,
 ): Promise<GraphSubgraph> {
   const nodeSet = new Set(options.nodeIds);
-  const nodes = (
-    await Promise.all(options.nodeIds.map((id) => source.getNode(id)))
-  ).filter((node): node is NonNullable<typeof node> => node !== undefined);
-
-  if (options.nodeIds.length === 0) {
+  if (nodeSet.size === 0) {
     return { nodes: [], edges: [] };
   }
+  const nodes = [...(await loadNodes(source, nodeSet)).values()];
 
   const neighbors = await source.getNeighbors({
     nodeIds: options.nodeIds,
@@ -43,7 +41,7 @@ export function extractSubgraphFromSnapshot(
 ): GraphSubgraph {
   const index = buildSnapshotIndex(snapshot);
   const nodeSet = new Set(options.nodeIds);
-  const nodes = options.nodeIds
+  const nodes = [...nodeSet]
     .map((id) => index.nodesById.get(id))
     .filter((node): node is NonNullable<typeof node> => node !== undefined);
   const edges = collectSnapshotNeighborEdges(

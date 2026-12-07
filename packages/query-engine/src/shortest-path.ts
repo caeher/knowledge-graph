@@ -1,16 +1,32 @@
 import type { GraphEdge } from '@knowledge-graph/graph-model';
 
 import { assertNotCancelled } from './assert-not-cancelled.js';
+import { loadNodes } from './load-nodes.js';
 import { fetchNeighborsBatch } from './neighbor-batch.js';
 import type { GraphQuerySource } from './graph-query-source.js';
-import { edgeDirectionMatches, oppositeNodeId } from './neighbor-utils.js';
+import { oppositeNodeId } from './neighbor-utils.js';
 import type { ShortestPathOptions, ShortestPathResult } from './types.js';
 
-interface BfsPathState {
-  readonly nodeId: string;
-  readonly depth: number;
-  readonly pathNodeIds: readonly string[];
-  readonly pathEdges: readonly GraphEdge[];
+interface PathStep {
+  readonly previousId: string;
+  readonly edge: GraphEdge;
+}
+
+function rebuildPath(
+  steps: ReadonlyMap<string, PathStep>,
+  fromNodeId: string,
+  toNodeId: string,
+): ShortestPathResult {
+  const nodeIds = [toNodeId];
+  const edges: GraphEdge[] = [];
+  let current = toNodeId;
+  while (current !== fromNodeId) {
+    const step = steps.get(current)!;
+    edges.push(step.edge);
+    nodeIds.push(step.previousId);
+    current = step.previousId;
+  }
+  return { nodeIds: nodeIds.reverse(), edges: edges.reverse() };
 }
 
 export async function findShortestPath(
@@ -18,74 +34,44 @@ export async function findShortestPath(
   options: ShortestPathOptions,
 ): Promise<ShortestPathResult | null> {
   const signal = options.signal ?? source.signal;
-  const direction = options.direction ?? 'out';
+  const { fromNodeId, toNodeId } = options;
   const maxDepth = options.maxDepth ?? Number.MAX_SAFE_INTEGER;
+  assertNotCancelled(signal);
 
-  if (options.fromNodeId === options.toNodeId) {
-    return { nodeIds: [options.fromNodeId], edges: [] };
+  const endpoints = await loadNodes(source, [fromNodeId, toNodeId]);
+  if (!endpoints.has(fromNodeId) || !endpoints.has(toNodeId)) {
+    return null;
+  }
+  if (fromNodeId === toNodeId) {
+    return { nodeIds: [fromNodeId], edges: [] };
   }
 
-  const queue: BfsPathState[] = [
-    {
-      nodeId: options.fromNodeId,
-      depth: 0,
-      pathNodeIds: [options.fromNodeId],
-      pathEdges: [],
-    },
-  ];
-  const visited = new Set<string>([options.fromNodeId]);
-
-  while (queue.length > 0) {
-    assertNotCancelled(signal);
-    const prefixDepth = queue[0]?.depth;
-    if (prefixDepth === undefined) {
-      break;
-    }
-    const frontierStates: BfsPathState[] = [];
-    const frontierNodeIds: string[] = [];
-    while (queue.length > 0 && queue[0]?.depth === prefixDepth) {
-      const state = queue.shift();
-      if (state === undefined) {
-        break;
-      }
-      frontierStates.push(state);
-      if (!frontierNodeIds.includes(state.nodeId)) {
-        frontierNodeIds.push(state.nodeId);
-      }
-    }
-    if (prefixDepth >= maxDepth) {
-      continue;
-    }
-    const batch = await fetchNeighborsBatch(source, {
-      nodeIds: frontierNodeIds,
-      direction,
+  const visited = new Set([fromNodeId]);
+  const steps = new Map<string, PathStep>();
+  let frontier = [fromNodeId];
+  for (let depth = 0; depth < maxDepth && frontier.length > 0; depth += 1) {
+    const { edgesByNodeId } = await fetchNeighborsBatch(source, {
+      nodeIds: frontier,
+      direction: options.direction,
       edgeTypes: options.edgeTypes,
       signal,
     });
-    for (const state of frontierStates) {
-      const incidentEdges = batch.edges.filter((edge) =>
-        edgeDirectionMatches(edge, state.nodeId, direction),
-      );
-      for (const edge of incidentEdges) {
-        const nextNodeId = oppositeNodeId(edge, state.nodeId);
-        if (nextNodeId === undefined || visited.has(nextNodeId)) {
+    const next: string[] = [];
+    for (const nodeId of frontier) {
+      for (const edge of edgesByNodeId.get(nodeId) ?? []) {
+        const nextId = oppositeNodeId(edge, nodeId);
+        if (nextId === undefined || visited.has(nextId)) {
           continue;
         }
-        const pathNodeIds = [...state.pathNodeIds, nextNodeId];
-        const pathEdges = [...state.pathEdges, edge];
-        if (nextNodeId === options.toNodeId) {
-          return { nodeIds: pathNodeIds, edges: pathEdges };
+        visited.add(nextId);
+        steps.set(nextId, { previousId: nodeId, edge });
+        if (nextId === toNodeId) {
+          return rebuildPath(steps, fromNodeId, toNodeId);
         }
-        visited.add(nextNodeId);
-        queue.push({
-          nodeId: nextNodeId,
-          depth: state.depth + 1,
-          pathNodeIds,
-          pathEdges,
-        });
+        next.push(nextId);
       }
     }
+    frontier = next;
   }
-
   return null;
 }

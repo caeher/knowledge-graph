@@ -12,6 +12,7 @@ export function isGraphIngestSourceInput(
     input !== null &&
     !Array.isArray(input) &&
     !(Symbol.asyncIterator in input) &&
+    !(Symbol.iterator in input) &&
     'source' in input &&
     typeof (input as GraphIngestSourceInput).source === 'string'
   );
@@ -37,11 +38,11 @@ export function isIngestDocumentInput(
 
 export function isAsyncIterableIngestDocuments(
   input: GraphIngestInput,
-): input is AsyncIterable<IngestDocumentInput> {
+): input is AsyncIterable<IngestDocumentInput> | Iterable<IngestDocumentInput> {
   return (
     typeof input === 'object' &&
     input !== null &&
-    Symbol.asyncIterator in input &&
+    (Symbol.asyncIterator in input || Symbol.iterator in input) &&
     !Array.isArray(input)
   );
 }

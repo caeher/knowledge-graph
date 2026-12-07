@@ -20,10 +20,12 @@ const entities = createSpacyEntityProvider({
 
 const keywords = createKeyBERTKeywordProvider({
   baseUrl: 'http://127.0.0.1:8000',
+  allowPrivateAddresses: true,
 });
 
 const embeddings = createSentenceTransformerEmbeddingProvider({
   baseUrl: 'http://127.0.0.1:8000',
+  allowPrivateAddresses: true,
   embeddingVectorSpace: {
     model: 'sentence-transformers/all-MiniLM-L6-v2',
     dimensions: 384,
@@ -33,7 +35,7 @@ const embeddings = createSentenceTransformerEmbeddingProvider({
 ```
 
 Cada cliente negocia versión y operaciones soportadas mediante `GET /kge/v1/descriptor` en
-`initialize`. Las respuestas JSON se validan antes de mapearse a los contratos de
+`initialize` (o en la primera llamada, con `skipInitialize`). Las respuestas JSON se validan antes de mapearse a los contratos de
 `@knowledge-graph/contracts`.
 
 ## Documentación del protocolo

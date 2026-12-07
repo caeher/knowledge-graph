@@ -11,7 +11,11 @@ export function isPathInsideRoot(root: string, candidate: string): boolean {
   if (relative === '') {
     return true;
   }
-  return !relative.startsWith('..') && !path.isAbsolute(relative);
+  return (
+    relative !== '..' &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  );
 }
 
 export function toPosixRelativePath(

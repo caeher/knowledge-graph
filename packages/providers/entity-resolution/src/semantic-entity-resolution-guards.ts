@@ -1,72 +1,63 @@
+import type { EntityResolutionSignalWeights } from './entity-resolution-types.js';
+
+/**
+ * Límites sobre la similitud semántica, `(coseno + 1) / 2`. La distribución de cosenos
+ * cambia mucho entre modelos: conviene calibrarlos con ejemplos propios.
+ */
 export interface SemanticEntityResolutionGuardOptions {
-  /**
-   * Misma superficie normalizada: similitud semántica mínima para tratarlas como
-   * equivalentes (por debajo se consideran homónimos).
-   */
+  /** Mismo nombre: por debajo se consideran homónimos. */
   readonly homonymSemanticMin: number;
-  /**
-   * Superficies distintas: similitud difusa mínima para que la semántica contribuya.
-   */
+  /** Mismo nombre: por debajo, sin llegar a homónimos, se pide revisión. */
+  readonly sameSurfaceMergeMin: number;
+  /** Nombres distintos: similitud difusa mínima para que puedan fusionarse. */
   readonly distinctSurfaceFuzzyFloor: number;
+  /** Nombres distintos: a partir de este valor se pide revisión aunque no se parezcan. */
+  readonly semanticReviewMin: number;
 }
 
 export const DEFAULT_SEMANTIC_ENTITY_RESOLUTION_GUARDS: SemanticEntityResolutionGuardOptions =
   {
     homonymSemanticMin: 0.56,
+    sameSurfaceMergeMin: 0.75,
     distinctSurfaceFuzzyFloor: 0.4,
+    semanticReviewMin: 0.9,
   };
+
+export const DEFAULT_ENTITY_RESOLUTION_SIGNAL_WEIGHTS: EntityResolutionSignalWeights =
+  { exact: 0.4, fuzzy: 0.35, semantic: 0.25 };
+
+/** Los valores `undefined` conservan el predeterminado. */
+function withDefaults<T extends object>(
+  defaults: T,
+  partial: Partial<T> | undefined,
+): T {
+  const defined = Object.entries(partial ?? {}).filter(
+    ([, value]) => value !== undefined,
+  );
+  return { ...defaults, ...Object.fromEntries(defined) };
+}
 
 export function resolveSemanticEntityResolutionGuards(
   partial: Partial<SemanticEntityResolutionGuardOptions> | undefined,
 ): SemanticEntityResolutionGuardOptions {
-  return {
-    homonymSemanticMin:
-      partial?.homonymSemanticMin ??
-      DEFAULT_SEMANTIC_ENTITY_RESOLUTION_GUARDS.homonymSemanticMin,
-    distinctSurfaceFuzzyFloor:
-      partial?.distinctSurfaceFuzzyFloor ??
-      DEFAULT_SEMANTIC_ENTITY_RESOLUTION_GUARDS.distinctSurfaceFuzzyFloor,
-  };
+  return withDefaults(DEFAULT_SEMANTIC_ENTITY_RESOLUTION_GUARDS, partial);
 }
 
-/**
- * Convierte similitud coseno ([-1, 1]) en puntaje usable en [0, 1].
- */
-export function normalizeCosineSemanticScore(cosine: number): number {
-  const clamped = Math.max(-1, Math.min(1, cosine));
-  return (clamped + 1) / 2;
-}
-
-export function isHomonymSemanticBlocked(input: {
-  readonly leftSurface: string;
-  readonly rightSurface: string;
-  readonly normalizedLeft: string;
-  readonly normalizedRight: string;
-  readonly semanticScore: number;
-  readonly guards: SemanticEntityResolutionGuardOptions;
-}): boolean {
-  if (input.normalizedLeft !== input.normalizedRight) {
-    return false;
+export function resolveEntityResolutionSignalWeights(
+  partial: Partial<EntityResolutionSignalWeights> | undefined,
+): EntityResolutionSignalWeights {
+  const weights = withDefaults(
+    DEFAULT_ENTITY_RESOLUTION_SIGNAL_WEIGHTS,
+    partial,
+  );
+  const values = [weights.exact, weights.fuzzy, weights.semantic];
+  if (
+    values.some((value) => !Number.isFinite(value) || value < 0) ||
+    values.every((value) => value === 0)
+  ) {
+    throw new RangeError(
+      'Signal weights must be non-negative and at least one must be positive.',
+    );
   }
-  // Variantes ortográficas (p. ej. JavaScript/Javascript) no son homónimos.
-  if (input.leftSurface !== input.rightSurface) {
-    return false;
-  }
-  return input.semanticScore < input.guards.homonymSemanticMin;
-}
-
-export function isSemanticAloneBlocked(input: {
-  readonly normalizedLeft: string;
-  readonly normalizedRight: string;
-  readonly aliasMatch: boolean;
-  readonly fuzzyScore: number;
-  readonly guards: SemanticEntityResolutionGuardOptions;
-}): boolean {
-  if (input.aliasMatch) {
-    return false;
-  }
-  if (input.normalizedLeft === input.normalizedRight) {
-    return false;
-  }
-  return input.fuzzyScore < input.guards.distinctSurfaceFuzzyFloor;
+  return weights;
 }

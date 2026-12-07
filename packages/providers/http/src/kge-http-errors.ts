@@ -34,10 +34,7 @@ function readRetryAfterMs(headers: Headers): number | undefined {
 
 function parseErrorFields(payload: unknown): ValidationIssue[] | undefined {
   const root = readRecord(payload, 'error', []);
-  if (root === undefined) {
-    return undefined;
-  }
-  const fieldsRaw = root.fields;
+  const fieldsRaw = root?.fields;
   if (!Array.isArray(fieldsRaw)) {
     return undefined;
   }
@@ -76,7 +73,8 @@ export function tryParseKgeErrorBody(
   try {
     const payload = JSON.parse(bodyText) as unknown;
     const issues: ValidationIssue[] = [];
-    const root = readRecord(payload, 'error', issues);
+    const envelope = readRecord(payload, 'body', issues);
+    const root = readRecord(envelope?.error, 'error', issues);
     if (root === undefined) {
       return undefined;
     }
@@ -85,7 +83,7 @@ export function tryParseKgeErrorBody(
     if (code === undefined || message === undefined) {
       return undefined;
     }
-    const fields = parseErrorFields(payload);
+    const fields = parseErrorFields(root);
     return {
       error: {
         code,
@@ -151,7 +149,8 @@ export function mapKgeHttpError(
       break;
   }
 
-  if (status >= 500) {
+  // 501 indica una operación no implementada: repetirla no la arregla.
+  if (status >= 500 && status !== 501) {
     throw new KnowledgeGraphProviderError(
       'Knowledge Graph Extraction HTTP service returned a server error.',
       { cause, context, retryable: true },

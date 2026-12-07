@@ -1,35 +1,32 @@
 import {
+  KnowledgeGraphNotFoundError,
   type ProcessingContext,
   type SourceDocumentPayload,
   type SourceListingEntry,
   type SourceProvider,
 } from '@knowledge-graph/contracts';
-import { sha256Hex } from '@knowledge-graph/graph-model';
 
-import { SourceDocumentCache } from './document-cache.js';
+import { ConditionalFetcher } from './conditional-fetcher.js';
+import { createDocumentPayload } from './document-payload.js';
 import {
   decodeHttpApiLocator,
-  encodeHttpApiLocator,
+  type HttpApiDocumentLocator,
 } from './http-api-locator.js';
-import { iterateHttpApiPages } from './http-api-pagination.js';
-import { safeFetch } from './safe-fetch.js';
-import type { HttpApiSourceOptions } from './web-source-types.js';
+import {
+  fetchHttpApiPage,
+  iterateHttpApiPages,
+} from './http-api-pagination.js';
+import type { SafeFetchResult } from './safe-fetch.js';
+import type {
+  HttpApiDocument,
+  HttpApiSourceOptions,
+} from './web-source-types.js';
 
 const PROVIDER_VERSION = '0.0.0';
 
-interface ListedHttpApiDocument {
-  readonly locator: HttpApiLocatorFields;
+interface ListedDocument {
   readonly uri: string;
-  readonly mimeType: string;
-  readonly title?: string | undefined;
-  readonly relativePath?: string | undefined;
-}
-
-interface HttpApiLocatorFields {
-  readonly page: number;
-  readonly url: string;
-  readonly documentIndex: number;
-  readonly etag?: string | undefined;
+  readonly document: HttpApiDocument;
   readonly lastModified?: string | undefined;
 }
 
@@ -37,127 +34,29 @@ export function createHttpApiSourceProvider(
   options: HttpApiSourceOptions,
 ): SourceProvider {
   const providerName = options.name ?? 'http-api';
-  const cache = new SourceDocumentCache();
-  const listedDocuments: ListedHttpApiDocument[] = [];
+  const fetcher = new ConditionalFetcher(options);
+  /** Documentos del último listado: leerlos no repite la petición de su página. */
+  const listed = new Map<string, ListedDocument>();
 
-  async function materializeListing(ctx: ProcessingContext): Promise<void> {
-    if (listedDocuments.length > 0) {
-      return;
-    }
-    const fetchOptions = {
-      fetch: options.fetch,
-      signal: ctx.signal,
-      allowPrivateAddresses: options.allowPrivateAddresses,
-    };
-
-    for await (const page of iterateHttpApiPages(
-      options.url,
-      options.pagination,
-      {
-        method: options.method,
-        headers: options.headers,
-        body: options.body,
-      },
-      fetchOptions,
-    )) {
-      if (page.status < 200 || page.status >= 300) {
-        throw new Error(
-          `HTTP API page ${String(page.page)} failed with status ${String(page.status)}.`,
-        );
-      }
-      const payload = JSON.parse(page.body) as unknown;
-      const documents = options.transformResponse(payload, {
-        page: page.page,
-        url: page.url,
-      });
-
-      documents.forEach((document, documentIndex) => {
-        const uri = `${page.url}#${String(documentIndex)}`;
-        const locator: HttpApiLocatorFields = {
-          page: page.page,
-          url: page.url,
-          documentIndex,
-          ...(page.etag !== undefined ? { etag: page.etag } : {}),
-          ...(page.lastModified !== undefined
-            ? { lastModified: page.lastModified }
-            : {}),
-        };
-        listedDocuments.push({
-          locator,
-          uri,
-          mimeType: document.mimeType ?? 'application/json',
-          ...(document.title !== undefined ? { title: document.title } : {}),
-          ...(document.relativePath !== undefined
-            ? { relativePath: document.relativePath }
-            : {}),
-        });
-      });
-    }
+  function documentsOf(
+    payload: unknown,
+    page: number,
+    url: string,
+    response: SafeFetchResult,
+  ): ListedDocument[] {
+    return options
+      .transformResponse(payload, { page, url })
+      .map((document, index) => ({
+        uri:
+          document.id === undefined
+            ? `${url}#${String(index)}`
+            : `${options.url}#${encodeURIComponent(document.id)}`,
+        document,
+        lastModified: document.modifiedAt ?? response.lastModified,
+      }));
   }
 
-  async function loadDocumentFromPage(
-    locator: HttpApiLocatorFields,
-    ctx: ProcessingContext,
-    conditional?: { readonly etag?: string; readonly lastModified?: string },
-  ): Promise<
-    | {
-        readonly status: 200;
-        readonly content: string;
-        readonly etag?: string;
-        readonly lastModified?: string;
-      }
-    | { readonly status: 304 }
-  > {
-    const response = await safeFetch(
-      {
-        url: locator.url,
-        method: options.method,
-        headers: options.headers,
-        body: options.body,
-        ...(conditional?.etag !== undefined
-          ? { ifNoneMatch: conditional.etag }
-          : {}),
-        ...(conditional?.lastModified !== undefined
-          ? { ifModifiedSince: conditional.lastModified }
-          : {}),
-      },
-      {
-        fetch: options.fetch,
-        signal: ctx.signal,
-        allowPrivateAddresses: options.allowPrivateAddresses,
-      },
-    );
-
-    if (response.status === 304) {
-      return { status: 304 };
-    }
-
-    if (response.status < 200 || response.status >= 300) {
-      throw new Error(
-        `HTTP API document request failed with status ${String(response.status)}.`,
-      );
-    }
-
-    const payload = JSON.parse(response.body) as unknown;
-    const documents = options.transformResponse(payload, {
-      page: locator.page,
-      url: locator.url,
-    });
-    const document = documents[locator.documentIndex];
-    if (document === undefined) {
-      throw new Error('Document index out of range for HTTP API page.');
-    }
-    return {
-      status: 200,
-      content: document.content,
-      ...(response.etag !== undefined ? { etag: response.etag } : {}),
-      ...(response.lastModified !== undefined
-        ? { lastModified: response.lastModified }
-        : {}),
-    };
-  }
-
-  const provider: SourceProvider = {
+  return {
     name: providerName,
     version: PROVIDER_VERSION,
     kind: 'source',
@@ -165,31 +64,38 @@ export function createHttpApiSourceProvider(
     capabilities: ['batch', 'incremental', 'remote'],
 
     async *list(ctx: ProcessingContext): AsyncIterable<SourceListingEntry> {
-      await materializeListing(ctx);
-      for (const item of listedDocuments) {
-        const prior = cache.get(item.uri);
-        const locatorFields = item.locator;
-        yield {
-          locator: encodeHttpApiLocator({
-            kind: 'http-api',
-            ...locatorFields,
-            ...(prior?.etag !== undefined ? { etag: prior.etag } : {}),
-            ...(prior?.lastModified !== undefined
-              ? { lastModified: prior.lastModified }
-              : {}),
-          }),
-          uri: item.uri,
-          mimeType: item.mimeType,
-          ...(item.relativePath !== undefined
-            ? { relativePath: item.relativePath }
-            : {}),
-          ...(prior?.payload.modifiedAt !== undefined
-            ? { modifiedAt: prior.payload.modifiedAt }
-            : {}),
-          ...(prior?.payload.checksum !== undefined
-            ? { checksum: prior.payload.checksum }
-            : {}),
+      listed.clear();
+      for await (const page of iterateHttpApiPages(
+        options,
+        fetcher,
+        ctx.signal,
+      )) {
+        const documents = documentsOf(
+          page.payload,
+          page.page,
+          page.url,
+          page.response,
+        );
+        if (documents.length === 0 && options.pagination?.type === 'query') {
+          // Sin enlace a la siguiente, una página vacía marca el final.
+          return;
+        }
+        for (const item of documents) {
+          listed.set(item.uri, item);
+        }
+        const locator: HttpApiDocumentLocator = {
+          kind: 'http-api',
+          page: page.page,
+          url: page.url,
         };
+        for (const { uri, document } of documents) {
+          yield {
+            locator: JSON.stringify(locator),
+            uri,
+            mimeType: document.mimeType ?? 'application/json',
+            relativePath: document.relativePath,
+          };
+        }
       }
     },
 
@@ -197,58 +103,36 @@ export function createHttpApiSourceProvider(
       entry: SourceListingEntry,
       ctx: ProcessingContext,
     ): Promise<SourceDocumentPayload> {
-      await materializeListing(ctx);
-      const locator = decodeHttpApiLocator(entry.locator);
-      const listed = listedDocuments.find((item) => item.uri === entry.uri);
-
-      const loaded = await loadDocumentFromPage(locator, ctx, {
-        ...(locator.etag !== undefined ? { etag: locator.etag } : {}),
-        ...(locator.lastModified !== undefined
-          ? { lastModified: locator.lastModified }
-          : {}),
-      });
-
-      if (loaded.status === 304) {
-        const cached = cache.get(entry.uri);
-        if (cached !== undefined) {
-          return cached.payload;
-        }
-        throw new Error(
-          'Document not modified and no cached payload is available.',
+      let item = listed.get(entry.uri);
+      if (item === undefined) {
+        const { page, url } = decodeHttpApiLocator(entry.locator);
+        const { payload, response } = await fetchHttpApiPage(
+          options,
+          url,
+          fetcher,
+          ctx.signal,
+        );
+        item = documentsOf(payload, page, url, response).find(
+          ({ uri }) => uri === entry.uri,
         );
       }
-
-      const checksum = await sha256Hex(loaded.content);
-      const result: SourceDocumentPayload = {
-        content: loaded.content,
-        mimeType: entry.mimeType ?? listed?.mimeType ?? 'application/json',
-        byteLength: Buffer.byteLength(loaded.content, 'utf8'),
-        checksum,
-        ...(loaded.lastModified !== undefined
-          ? { modifiedAt: loaded.lastModified }
-          : {}),
-        encoding: 'utf-8',
+      if (item === undefined) {
+        throw new KnowledgeGraphNotFoundError(
+          'The HTTP API page no longer contains the document.',
+        );
+      }
+      const { document } = item;
+      return createDocumentPayload({
+        content: document.content,
+        mimeType: document.mimeType ?? 'application/json',
+        modifiedAt: item.lastModified,
         origin: {
           uri: entry.uri,
-          ...(listed?.relativePath !== undefined
-            ? { relativePath: listed.relativePath }
-            : entry.relativePath !== undefined
-              ? { relativePath: entry.relativePath }
-              : {}),
+          relativePath: document.relativePath,
           sourceProvider: providerName,
         },
-        ...(listed?.title !== undefined ? { title: listed.title } : {}),
-      };
-      cache.remember(entry.uri, {
-        payload: result,
-        ...(loaded.etag !== undefined ? { etag: loaded.etag } : {}),
-        ...(loaded.lastModified !== undefined
-          ? { lastModified: loaded.lastModified }
-          : {}),
+        title: document.title,
       });
-      return result;
     },
   };
-
-  return provider;
 }

@@ -17,6 +17,17 @@ export function isConfidenceInRange(value: number): boolean {
   return Number.isFinite(value) && value >= 0 && value <= 1;
 }
 
+/** El peso no está acotado, pero debe ser finito: `NaN` e infinitos se pierden en JSON. */
+export function assertFiniteWeight(value: number, field = 'weight'): void {
+  if (!Number.isFinite(value)) {
+    throw new GraphModelValidationError(
+      field,
+      value,
+      `Expected ${field} to be a finite number, received ${String(value)}.`,
+    );
+  }
+}
+
 export function assertConfidenceInRange(
   value: number,
   field = 'confidence',

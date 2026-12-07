@@ -1,3 +1,5 @@
+import { compareIds } from '@knowledge-graph/contracts';
+
 export interface VectorTopKCandidate {
   readonly id: string;
   readonly score: number;
@@ -53,7 +55,7 @@ function compareDescendingScore(
   if (right.score !== left.score) {
     return right.score - left.score;
   }
-  return left.id.localeCompare(right.id);
+  return compareIds(left.id, right.id);
 }
 
 function parentIndex(index: number): number {

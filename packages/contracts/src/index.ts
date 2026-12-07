@@ -21,6 +21,7 @@ export {
 export {
   assertBatchSizeWithinLimit,
   assertDocumentSizeWithinLimit,
+  assertEntityWithinLimits,
   assertPropertyLengthWithinLimit,
   DEFAULT_KNOWLEDGE_GRAPH_LIMITS,
   normalizeKnowledgeGraphLimits,
@@ -105,6 +106,7 @@ export {
   deriveEmbeddingReindexStagingCollectionName,
   hashEmbeddingTextForCache,
   resolveEmbeddingProviderLimits,
+  withEmbedSignal,
   toVectorCollectionVectorSpace,
   type BuildEmbeddingResultCacheKeyInput,
   type CreateDeterministicEmbeddingProviderOptions,
@@ -156,6 +158,12 @@ export {
   type ParsedBlock,
   type ParsedBlockKind,
   type ParsedHeadingBlock,
+  type ParsedListBlock,
+  type ParsedListItemBlock,
+  type ParsedParagraphBlock,
+  type ParsedTableBlock,
+  type ParsedTableCellBlock,
+  type ParsedTableRowBlock,
   type ParsedDocument,
   type ParsedDocumentMetadata,
   type ParsedLink,
@@ -326,6 +334,7 @@ export {
   mergeLlmTokenUsage,
   parseAndValidateStructuredOutput,
   parseJsonFromModelText,
+  tryParseJsonFromModelText,
   renderDelimitedDocumentMessages,
   sha256Hex,
   validateStructuredModelValue,
@@ -374,6 +383,7 @@ export {
   type GraphImportMode,
   type GraphSnapshotExportPayload,
   type GraphSnapshotIncludeOptions,
+  type GraphSnapshotVectorCollection,
   type GraphSnapshotVectorRecord,
   type KnowledgeGraphSnapshotFileVersion,
   type SerializationExportRequest,
@@ -388,3 +398,17 @@ export {
   type SnapshotFileMigrationStep,
   type VersionedSnapshotFileV1,
 } from './serialization/index.js';
+
+export { compareIds } from './compare-ids.js';
+export { readSseData, readStreamLines } from './llm/llm-stream-lines.js';
+export {
+  decodeDocumentBytes,
+  mimeTypeFromPath,
+  type DecodedDocumentContent,
+} from './source/document-content.js';
+export { buildSectionsFromHeadings } from './parse/build-sections.js';
+export {
+  ExtractedDocumentBuilder,
+  spanOf,
+  type ExtractedRun,
+} from './parse/extracted-document-builder.js';

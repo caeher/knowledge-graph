@@ -36,7 +36,8 @@ export interface AnthropicMessagesRequest {
   readonly system?: string | undefined;
   readonly stream?: boolean | undefined;
   readonly temperature?: number | undefined;
-  readonly output_format?: AnthropicOutputJsonSchema | undefined;
+  readonly output_config?:
+    { readonly format: AnthropicOutputJsonSchema } | undefined;
 }
 
 export interface AnthropicTokenUsage {
@@ -56,6 +57,7 @@ export interface AnthropicMessagesResponse {
 }
 
 export interface AnthropicStreamEventPayload {
+  readonly error?: { readonly type?: string; readonly message?: string };
   readonly type?: string | undefined;
   readonly delta?: {
     readonly type?: string | undefined;

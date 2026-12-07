@@ -24,9 +24,9 @@ const eslint = new ESLint({
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-async function violations(code: string, owner = 'core') {
+async function violations(code: string, owner = 'core', folder = 'src') {
   const results = await eslint.lintText(code, {
-    filePath: path.join(root, 'packages', owner, 'src', 'index.ts'),
+    filePath: path.join(root, 'packages', owner, folder, 'index.ts'),
   });
   return results.flatMap((result) =>
     result.messages.filter(
@@ -36,27 +36,62 @@ async function violations(code: string, owner = 'core') {
 }
 
 describe('core and contracts import boundaries', () => {
-  it.each(['core', 'contracts'])(
-    'rejects every import form from %s',
-    async (owner) => {
-      for (const code of [
-        "import '@kg/provider-openai';",
-        "export * from '@kg/storage-memory';",
-        "export { x } from '@kg/adapter-ui';",
-        "void import('@kg/providers/openai');",
-        "require('@kg/adapters/ui');",
-        "import type { X } from '@kg/provider-openai';",
-        "import X = require('@kg/provider-openai');",
-        "type X = import('@kg/provider-openai').X;",
-        "import '../../providers/openai/src/index.js';",
-        "import '@custom/implementation-storage/internal';",
-        "import '@custom/implementation-providers';",
-        "import '@custom/implementation-adapters';",
+  it.each([
+    'core',
+    'contracts',
+    'graph-model',
+    'event-system',
+    'pipeline',
+    'query-engine',
+    'memory-engine',
+    'interaction-controller',
+  ])('rejects every import form from %s', async (owner) => {
+    for (const code of [
+      "import '@kg/provider-openai';",
+      "export * from '@kg/storage-memory';",
+      "export { x } from '@kg/adapter-ui';",
+      "void import('@kg/providers/openai');",
+      "require('@kg/adapters/ui');",
+      "import type { X } from '@kg/provider-openai';",
+      "import X = require('@kg/provider-openai');",
+      "type X = import('@kg/provider-openai').X;",
+      "import '../../providers/openai/src/index.js';",
+      "import '@custom/implementation-storage/internal';",
+      "import '@custom/implementation-providers';",
+      "import '@custom/implementation-adapters';",
+    ]) {
+      expect(await violations(code, owner), code).toHaveLength(1);
+    }
+  });
+
+  it('enforces the dependency graph between core packages', async () => {
+    for (const [owner, target, count] of [
+      ['contracts', 'graph-model', 0],
+      ['core', 'pipeline', 0],
+      ['core', 'core', 0],
+      ['graph-model', 'contracts', 1],
+      ['contracts', 'core', 1],
+      ['query-engine', 'pipeline', 1],
+      ['pipeline', 'core', 1],
+      ['interaction-controller', 'core', 1],
+    ] as const) {
+      for (const source of [
+        `@knowledge-graph/${target}`,
+        `../../${target}/src/index.js`,
       ]) {
-        expect(await violations(code, owner), code).toHaveLength(1);
+        expect(
+          await violations(`import '${source}';`, owner),
+          `${owner} -> ${source}`,
+        ).toHaveLength(count);
       }
-    },
-  );
+    }
+  });
+
+  it('lets tests use real implementations', async () => {
+    expect(
+      await violations("import '@kg/storage-memory';", 'core', 'tests'),
+    ).toHaveLength(0);
+  });
 
   it('allows contracts, helpers and consumers of providers', async () => {
     expect(await violations("import '@kg/contracts';")).toHaveLength(0);

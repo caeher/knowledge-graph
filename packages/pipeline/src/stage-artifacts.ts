@@ -1,4 +1,8 @@
-import type { StageScope } from './types.js';
+import type {
+  AnyStageDefinition,
+  PipelineDocument,
+  StageScope,
+} from './types.js';
 
 interface GlobalArtifact {
   readonly scope: 'global';
@@ -19,6 +23,21 @@ export type StageArtifact = GlobalArtifact | DocumentArtifact | ChunkArtifact;
 
 export class StageArtifactStore {
   readonly #artifacts = new Map<string, StageArtifact>();
+
+  set(
+    stage: AnyStageDefinition,
+    documentId: string | undefined,
+    chunkId: string | undefined,
+    value: unknown,
+  ): void {
+    if (documentId === undefined) {
+      this.setGlobal(stage.id, value);
+    } else if (chunkId === undefined) {
+      this.setDocument(stage.id, documentId, value);
+    } else {
+      this.setChunk(stage.id, documentId, chunkId, value);
+    }
+  }
 
   setGlobal(stageId: string, value: unknown): void {
     this.#artifacts.set(stageId, { scope: 'global', value });
@@ -49,6 +68,7 @@ export class StageArtifactStore {
     scope: StageScope,
     documentId?: string,
     chunkId?: string,
+    documents?: readonly PipelineDocument[],
   ): unknown {
     const artifact = this.#artifacts.get(stageId);
     if (!artifact) {
@@ -58,9 +78,9 @@ export class StageArtifactStore {
       case 'global':
         return matchGlobalScope(scope, artifact);
       case 'document':
-        return matchDocumentScope(scope, artifact, documentId);
+        return matchDocumentScope(scope, artifact, documentId, documents);
       case 'chunk':
-        return matchChunkScope(scope, artifact, documentId, chunkId);
+        return matchChunkScope(scope, artifact, documentId, chunkId, documents);
       default: {
         const _exhaustive: never = artifact;
         return _exhaustive;
@@ -73,6 +93,7 @@ export class StageArtifactStore {
     scope: StageScope,
     documentId?: string,
     chunkId?: string,
+    documents?: readonly PipelineDocument[],
   ): Record<string, unknown> {
     const input: Record<string, unknown> = {};
     for (const dependency of dependsOn ?? []) {
@@ -81,6 +102,7 @@ export class StageArtifactStore {
         scope,
         documentId,
         chunkId,
+        documents,
       );
     }
     return input;
@@ -113,6 +135,33 @@ export class StageArtifactStore {
   }
 }
 
+/**
+ * Agrupa en el orden de los documentos, no en el de finalización, para que la entrada
+ * agregada sea reproducible.
+ */
+function collect(
+  values: ReadonlyMap<string, unknown>,
+  ids: Iterable<string>,
+  map: (value: unknown, id: string) => unknown = (value) => value,
+): Record<string, unknown> {
+  const entries: [string, unknown][] = [];
+  for (const id of ids) {
+    if (values.has(id)) {
+      entries.push([id, map(values.get(id), id)]);
+    }
+  }
+  return Object.fromEntries(entries);
+}
+
+function chunkIdsOf(
+  documents: readonly PipelineDocument[] | undefined,
+  documentId: string,
+  values: ReadonlyMap<string, unknown>,
+): Iterable<string> {
+  const chunks = documents?.find(({ id }) => id === documentId)?.chunks;
+  return chunks?.map((chunk) => chunk.id) ?? values.keys();
+}
+
 function matchGlobalScope(
   scope: StageScope,
   artifact: GlobalArtifact,
@@ -133,10 +182,14 @@ function matchDocumentScope(
   scope: StageScope,
   artifact: DocumentArtifact,
   documentId?: string,
+  documents?: readonly PipelineDocument[],
 ): unknown {
   switch (scope) {
     case 'global':
-      return undefined;
+      return collect(
+        artifact.values,
+        documents?.map(({ id }) => id) ?? artifact.values.keys(),
+      );
     case 'document':
       return documentId ? artifact.values.get(documentId) : undefined;
     case 'chunk':
@@ -153,12 +206,21 @@ function matchChunkScope(
   artifact: ChunkArtifact,
   documentId?: string,
   chunkId?: string,
+  documents?: readonly PipelineDocument[],
 ): unknown {
+  const collectChunks = (id: string) => {
+    const values = artifact.values.get(id) ?? new Map<string, unknown>();
+    return collect(values, chunkIdsOf(documents, id, values));
+  };
   switch (scope) {
     case 'global':
-      return undefined;
+      return collect(
+        artifact.values,
+        documents?.map(({ id }) => id) ?? artifact.values.keys(),
+        (_value, id) => collectChunks(id),
+      );
     case 'document':
-      return undefined;
+      return documentId === undefined ? undefined : collectChunks(documentId);
     case 'chunk':
       return documentId && chunkId
         ? artifact.values.get(documentId)?.get(chunkId)

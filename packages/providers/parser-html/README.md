@@ -35,7 +35,9 @@ const { document, warnings } = await parser!.parse(
 - **Sin ejecución de scripts** ni descarga de recursos externos: el HTML se analiza con `linkedom`.
 - Se eliminan `script`, `style`, `noscript`, nodos ocultos y marcas `aria-hidden`.
 - Con `extractMainContent: true` (por defecto), Readability aísla el artículo principal.
-- Los enlaces relativos se resuelven con `origin.uri` o la URL canónica del documento.
+- Los enlaces relativos se resuelven con `<base href>`, `origin.uri` o la URL canónica.
+- Los rangos se refieren a `document.text`, el texto legible extraído, y no al HTML: así los
+  fragmentos que se analizan no contienen etiquetas, menús ni scripts.
 - Metadatos estructurados se exponen en `document.metadata.frontmatter` (`author`, `publishedAt`,
   `language`, `canonicalUrl`, `openGraph`, `jsonLd`).
 

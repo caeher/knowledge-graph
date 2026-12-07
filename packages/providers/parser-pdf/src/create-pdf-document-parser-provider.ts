@@ -96,9 +96,8 @@ export function createPdfDocumentParserProvider(
       ctx: ProcessingContext,
       _options?: ParseDocumentOptions | undefined,
     ) {
-      void ctx;
       void _options;
-      return parsePdfDocument(input, config);
+      return parsePdfDocument(input, config, ctx.signal);
     },
   };
 }

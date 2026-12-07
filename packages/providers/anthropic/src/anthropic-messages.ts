@@ -12,7 +12,8 @@ import type {
   AnthropicMessagesRequest,
 } from './anthropic-types.js';
 
-const DEFAULT_MAX_OUTPUT_TOKENS = 4_096;
+/** Incluye los tokens de razonamiento, activo por defecto en los modelos actuales. */
+const DEFAULT_MAX_OUTPUT_TOKENS = 16_000;
 
 export function resolveModelId(
   input: LlmGenerateInput,
@@ -90,9 +91,8 @@ export function buildStructuredMessagesRequest(
     case 'json_schema': {
       return {
         ...buildMessagesRequest(input, model, options, stream),
-        output_format: {
-          type: 'json_schema',
-          schema: structured.schema,
+        output_config: {
+          format: { type: 'json_schema', schema: structured.schema },
         },
       };
     }

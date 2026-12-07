@@ -1,6 +1,6 @@
 import {
   KnowledgeGraphConfigurationError,
-  parseJsonFromModelText,
+  tryParseJsonFromModelText,
   type LlmGenerateInput,
   type LlmGenerateOptions,
   type LlmGenerateResult,
@@ -20,45 +20,19 @@ import {
   buildStructuredGenerateRequest,
   resolveModelId,
 } from './gemini-messages.js';
-import { parseGeminiSseStream } from './gemini-stream.js';
+import {
+  extractText,
+  mapFinishReason,
+  mapTokenUsage,
+  parseGeminiSseStream,
+} from './gemini-stream.js';
 import type {
   GeminiGenerateRequest,
   GeminiGenerateResponse,
   GeminiLlmOptions,
-  GeminiUsageMetadata,
 } from './gemini-types.js';
 
 const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com';
-
-function mapTokenUsage(
-  usage: GeminiUsageMetadata | undefined,
-): LlmGenerateResult['usage'] {
-  const promptTokens = usage?.promptTokenCount ?? 0;
-  const completionTokens = usage?.candidatesTokenCount ?? 0;
-  const totalTokens = usage?.totalTokenCount ?? promptTokens + completionTokens;
-  return { promptTokens, completionTokens, totalTokens };
-}
-
-function mapFinishReason(
-  value: string | undefined,
-): LlmGenerateResult['finishReason'] {
-  switch (value) {
-    case 'STOP':
-      return 'stop';
-    case 'MAX_TOKENS':
-      return 'length';
-    case 'SAFETY':
-    case 'RECITATION':
-      return 'content_filter';
-    default:
-      return 'stop';
-  }
-}
-
-function extractText(response: GeminiGenerateResponse): string {
-  const parts = response.candidates?.[0]?.content?.parts ?? [];
-  return parts.map((part) => part.text).join('');
-}
 
 export function createGeminiLlmProvider(
   options: GeminiLlmOptions,
@@ -133,11 +107,10 @@ export function createGeminiLlmProvider(
     const body = buildGenerateRequest(input, generateOptions);
     const response = await postGenerateContent(model, body, ctx, false);
     const payload = (await response.json()) as GeminiGenerateResponse;
-    const candidate = payload.candidates?.[0];
     return {
       text: extractText(payload),
       usage: mapTokenUsage(payload.usageMetadata),
-      finishReason: mapFinishReason(candidate?.finishReason),
+      finishReason: mapFinishReason(payload),
     };
   }
 
@@ -150,14 +123,13 @@ export function createGeminiLlmProvider(
     const body = buildStructuredGenerateRequest(input, generateOptions);
     const response = await postGenerateContent(model, body, ctx, false);
     const payload = (await response.json()) as GeminiGenerateResponse;
-    const candidate = payload.candidates?.[0];
     const rawText = extractText(payload);
-    const parsed = parseJsonFromModelText(rawText);
+    const parsed = tryParseJsonFromModelText(rawText);
     return {
       rawText,
       parsed,
       usage: mapTokenUsage(payload.usageMetadata),
-      finishReason: mapFinishReason(candidate?.finishReason),
+      finishReason: mapFinishReason(payload),
     };
   }
 

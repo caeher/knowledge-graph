@@ -1,24 +1,20 @@
 import { gunzipSync, gzipSync } from 'node:zlib';
 
-export function maybeCompressRequestBody(
-  body: string,
-  compress: boolean,
-): { body: string | Uint8Array; encoding: string | undefined } {
-  if (!compress) {
-    return { body, encoding: undefined };
-  }
-  return { body: gzipSync(Buffer.from(body, 'utf8')), encoding: 'gzip' };
+const MAX_DECOMPRESSED_BYTES = 256 * 1024 * 1024;
+
+export function compressBody(body: string): Uint8Array<ArrayBuffer> {
+  return new Uint8Array(gzipSync(body));
 }
 
-export function decodeResponseBody(
-  buffer: ArrayBuffer,
-  encoding: string | null,
-): string {
-  if (encoding === null || encoding === '' || encoding === 'identity') {
-    return Buffer.from(buffer).toString('utf8');
-  }
-  if (encoding !== 'gzip') {
-    return Buffer.from(buffer).toString('utf8');
-  }
-  return gunzipSync(Buffer.from(buffer)).toString('utf8');
+/**
+ * `fetch` descomprime la respuesta pero conserva `content-encoding`, así que solo los
+ * propios bytes indican si un `fetch` inyectado la entregó comprimida.
+ */
+export function decodeBody(bytes: Uint8Array): string {
+  const isGzip = bytes[0] === 0x1f && bytes[1] === 0x8b;
+  return new TextDecoder().decode(
+    isGzip
+      ? gunzipSync(bytes, { maxOutputLength: MAX_DECOMPRESSED_BYTES })
+      : bytes,
+  );
 }

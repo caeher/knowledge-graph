@@ -61,7 +61,8 @@ export class AhoCorasick {
   private insert(needle: string, patternId: number): void {
     this.patternLengths.set(patternId, needle.length);
     let state = 0;
-    for (const unit of needle) {
+    // Por unidades UTF-16, igual que la búsqueda: así coinciden también los emojis.
+    for (const unit of needle.split('')) {
       const node = this.nodes[state];
       if (node === undefined) {
         return;
@@ -97,11 +98,8 @@ export class AhoCorasick {
       }
     }
 
-    while (queue.length > 0) {
-      const currentIndex = queue.shift();
-      if (currentIndex === undefined) {
-        break;
-      }
+    // La cola crece mientras se recorre.
+    for (const currentIndex of queue) {
       const current = this.nodes[currentIndex];
       if (current === undefined) {
         continue;

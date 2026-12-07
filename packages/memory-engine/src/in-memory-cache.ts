@@ -14,6 +14,7 @@ import {
 import type { JsonValue } from '@knowledge-graph/graph-model';
 
 export interface InMemoryCacheOptions {
+  readonly name?: string | undefined;
   readonly capabilities?: CacheProvider['capabilities'];
   readonly maxEntries?: number | undefined;
   readonly maxApproximateBytes?: number | undefined;
@@ -186,7 +187,7 @@ export function createInMemoryCache(
   }
 
   const provider: CacheProvider = {
-    name: 'in-memory-cache',
+    name: options.name ?? 'in-memory-cache',
     version: '0.1.0',
     kind: 'cache',
     execution: 'local',

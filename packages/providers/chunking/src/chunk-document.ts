@@ -1,20 +1,20 @@
-import type {
-  EmbeddingProvider,
-  ProcessingContext,
+import {
+  KnowledgeGraphConfigurationError,
+  KnowledgeGraphValidationError,
+  type EmbeddingProvider,
+  type ProcessingContext,
+  type SourceTextRange,
 } from '@knowledge-graph/contracts';
 
-import { assignChunkIds, type RawChunkSpan } from './assign-chunk-ids.js';
-import {
-  buildFixedChunkSpans,
-  buildRecursiveChunkSpans,
-} from './chunk-spans.js';
+import { assignChunkIds } from './assign-chunk-ids.js';
 import type {
   ChunkDocumentInput,
   ChunkDocumentOptions,
   ChunkDocumentResult,
 } from './chunking-types.js';
 import { normalizeSourceText } from './normalize-source-text.js';
-import { buildSemanticChunkSpans } from './semantic-chunk-spans.js';
+import { splitSemantically } from './semantic-split.js';
+import { TextSplitter } from './text-splitter.js';
 import { DEFAULT_SEMANTIC_PERCENTILE } from './semantic-chunk-types.js';
 import {
   createApproximateTokenCounter,
@@ -38,37 +38,38 @@ export async function chunkDocument(
   const maxTokens = options.maxTokens ?? DEFAULT_MAX_CHUNK_TOKENS;
   const overlapTokens = options.overlapTokens ?? DEFAULT_OVERLAP_TOKENS;
   const strategy = options.strategy ?? 'recursive';
-  const spanOptions = { maxTokens, overlapTokens, tokenCounter };
+  assertSizes(maxTokens, overlapTokens);
+  const splitter = new TextSplitter(input.source, input.parsed, {
+    maxTokens,
+    overlapTokens,
+    tokenCounter,
+  });
 
-  let spans: readonly RawChunkSpan[];
+  let ranges: readonly SourceTextRange[];
   switch (strategy) {
     case 'fixed':
-      spans = buildFixedChunkSpans(normalized, input.parsed, spanOptions);
+      ranges = splitter.fixed();
       break;
     case 'recursive':
-      spans = buildRecursiveChunkSpans(normalized, input.parsed, spanOptions);
+      ranges = splitter.recursive();
       break;
     case 'semantic': {
-      const embeddingProvider = options.embeddingProvider;
-      const processingContext = options.processingContext;
+      const { embeddingProvider, processingContext } = options;
       if (embeddingProvider === undefined || processingContext === undefined) {
-        throw new Error(
+        throw new KnowledgeGraphConfigurationError(
           'Semantic chunking requires embeddingProvider and processingContext.',
         );
       }
-      const semantic =
-        options.semantic ??
-        ({
+      ranges = await splitSemantically(input.source, splitter, {
+        maxTokens,
+        embeddingProvider,
+        processingContext,
+        semantic: options.semantic ?? {
           breakpoint: {
             mode: 'percentile',
             percentile: DEFAULT_SEMANTIC_PERCENTILE,
           },
-        } as const);
-      spans = await buildSemanticChunkSpans(normalized, input.parsed, {
-        ...spanOptions,
-        embeddingProvider,
-        processingContext,
-        semantic,
+        },
       });
       break;
     }
@@ -78,17 +79,27 @@ export async function chunkDocument(
     }
   }
 
-  const nonEmptySpans = spans.filter(
-    (span) => span.normalizedEnd > span.normalizedStart,
-  );
-
   const chunks = await assignChunkIds(
     input.documentId,
     input.source,
-    normalized.originalIndices,
-    nonEmptySpans,
+    ranges,
     normalized.detectedLanguage,
   );
-
   return { normalized, chunks };
+}
+
+function assertSizes(maxTokens: number, overlapTokens: number): void {
+  const issues = [];
+  if (!Number.isInteger(maxTokens) || maxTokens < 1) {
+    issues.push({ path: 'maxTokens', reason: 'Expected a positive integer.' });
+  }
+  if (!Number.isInteger(overlapTokens) || overlapTokens < 0) {
+    issues.push({
+      path: 'overlapTokens',
+      reason: 'Expected a non-negative integer.',
+    });
+  }
+  if (issues.length > 0) {
+    throw new KnowledgeGraphValidationError(issues);
+  }
 }

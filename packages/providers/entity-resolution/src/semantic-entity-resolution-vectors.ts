@@ -1,193 +1,154 @@
 import {
   deriveEmbeddingCollectionName,
   resolveEmbeddingProviderLimits,
+  supports,
   toVectorCollectionVectorSpace,
   type EmbeddingProvider,
   type ProcessingContext,
-  type VectorRecord,
   type VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 
 import { buildEntityResolutionRepresentation } from './build-entity-resolution-representation.js';
 import {
-  dedupeMentions,
-  mentionPairStableKey,
+  pairStableKey,
+  type CandidatePair,
   type UniqueEntityResolutionMention,
-  uniqueMentionFromInput,
-} from './entity-resolution-mention-blocking.js';
-import type { EntityResolutionMention } from './entity-resolution-types.js';
+} from './entity-resolution-blocking.js';
 
-const DEFAULT_NEIGHBOR_LIMIT = 8;
+export type MentionVectors = ReadonlyMap<string, readonly number[]>;
 
-export interface EmbedEntityResolutionMentionsResult {
-  readonly collection: string;
-  readonly vectorsByMentionId: ReadonlyMap<string, readonly number[]>;
-}
-
-export async function embedEntityResolutionMentions(input: {
-  readonly mentions: readonly EntityResolutionMention[];
-  readonly embedding: EmbeddingProvider;
-  readonly vectorStorage: VectorStorageProvider;
-  readonly ctx: ProcessingContext;
-  readonly collectionName?: string | undefined;
-}): Promise<EmbedEntityResolutionMentionsResult> {
-  const unique = dedupeMentions(input.mentions);
-  const collection =
-    input.collectionName ??
-    deriveEmbeddingCollectionName(input.embedding.embeddingVectorSpace);
-
-  await input.vectorStorage.ensureCollection(
-    {
-      name: collection,
-      vectorSpace: toVectorCollectionVectorSpace(
-        input.embedding.embeddingVectorSpace,
-        'cosine',
-      ),
-    },
-    input.ctx,
-  );
-
-  const limits = resolveEmbeddingProviderLimits(input.embedding, 64);
-  const vectorsByMentionId = new Map<string, readonly number[]>();
-  const records: VectorRecord[] = [];
-
-  for (let index = 0; index < unique.length; index += limits.maxBatchSize) {
-    const batch = unique.slice(index, index + limits.maxBatchSize);
-    const embedResult = await input.embedding.embed(
+/** Embeddings de cada mención por su identificador. */
+export async function embedEntityResolutionMentions(
+  mentions: readonly UniqueEntityResolutionMention[],
+  embedding: EmbeddingProvider,
+  ctx: ProcessingContext,
+): Promise<MentionVectors> {
+  const { maxBatchSize } = resolveEmbeddingProviderLimits(embedding, 64);
+  const vectors = new Map<string, readonly number[]>();
+  for (let start = 0; start < mentions.length; start += maxBatchSize) {
+    const batch = mentions.slice(start, start + maxBatchSize);
+    const result = await embedding.embed(
       {
         items: batch.map((mention) => ({
           text: buildEntityResolutionRepresentation(mention),
           kind: 'document' as const,
         })),
       },
-      input.ctx,
+      ctx,
     );
-
-    batch.forEach((mention, batchIndex) => {
-      const vector = embedResult.vectors[batchIndex];
+    for (const [index, mention] of batch.entries()) {
+      const vector = result.vectors[index];
       if (vector === undefined) {
-        return;
+        throw new Error(
+          `Embedding provider "${embedding.name}" returned ${String(result.vectors.length)} vectors for ${String(batch.length)} texts.`,
+        );
       }
-      vectorsByMentionId.set(mention.mentionId, vector);
-      records.push({
-        id: mention.mentionId,
-        vector,
-        metadata: {
-          entityType: mention.type,
-          surface: mention.surface,
-          mentionId: mention.mentionId,
-        },
-      });
-    });
+      vectors.set(mention.mentionId, vector);
+    }
   }
-
-  if (records.length > 0) {
-    await input.vectorStorage.upsert(collection, records, input.ctx);
-  }
-
-  return { collection, vectorsByMentionId };
+  return vectors;
 }
 
-export async function generateVectorNeighborCandidatePairs(input: {
-  readonly mentions: readonly EntityResolutionMention[];
-  readonly vectorsByMentionId: ReadonlyMap<string, readonly number[]>;
+/**
+ * Pares de menciones vecinas. Los vectores solo se guardan mientras dura la búsqueda, en
+ * una colección propia, para no mezclarse con otros índices ni con ejecuciones anteriores.
+ */
+export async function findNeighborPairs(input: {
+  readonly mentions: readonly UniqueEntityResolutionMention[];
+  readonly vectors: MentionVectors;
+  readonly embedding: EmbeddingProvider;
   readonly vectorStorage: VectorStorageProvider;
-  readonly collection: string;
   readonly ctx: ProcessingContext;
+  readonly collectionName?: string | undefined;
   readonly neighborLimit?: number | undefined;
-}): Promise<
-  readonly {
-    readonly left: EntityResolutionMention;
-    readonly right: EntityResolutionMention;
-  }[]
-> {
-  const unique = dedupeMentions(input.mentions);
-  const limit = input.neighborLimit ?? DEFAULT_NEIGHBOR_LIMIT;
-  const pairs = new Map<
-    string,
+}): Promise<CandidatePair<UniqueEntityResolutionMention>[]> {
+  const { mentions, vectors, vectorStorage, ctx } = input;
+  if (mentions.length < 2) {
+    return [];
+  }
+  const space = input.embedding.embeddingVectorSpace;
+  const collection =
+    input.collectionName ??
+    `entity_mentions__${deriveEmbeddingCollectionName(space)}`;
+  const metrics = vectorStorage.vectorStorageLimits?.supportedMetrics;
+  await vectorStorage.ensureCollection(
     {
-      readonly left: EntityResolutionMention;
-      readonly right: EntityResolutionMention;
-    }
-  >();
+      name: collection,
+      vectorSpace: toVectorCollectionVectorSpace(
+        space,
+        metrics === undefined || metrics.includes('cosine')
+          ? 'cosine'
+          : metrics[0],
+      ),
+    },
+    ctx,
+  );
 
-  for (const mention of unique) {
-    const vector = input.vectorsByMentionId.get(mention.mentionId);
-    if (vector === undefined) {
-      continue;
-    }
-
-    const matches = await input.vectorStorage.query(
-      input.collection,
-      {
-        vector,
-        limit: limit + 1,
-        filter: {
-          op: 'eq',
-          field: { path: 'entityType' },
-          value: mention.type,
+  const recordId = (mention: UniqueEntityResolutionMention) =>
+    `${ctx.executionId}:${mention.mentionId}`;
+  const byRecordId = new Map(
+    mentions.map((mention) => [recordId(mention), mention]),
+  );
+  const canFilter = supports(vectorStorage, 'pre-filter');
+  const limit = (input.neighborLimit ?? 8) + 1;
+  const pairs = new Map<string, CandidatePair<UniqueEntityResolutionMention>>();
+  try {
+    await vectorStorage.upsert(
+      collection,
+      mentions.map((mention) => ({
+        id: recordId(mention),
+        vector: vectors.get(mention.mentionId)!,
+        metadata: { entityType: mention.type },
+      })),
+      ctx,
+    );
+    for (const mention of mentions) {
+      const matches = await vectorStorage.query(
+        collection,
+        {
+          vector: vectors.get(mention.mentionId)!,
+          // Sin filtro previo, los demás tipos ocupan parte de los resultados.
+          limit: canFilter ? limit : limit * 4,
+          ...(canFilter
+            ? {
+                filter: {
+                  op: 'eq' as const,
+                  field: { path: 'entityType' },
+                  value: mention.type,
+                },
+              }
+            : {}),
         },
-      },
-      input.ctx,
-    );
-
-    for (const match of matches) {
-      if (match.id === mention.mentionId) {
-        continue;
+        ctx,
+      );
+      for (const match of matches) {
+        const neighbor = byRecordId.get(match.id);
+        if (
+          neighbor !== undefined &&
+          neighbor !== mention &&
+          neighbor.type === mention.type
+        ) {
+          const pair =
+            mention.stableKey < neighbor.stableKey
+              ? { left: mention, right: neighbor }
+              : { left: neighbor, right: mention };
+          pairs.set(pairStableKey(pair), pair);
+        }
       }
-      const neighbor = unique.find((item) => item.mentionId === match.id);
-      if (neighbor === undefined) {
-        continue;
-      }
-      const left = uniqueMentionFromInput(mention);
-      const right = uniqueMentionFromInput(neighbor);
-      const key = mentionPairStableKey(left, right);
-      if (!pairs.has(key)) {
-        pairs.set(key, {
-          left: {
-            mentionId: left.mentionId,
-            surface: left.surface,
-            type: left.type,
-            context: left.context,
-          },
-          right: {
-            mentionId: right.mentionId,
-            surface: right.surface,
-            type: right.type,
-            context: right.context,
-          },
+    }
+  } finally {
+    await vectorStorage
+      .delete(collection, [...byRecordId.keys()], {
+        ...ctx,
+        // También hay que limpiar si la operación se canceló.
+        signal: new AbortController().signal,
+      })
+      .catch((error: unknown) => {
+        ctx.logger.warn('Could not remove temporary mention vectors.', {
+          collection,
+          error: error instanceof Error ? error.message : String(error),
         });
-      }
-    }
+      });
   }
-
-  return [...pairs.values()].sort((left, right) => {
-    const leftKey = mentionPairStableKey(
-      uniqueMentionFromInput(left.left),
-      uniqueMentionFromInput(left.right),
-    );
-    const rightKey = mentionPairStableKey(
-      uniqueMentionFromInput(right.left),
-      uniqueMentionFromInput(right.right),
-    );
-    return leftKey.localeCompare(rightKey);
-  });
-}
-
-export function lookupMentionVectors(
-  left: UniqueEntityResolutionMention,
-  right: UniqueEntityResolutionMention,
-  vectorsByMentionId: ReadonlyMap<string, readonly number[]>,
-):
-  | {
-      readonly leftVector: readonly number[];
-      readonly rightVector: readonly number[];
-    }
-  | undefined {
-  const leftVector = vectorsByMentionId.get(left.mentionId);
-  const rightVector = vectorsByMentionId.get(right.mentionId);
-  if (leftVector === undefined || rightVector === undefined) {
-    return undefined;
-  }
-  return { leftVector, rightVector };
+  return [...pairs.values()];
 }

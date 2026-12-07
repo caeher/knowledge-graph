@@ -1,6 +1,7 @@
-import type {
-  EntityExtractionMethod,
-  EntityMention,
+import {
+  compareIds,
+  type EntityExtractionMethod,
+  type EntityMention,
 } from '@knowledge-graph/contracts';
 
 const METHOD_PRIORITY: Record<EntityExtractionMethod, number> = {
@@ -10,74 +11,48 @@ const METHOD_PRIORITY: Record<EntityExtractionMethod, number> = {
 };
 
 /**
- * Fusiona menciones de varios extractores eliminando solapes según confianza,
- * longitud y prioridad de método.
+ * Fusiona menciones de varios extractores sin dejar solapes. Se prefiere la mención más
+ * amplia cuando contiene a otra y, si solo se cruzan, la de mayor confianza, longitud y
+ * prioridad de método. El resultado no depende del orden de entrada.
  */
 export function resolveOverlappingEntityMentions(
   mentions: readonly EntityMention[],
 ): readonly EntityMention[] {
-  if (mentions.length <= 1) {
-    return mentions;
-  }
-
-  const sorted = [...mentions].sort((left, right) => {
-    const spanLeft = left.range.end - left.range.start;
-    const spanRight = right.range.end - right.range.start;
-    if (left.range.start !== right.range.start) {
-      return left.range.start - right.range.start;
-    }
-    if (spanLeft !== spanRight) {
-      return spanRight - spanLeft;
-    }
-    if (right.confidence !== left.confidence) {
-      return right.confidence - left.confidence;
-    }
-    return methodPriority(right.method) - methodPriority(left.method);
-  });
+  const ranked = mentions
+    .map((mention) => ({
+      mention,
+      contained: mentions.some((other) =>
+        strictlyContains(other.range, mention.range),
+      ),
+    }))
+    .sort(
+      (left, right) =>
+        Number(left.contained) - Number(right.contained) ||
+        compareStrength(left.mention, right.mention),
+    );
 
   const kept: EntityMention[] = [];
-
-  for (const candidate of sorted) {
-    const conflict = kept.find((existing) =>
-      rangesOverlap(existing.range, candidate.range),
-    );
-    if (conflict === undefined) {
-      kept.push(candidate);
-      continue;
-    }
-    const winner = pickWinner(conflict, candidate);
-    const loserIndex = kept.indexOf(conflict);
-    if (winner === candidate) {
-      kept[loserIndex] = candidate;
+  for (const { mention } of ranked) {
+    if (!kept.some((other) => rangesOverlap(other.range, mention.range))) {
+      kept.push(mention);
     }
   }
-
   return kept.sort((left, right) => left.range.start - right.range.start);
 }
 
-function pickWinner(left: EntityMention, right: EntityMention): EntityMention {
-  const leftContainsRight = containsRange(left.range, right.range);
-  const rightContainsLeft = containsRange(right.range, left.range);
-  if (rightContainsLeft && !leftContainsRight) {
-    return right;
-  }
-  if (leftContainsRight && !rightContainsLeft) {
-    return left;
-  }
-  if (right.confidence !== left.confidence) {
-    return right.confidence > left.confidence ? right : left;
-  }
-  const spanLeft = left.range.end - left.range.start;
-  const spanRight = right.range.end - right.range.start;
-  if (spanRight !== spanLeft) {
-    return spanRight > spanLeft ? right : left;
-  }
-  const rightPriority = methodPriority(right.method);
-  const leftPriority = methodPriority(left.method);
-  if (rightPriority !== leftPriority) {
-    return rightPriority > leftPriority ? right : left;
-  }
-  return left;
+function compareStrength(left: EntityMention, right: EntityMention): number {
+  return (
+    right.confidence - left.confidence ||
+    spanOf(right) - spanOf(left) ||
+    methodPriority(right.method) - methodPriority(left.method) ||
+    left.range.start - right.range.start ||
+    compareIds(left.type, right.type) ||
+    compareIds(left.provider, right.provider)
+  );
+}
+
+function spanOf(mention: EntityMention): number {
+  return mention.range.end - mention.range.start;
 }
 
 function methodPriority(method: EntityExtractionMethod): number {
@@ -102,9 +77,13 @@ function rangesOverlap(
   return left.start < right.end && right.start < left.end;
 }
 
-function containsRange(
+function strictlyContains(
   outer: { readonly start: number; readonly end: number },
   inner: { readonly start: number; readonly end: number },
 ): boolean {
-  return outer.start <= inner.start && outer.end >= inner.end;
+  return (
+    outer.start <= inner.start &&
+    outer.end >= inner.end &&
+    outer.end - outer.start > inner.end - inner.start
+  );
 }

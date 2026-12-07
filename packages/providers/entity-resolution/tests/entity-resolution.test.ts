@@ -30,10 +30,10 @@ describe('createEntityResolutionProvider', () => {
     const cluster = result.clusters[0];
     expect(cluster?.canonical).toBe('JavaScript');
     expect([...(cluster?.surfaces ?? [])].sort()).toEqual(
-      ['ECMAScript', 'JS', 'Javascript'].sort(),
+      ['ECMAScript', 'JS', 'JavaScript', 'Javascript'].sort(),
     );
     expect(cluster?.aliases).toEqual(
-      expect.arrayContaining(['ECMASCRIPT', 'JS', 'JAVASCRIPT']),
+      expect.arrayContaining(['ECMAScript', 'JS', 'JavaScript']),
     );
   });
 

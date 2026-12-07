@@ -1,6 +1,6 @@
 import {
   KnowledgeGraphConfigurationError,
-  parseJsonFromModelText,
+  tryParseJsonFromModelText,
   type LlmGenerateInput,
   type LlmGenerateOptions,
   type LlmGenerateResult,
@@ -19,41 +19,18 @@ import {
   buildStructuredChatCompletionBody,
   resolveModelId,
 } from './openai-messages.js';
-import { parseOpenAiSseStream } from './openai-stream.js';
+import {
+  mapFinishReason,
+  mapTokenUsage,
+  parseOpenAiSseStream,
+} from './openai-stream.js';
 import type {
   OpenAiChatCompletionRequest,
   OpenAiChatCompletionResponse,
   OpenAiCompatibleLlmOptions,
-  OpenAiTokenUsage,
 } from './openai-types.js';
 
 const DEFAULT_BASE_URL = 'https://api.openai.com/v1';
-
-function mapTokenUsage(
-  usage: OpenAiTokenUsage | undefined,
-): LlmGenerateResult['usage'] {
-  const promptTokens = usage?.prompt_tokens ?? 0;
-  const completionTokens = usage?.completion_tokens ?? 0;
-  const totalTokens = usage?.total_tokens ?? promptTokens + completionTokens;
-  return { promptTokens, completionTokens, totalTokens };
-}
-
-function mapFinishReason(
-  value: string | null | undefined,
-): LlmGenerateResult['finishReason'] {
-  switch (value) {
-    case 'stop':
-      return 'stop';
-    case 'length':
-      return 'length';
-    case 'content_filter':
-      return 'content_filter';
-    case 'cancelled':
-      return 'cancelled';
-    default:
-      return 'stop';
-  }
-}
 
 export function createOpenAiCompatibleLlmProvider(
   options: OpenAiCompatibleLlmOptions,
@@ -98,10 +75,22 @@ export function createOpenAiCompatibleLlmProvider(
       headers.set('OpenAI-Project', options.project);
     }
     const url = joinBaseUrl(baseUrl, 'chat/completions');
+    const { max_tokens: maxTokens, ...rest } = body;
+    // Los modelos de razonamiento de OpenAI rechazan `max_tokens`; los servidores
+    // compatibles, en cambio, no siempre conocen su sustituto.
+    const usesCompletionTokens =
+      maxTokens !== undefined && new URL(url).hostname === 'api.openai.com';
     const response = await fetchImpl(url, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ ...body, stream }),
+      body: JSON.stringify({
+        ...(usesCompletionTokens
+          ? { ...rest, max_completion_tokens: maxTokens }
+          : body),
+        stream,
+        // Sin esto el streaming no informa del consumo.
+        ...(stream ? { stream_options: { include_usage: true } } : {}),
+      }),
       signal: ctx.signal,
     });
     if (!response.ok) {
@@ -130,7 +119,10 @@ export function createOpenAiCompatibleLlmProvider(
     return {
       text,
       usage: mapTokenUsage(payload.usage),
-      finishReason: mapFinishReason(choice?.finish_reason),
+      finishReason: mapFinishReason(
+        choice?.finish_reason,
+        choice?.message?.refusal,
+      ),
     };
   }
 
@@ -195,12 +187,15 @@ export function createOpenAiCompatibleLlmProvider(
       const payload = (await response.json()) as OpenAiChatCompletionResponse;
       const choice = payload.choices?.[0];
       const rawText = choice?.message?.content ?? '';
-      const parsed = parseJsonFromModelText(rawText);
+      const parsed = tryParseJsonFromModelText(rawText);
       return {
         rawText,
         parsed,
         usage: mapTokenUsage(payload.usage),
-        finishReason: mapFinishReason(choice?.finish_reason),
+        finishReason: mapFinishReason(
+          choice?.finish_reason,
+          choice?.message?.refusal,
+        ),
       };
     },
   };

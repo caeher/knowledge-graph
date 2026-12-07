@@ -28,21 +28,14 @@ export async function cacheGetOrCompute<T extends CacheValue>(
   options: CacheGetOrComputeOptions | undefined,
   ctx: ProcessingContext,
 ): Promise<T> {
-  const namespace = resolveCacheNamespace(options?.get ?? options?.set);
+  // Lectura y escritura deben usar el mismo namespace aunque solo se indique en una.
+  const explicitNamespace = options?.get?.namespace ?? options?.set?.namespace;
+  const namespaceOption =
+    explicitNamespace === undefined ? {} : { namespace: explicitNamespace };
+  const getOptions = { ...options?.get, ...namespaceOption };
+  const setOptions = { ...options?.set, ...namespaceOption };
+  const namespace = resolveCacheNamespace(getOptions);
   assertCacheNamespaceCapability(provider, namespace);
-
-  try {
-    const cached = await provider.get(key, options?.get, ctx);
-    if (cached !== undefined) {
-      return cached as T;
-    }
-  } catch (error) {
-    ctx.logger.warn('cache get failed; recomputing', {
-      key,
-      namespace,
-      error: serializeForLog(error),
-    });
-  }
 
   const storageKey = buildCacheStorageKey(ctx, namespace, key);
   let inFlight = inFlightByProvider.get(provider);
@@ -57,12 +50,25 @@ export async function cacheGetOrCompute<T extends CacheValue>(
   }
 
   const run = (async (): Promise<CacheValue> => {
+    try {
+      const cached = await provider.get(key, getOptions, ctx);
+      if (cached !== undefined) {
+        return cached;
+      }
+    } catch (error) {
+      ctx.logger.warn('cache get failed; recomputing', {
+        key,
+        namespace,
+        error: serializeForLog(error),
+      });
+    }
+
     const value = await compute();
     try {
       if (options?.set?.ttlMs !== undefined) {
         assertCacheTtlCapability(provider, options.set.ttlMs);
       }
-      await provider.set(key, value, options?.set, ctx);
+      await provider.set(key, value, setOptions, ctx);
     } catch (error) {
       ctx.logger.warn('cache set failed; returning computed value', {
         key,

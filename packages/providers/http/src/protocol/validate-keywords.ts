@@ -1,19 +1,23 @@
 import type {
   KgeKeywordAppearanceWire,
+  KgeKeywordExtractRequest,
   KgeKeywordExtractResponse,
   KgeKeywordWire,
 } from './types.js';
 import {
+  checkEcho,
+  checkEvidence,
   readNumber,
+  readRange,
   readRecord,
   readRequiredString,
   throwIfIssues,
   type ValidationIssue,
 } from './validate-common.js';
-import { readRange } from './validate-common.js';
 
 function parseAppearance(
   value: unknown,
+  source: string,
   path: string,
   issues: ValidationIssue[],
 ): KgeKeywordAppearanceWire | undefined {
@@ -26,11 +30,13 @@ function parseAppearance(
   if (surface === undefined || range === undefined) {
     return undefined;
   }
+  checkEvidence(source, surface, range, path, issues);
   return { surface, range };
 }
 
 function parseKeyword(
   value: unknown,
+  source: string,
   path: string,
   issues: ValidationIssue[],
 ): KgeKeywordWire | undefined {
@@ -40,6 +46,12 @@ function parseKeyword(
   }
   const canonical = readRequiredString(record, 'canonical', path, issues);
   const score = readNumber(record, 'score', path, issues);
+  if (record.score === undefined) {
+    issues.push({
+      path: `${path}.score`,
+      reason: 'Required number is missing.',
+    });
+  }
   const methodRaw = readRequiredString(record, 'method', path, issues);
   const appearancesRaw = record.appearances;
 
@@ -67,6 +79,7 @@ function parseKeyword(
     for (let index = 0; index < appearancesRaw.length; index += 1) {
       const parsed = parseAppearance(
         appearancesRaw[index],
+        source,
         `${path}.appearances[${String(index)}]`,
         issues,
       );
@@ -85,6 +98,7 @@ function parseKeyword(
 
 export function parseKgeKeywordExtractResponse(
   payload: unknown,
+  request: KgeKeywordExtractRequest,
 ): KgeKeywordExtractResponse {
   const issues: ValidationIssue[] = [];
   const root = readRecord(payload, 'response', issues);
@@ -94,6 +108,7 @@ export function parseKgeKeywordExtractResponse(
   }
 
   const documentId = readRequiredString(root, 'documentId', 'response', issues);
+  checkEcho('documentId', documentId, request.documentId, issues);
   const language = readRequiredString(root, 'language', 'response', issues);
   const methodRaw = readRequiredString(root, 'method', 'response', issues);
   let method: 'tf-idf' | 'yake' | undefined;
@@ -114,6 +129,7 @@ export function parseKgeKeywordExtractResponse(
     for (let index = 0; index < keywordsRaw.length; index += 1) {
       const parsed = parseKeyword(
         keywordsRaw[index],
+        request.source,
         `response.keywords[${String(index)}]`,
         issues,
       );

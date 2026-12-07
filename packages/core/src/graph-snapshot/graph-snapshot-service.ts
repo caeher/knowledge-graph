@@ -4,10 +4,7 @@ import type {
   SerializationProvider,
   VectorStorageProvider,
 } from '@knowledge-graph/contracts';
-import {
-  normalizeGraphSnapshotInput,
-  type GraphSnapshot,
-} from '@knowledge-graph/graph-model';
+import type { GraphSnapshot } from '@knowledge-graph/graph-model';
 import type { EventBus } from '@knowledge-graph/event-system';
 
 import type {
@@ -20,8 +17,8 @@ import type {
 } from '../knowledge-graph-types.js';
 import { applyGraphSnapshotImport } from './apply-graph-snapshot.js';
 import {
-  collectGraphSnapshot,
   collectGraphSnapshotExportPayload,
+  toGraphSnapshot,
 } from './collect-graph-snapshot.js';
 
 export interface GraphSnapshotServiceDeps {
@@ -30,6 +27,10 @@ export interface GraphSnapshotServiceDeps {
   readonly serialization: SerializationProvider;
   readonly events: EventBus;
   readonly createContext: () => ProcessingContext;
+  /** Colecciones que contienen vectores de nodos del grafo. */
+  readonly vectorCollections: (
+    ctx: ProcessingContext,
+  ) => Promise<readonly string[]>;
 }
 
 export async function runGraphSnapshot(
@@ -37,7 +38,18 @@ export async function runGraphSnapshot(
   options: GraphSnapshotOptions = {},
 ): Promise<GraphSnapshot> {
   const ctx = deps.createContext();
-  return collectGraphSnapshot(deps.storage, deps.vectorStorage, ctx, options);
+  return toGraphSnapshot(
+    await collectGraphSnapshotExportPayload(
+      deps.storage,
+      deps.vectorStorage,
+      ctx,
+      {
+        query: options.query,
+        // El snapshot en memoria no lleva métricas ni vectores.
+        include: { communities: options.include?.communities },
+      },
+    ),
+  );
 }
 
 export async function runGraphExport(
@@ -53,6 +65,7 @@ export async function runGraphExport(
     {
       query: options.query,
       include: options.include,
+      vectorCollections: await deps.vectorCollections(ctx),
     },
   );
 
@@ -61,12 +74,7 @@ export async function runGraphExport(
     ctx,
   );
 
-  const snapshot = normalizeGraphSnapshotInput({
-    metadata: payload.metadata,
-    nodes: payload.nodes,
-    edges: payload.edges,
-    communities: payload.communities,
-  });
+  const snapshot = toGraphSnapshot(payload);
 
   const exportedPayload =
     options.destination === undefined
@@ -99,12 +107,15 @@ export async function runGraphImport(
     ctx,
     imported.snapshot,
     mode,
+    await deps.vectorCollections(ctx),
   );
 
-  const snapshot = await collectGraphSnapshot(
-    deps.storage,
-    deps.vectorStorage,
-    ctx,
+  const snapshot = toGraphSnapshot(
+    await collectGraphSnapshotExportPayload(
+      deps.storage,
+      deps.vectorStorage,
+      ctx,
+    ),
   );
 
   const importedPayload =

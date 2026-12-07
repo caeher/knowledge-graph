@@ -1,6 +1,6 @@
 import {
   KnowledgeGraphConfigurationError,
-  parseJsonFromModelText,
+  tryParseJsonFromModelText,
   type LlmGenerateInput,
   type LlmGenerateOptions,
   type LlmGenerateResult,
@@ -24,7 +24,11 @@ import {
   resolveModelId,
 } from './ollama-messages.js';
 import { listOllamaModelNames } from './ollama-models.js';
-import { parseOllamaNdjsonStream } from './ollama-stream.js';
+import {
+  mapFinishReason,
+  mapUsage,
+  parseOllamaNdjsonStream,
+} from './ollama-stream.js';
 import type {
   OllamaChatRequest,
   OllamaChatResponse,
@@ -32,29 +36,6 @@ import type {
 } from './ollama-types.js';
 
 const DEFAULT_BASE_URL = 'http://127.0.0.1:11434';
-
-function mapUsage(response: OllamaChatResponse): LlmGenerateResult['usage'] {
-  const promptTokens = response.prompt_eval_count ?? 0;
-  const completionTokens = response.eval_count ?? 0;
-  return {
-    promptTokens,
-    completionTokens,
-    totalTokens: promptTokens + completionTokens,
-  };
-}
-
-function mapFinishReason(
-  value: string | undefined,
-): LlmGenerateResult['finishReason'] {
-  switch (value) {
-    case 'stop':
-      return 'stop';
-    case 'length':
-      return 'length';
-    default:
-      return 'stop';
-  }
-}
 
 export function createOllamaLlmProvider(
   options: OllamaLlmOptions,
@@ -211,7 +192,7 @@ export function createOllamaLlmProvider(
       const response = await postChat(body, ctx, false);
       const payload = (await response.json()) as OllamaChatResponse;
       const rawText = payload.message?.content ?? '';
-      const parsed = parseJsonFromModelText(rawText);
+      const parsed = tryParseJsonFromModelText(rawText);
       return {
         rawText,
         parsed,

@@ -1,4 +1,5 @@
 import {
+  compareIds,
   KnowledgeGraphConfigurationError,
   KnowledgeGraphUnsupportedCapabilityError,
   KnowledgeGraphValidationError,
@@ -287,7 +288,7 @@ export function defineVectorStorageConformanceSuite(
       );
       const ids = [...first.items, ...second.items].map((record) => record.id);
       expect(new Set(ids).size).toBe(3);
-      expect(ids).toEqual([...ids].sort((a, b) => a.localeCompare(b)));
+      expect(ids).toEqual([...ids].sort(compareIds));
     });
 
     describe('filtros y capacidades declaradas', () => {

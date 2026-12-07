@@ -1,114 +1,153 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { Ignore } from 'ignore';
+import ignore, { type Ignore } from 'ignore';
 
-import { shouldIncludeFile } from './match-path.js';
-import { isPathInsideRoot, toPosixRelativePath } from './path-security.js';
+import { pathMatchesGlobs, shouldIncludeFile } from './match-path.js';
+import { toPosixRelativePath } from './path-security.js';
 
 export interface WalkFilesystemOptions {
   readonly root: string;
   readonly include: readonly string[];
   readonly exclude: readonly string[];
-  readonly gitignore: Ignore;
   readonly respectGitignore: boolean;
+  readonly signal?: AbortSignal | undefined;
 }
 
 export interface WalkedFile {
   readonly relativePath: string;
-  readonly absolutePath?: string | undefined;
   readonly byteLength?: number | undefined;
   readonly modifiedAt?: string | undefined;
   readonly skipped?: { readonly reason: string } | undefined;
 }
 
-async function loadGitignoreForDirectory(
-  directory: string,
-  ig: Ignore,
-): Promise<void> {
-  const gitignorePath = path.join(directory, '.gitignore');
+/** Reglas de un `.gitignore`, que solo afectan a su propio directorio. */
+interface GitignoreScope {
+  readonly directory: string;
+  readonly rules: Ignore;
+}
+
+function errorCode(error: unknown): string {
+  return (error as NodeJS.ErrnoException | undefined)?.code ?? 'unknown error';
+}
+
+async function readGitignore(directory: string): Promise<Ignore | undefined> {
   try {
-    const contents = await fs.promises.readFile(gitignorePath, 'utf8');
-    ig.add(contents);
-  } catch (error) {
-    if (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      (error as NodeJS.ErrnoException).code === 'ENOENT'
-    ) {
-      return;
-    }
-    throw error;
+    const contents = await fs.promises.readFile(
+      path.join(directory, '.gitignore'),
+      'utf8',
+    );
+    return ignore().add(contents);
+  } catch {
+    return undefined;
   }
+}
+
+function isIgnored(
+  absolutePath: string,
+  isDirectory: boolean,
+  scopes: readonly GitignoreScope[],
+): boolean {
+  // El archivo más cercano prevalece, también para volver a incluir con `!`.
+  for (const { directory, rules } of [...scopes].reverse()) {
+    const relative = toPosixRelativePath(directory, absolutePath);
+    const result = rules.test(isDirectory ? `${relative}/` : relative);
+    if (result.ignored || result.unignored) {
+      return result.ignored;
+    }
+  }
+  return false;
 }
 
 async function* walkDirectory(
   options: WalkFilesystemOptions,
   directory: string,
+  parentScopes: readonly GitignoreScope[],
 ): AsyncGenerator<WalkedFile> {
-  if (!isPathInsideRoot(options.root, directory)) {
+  let entries: fs.Dirent[];
+  try {
+    entries = await fs.promises.readdir(directory, { withFileTypes: true });
+  } catch (error) {
+    if (directory === options.root) {
+      throw error;
+    }
+    yield {
+      relativePath: toPosixRelativePath(options.root, directory),
+      skipped: { reason: `Directory cannot be read (${errorCode(error)}).` },
+    };
     return;
   }
+  entries.sort((left, right) =>
+    left.name < right.name ? -1 : left.name > right.name ? 1 : 0,
+  );
 
+  let scopes = parentScopes;
   if (options.respectGitignore) {
-    await loadGitignoreForDirectory(directory, options.gitignore);
+    const rules = await readGitignore(directory);
+    if (rules !== undefined) {
+      scopes = [...parentScopes, { directory, rules }];
+    }
   }
 
-  const entries = await fs.promises.readdir(directory, { withFileTypes: true });
   for (const entry of entries) {
+    if (options.signal?.aborted === true) {
+      return;
+    }
     const absolutePath = path.join(directory, entry.name);
-    if (!isPathInsideRoot(options.root, absolutePath)) {
-      continue;
-    }
-
     const relativePath = toPosixRelativePath(options.root, absolutePath);
+    const isDirectory = entry.isDirectory();
 
+    if (isIgnored(absolutePath, isDirectory, scopes)) {
+      continue;
+    }
+    if (isDirectory) {
+      // `archive/**` excluye todo el contenido: no hace falta recorrerlo.
+      const excluded =
+        options.exclude.length > 0 &&
+        pathMatchesGlobs(`${relativePath}/\u0000`, options.exclude);
+      // Los metadatos de Git nunca son documentos.
+      const isGitMetadata = options.respectGitignore && entry.name === '.git';
+      if (!excluded && !isGitMetadata) {
+        yield* walkDirectory(options, absolutePath, scopes);
+      }
+      continue;
+    }
     if (entry.isSymbolicLink()) {
+      if (
+        options.exclude.length === 0 ||
+        !pathMatchesGlobs(relativePath, options.exclude)
+      ) {
+        yield {
+          relativePath,
+          skipped: { reason: 'Symbolic links are not allowed.' },
+        };
+      }
+      continue;
+    }
+    if (
+      !entry.isFile() ||
+      !shouldIncludeFile(relativePath, options.include, options.exclude)
+    ) {
+      continue;
+    }
+    try {
+      const stat = await fs.promises.lstat(absolutePath);
       yield {
         relativePath,
-        skipped: { reason: 'Symbolic links are not allowed.' },
+        byteLength: stat.size,
+        modifiedAt: stat.mtime.toISOString(),
       };
-      continue;
-    }
-
-    if (options.respectGitignore && options.gitignore.ignores(relativePath)) {
-      continue;
-    }
-
-    if (entry.isDirectory()) {
-      yield* walkDirectory(options, absolutePath);
-      continue;
-    }
-
-    if (!entry.isFile()) {
-      continue;
-    }
-
-    if (!shouldIncludeFile(relativePath, options.include, options.exclude)) {
-      continue;
-    }
-
-    const stat = await fs.promises.stat(absolutePath);
-    if (stat.isSymbolicLink()) {
+    } catch (error) {
       yield {
         relativePath,
-        skipped: { reason: 'Symbolic links are not allowed.' },
+        skipped: { reason: `File cannot be read (${errorCode(error)}).` },
       };
-      continue;
     }
-
-    yield {
-      absolutePath,
-      relativePath,
-      byteLength: stat.size,
-      modifiedAt: stat.mtime.toISOString(),
-    };
   }
 }
 
-export async function* walkFilesystem(
+export function walkFilesystem(
   options: WalkFilesystemOptions,
 ): AsyncGenerator<WalkedFile> {
-  yield* walkDirectory(options, options.root);
+  return walkDirectory(options, options.root, []);
 }

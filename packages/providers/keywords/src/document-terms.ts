@@ -48,8 +48,8 @@ export function buildDocumentTermMap(
   source: string,
   language: string,
   maxNgram: number,
+  tokens: readonly SourceToken[] = tokenizeSource(source, language),
 ): DocumentTermMap {
-  const tokens = tokenizeSource(source, language);
   const unigrams = new Map<string, MutableBucket>();
   const ngrams = new Map<string, MutableBucket>();
 
@@ -61,31 +61,20 @@ export function buildDocumentTermMap(
   }
 
   const cappedNgram = Math.max(1, maxNgram);
-  if (cappedNgram >= 2) {
-    for (let index = 0; index < tokens.length; index += 1) {
-      let phrase = tokens[index]?.canonical ?? '';
-      let surface = tokens[index]?.surface ?? '';
-      const start = tokens[index]?.start ?? 0;
-      let end = tokens[index]?.end ?? 0;
-      for (
-        let size = 2;
-        size <= cappedNgram && index + size - 1 < tokens.length;
-        size += 1
-      ) {
-        const next = tokens[index + size - 1];
-        if (next === undefined) {
-          break;
-        }
-        phrase = `${phrase} ${next.canonical}`;
-        surface = `${surface} ${next.surface}`;
-        end = next.end;
-        appendAppearance(ngrams, phrase, {
-          surface,
-          range: { start, end },
-        });
+  tokens.forEach((first, index) => {
+    let canonical = first.canonical;
+    for (let size = 2; size <= cappedNgram; size += 1) {
+      const next = tokens[index + size - 1];
+      if (next === undefined || next.phrase !== first.phrase) {
+        break;
       }
+      canonical = `${canonical} ${next.canonical}`;
+      appendAppearance(ngrams, canonical, {
+        surface: source.slice(first.start, next.end),
+        range: { start: first.start, end: next.end },
+      });
     }
-  }
+  });
 
   return {
     unigrams: freezeBuckets(unigrams),

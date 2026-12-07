@@ -111,9 +111,9 @@ pnpm --filter @knowledge-graph/core test
 
 ## Límites de importación
 
-ESLint aplica `architecture/core-boundaries` a `packages/core/**` y
-`packages/contracts/**`. Esos paquetes no pueden importar ni reexportar providers,
-storage o adapters. La regla cubre imports estáticos, de tipos, dinámicos con
+ESLint aplica `architecture/core-boundaries` a los paquetes núcleo. No pueden importar ni
+reexportar providers, storage o adapters, ni depender de otro paquete núcleo fuera del
+grafo del [ADR 0001](docs/adr/0001-module-boundaries.md). Las pruebas quedan exentas. La regla cubre imports estáticos, de tipos, dinámicos con
 especificador literal y `require` literal. Reconoce rutas relativas, nombres de
 categoría y los nombres declarados por los paquetes de esos directorios, incluso
 con subrutas. Por ejemplo, `import '@knowledge-graph/provider-openai'` en el core

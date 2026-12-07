@@ -146,6 +146,13 @@ export interface ParsedDocumentMetadata {
 }
 
 export interface ParsedDocument {
+  /**
+   * Texto legible extraído, al que se refieren los rangos cuando la fuente es binaria o
+   * contiene marcado que no debe analizarse (PDF, DOCX, HTML). Si falta, los rangos se
+   * refieren al contenido original.
+   */
+  readonly text?: string | undefined;
+  /** Longitud del texto al que se refieren los rangos. */
   readonly sourceLength: number;
   readonly metadata: ParsedDocumentMetadata;
   readonly blocks: readonly ParsedBlock[];

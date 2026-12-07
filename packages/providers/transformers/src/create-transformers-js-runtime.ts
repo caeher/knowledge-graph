@@ -1,14 +1,25 @@
-import { KnowledgeGraphConfigurationError } from '@knowledge-graph/contracts';
+import {
+  KnowledgeGraphCancelledError,
+  KnowledgeGraphConfigurationError,
+  KnowledgeGraphValidationError,
+} from '@knowledge-graph/contracts';
 
 import type {
   CreateTransformersJsEmbeddingRuntimeOptions,
   TransformersEmbeddingRuntime,
 } from './transformers-embedding-types.js';
 
-type FeatureExtractionPipeline = (
-  text: string,
-  options?: { pooling?: string; normalize?: boolean },
-) => Promise<{ data: Float32Array | number[] }>;
+interface FeatureExtractionPipeline {
+  (
+    text: string,
+    options?: { pooling?: string; normalize?: boolean },
+  ): Promise<{ data: Float32Array | number[] }>;
+  readonly tokenizer?: {
+    readonly model_max_length?: number;
+    encode(text: string): readonly number[];
+  };
+  dispose?(): Promise<unknown>;
+}
 
 /**
  * Crea un runtime sobre Transformers.js. Requiere `allowModelDownload: true` y descarga
@@ -32,23 +43,42 @@ export async function createTransformersJsEmbeddingRuntime(
   };
   const extractor = await pipeline('feature-extraction', options.model);
 
+  /** El pipeline recorta en silencio lo que supera el límite del modelo. */
+  const assertFits = (text: string) => {
+    const limit = extractor.tokenizer?.model_max_length;
+    if (options.lengthPolicy === 'truncate' || limit === undefined) {
+      return;
+    }
+    const tokens = extractor.tokenizer!.encode(text).length;
+    if (tokens > limit) {
+      throw new KnowledgeGraphValidationError([
+        {
+          path: 'embedding.text',
+          reason: `Text has ${String(tokens)} tokens and the model accepts ${String(limit)}.`,
+        },
+      ]);
+    }
+  };
+
   return {
     async embed(input) {
-      if (input.signal?.aborted === true) {
-        throw new Error('Embedding request cancelled.');
-      }
       const vectors: (readonly number[])[] = [];
       for (const text of input.texts) {
+        if (input.signal?.aborted === true) {
+          throw new KnowledgeGraphCancelledError('Embedding was cancelled.');
+        }
+        assertFits(text);
         const output = await extractor(text, {
           pooling: 'mean',
-          normalize: true,
+          normalize: options.normalize ?? true,
         });
         vectors.push(Array.from(output.data));
       }
       return vectors;
     },
     async dispose() {
-      // Liberación best-effort: el pipeline no expone dispose en todas las versiones.
+      // No todas las versiones exponen dispose.
+      await extractor.dispose?.();
     },
   };
 }

@@ -1,19 +1,21 @@
 import {
   KnowledgeGraphValidationError,
   assertBatchSizeWithinLimit,
+  assertEntityWithinLimits,
   supports,
-  type GraphStorageDeleteNodesOptions,
   type GraphStorageProvider,
   type KnowledgeGraphLimits,
   type ProcessingContext,
+  type ValidationIssue,
   type VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 import type {
+  EventBus,
   KnowledgeGraphEventMap,
   KnowledgeGraphEventName,
 } from '@knowledge-graph/event-system';
-import type { EventBus } from '@knowledge-graph/event-system';
 import {
+  GraphModelValidationError,
   GraphTypeRegistryError,
   deriveEdgeId,
   normalizeEdgeInput,
@@ -39,8 +41,13 @@ export interface ManualGraphServiceContext {
   readonly types: GraphTypeRegistry;
   readonly limits: KnowledgeGraphLimits;
   readonly events: EventBus;
-  readonly eventBuffer: GraphEventBuffer;
+  /** Presente dentro de una transacción: los efectos esperan a confirmarla. */
+  readonly eventBuffer: GraphEventBuffer | undefined;
   readonly vectorCollections: readonly string[];
+  /** Colecciones del índice vectorial (activa y en reindexación). */
+  readonly indexedCollections: (
+    ctx: ProcessingContext,
+  ) => Promise<readonly string[]>;
   readonly processingContext: ProcessingContext;
 }
 
@@ -49,217 +56,202 @@ function emitEvent<K extends KnowledgeGraphEventName>(
   type: K,
   payload: KnowledgeGraphEventMap[K],
 ): void {
+  if (ctx.eventBuffer === undefined) {
+    ctx.events.emit(type, payload);
+    return;
+  }
   ctx.eventBuffer.emit(ctx.events, type, payload);
 }
 
-function graphNodeToInput(node: GraphNode): NodeInput {
-  const base: NodeInput = {
-    id: node.id,
-    type: node.type,
-    label: node.label,
-    aliases: [...node.aliases],
-    weight: node.weight,
-    properties: { ...node.properties },
-    metadata: { ...node.metadata },
-    provenance: [...node.provenance],
-    createdAt: node.createdAt,
-    updatedAt: node.updatedAt,
-  };
-  if (node.content !== undefined) {
-    return { ...base, content: node.content };
-  }
-  return base;
-}
-
-function normalizeTypeRegistryError(error: unknown): never {
-  if (error instanceof GraphTypeRegistryError) {
-    throw new KnowledgeGraphValidationError([
-      { path: 'type', reason: error.message },
-    ]);
-  }
-  throw error;
-}
-
-async function resolveEdgeId(input: ManualEdgeInput): Promise<string> {
-  if (input.id !== undefined) {
-    return input.id;
-  }
-  if (input.directed === undefined) {
-    return deriveEdgeId({
-      sourceId: input.source,
-      targetId: input.target,
-      type: input.type,
-    });
-  }
-  return deriveEdgeId({
-    sourceId: input.source,
-    targetId: input.target,
-    type: input.type,
-    directed: input.directed,
-  });
-}
-
-function normalizeEdgeFromInput(edgeInput: EdgeInput): GraphEdge {
-  if (edgeInput.directed === undefined) {
-    return normalizeEdgeInput(edgeInput);
-  }
-  return normalizeEdgeInput({ ...edgeInput, directed: edgeInput.directed });
-}
-
-async function prepareEdgeInput(
-  ctx: ManualGraphServiceContext,
-  input: ManualEdgeInput,
-): Promise<EdgeInput> {
-  const id = await resolveEdgeId(input);
-  return {
-    ...input,
-    id,
-    provenance: withManualProvenance(input.provenance),
-  };
-}
-
-async function loadNodeTypesForEdgeValidation(
-  ctx: ManualGraphServiceContext,
-  endpoints: readonly string[],
-): Promise<Map<string, string>> {
-  const nodes = await ctx.storage.getNodes(endpoints, ctx.processingContext);
-  const typeById = new Map<string, string>();
-  for (const [index, node] of nodes.entries()) {
-    const id = endpoints[index];
-    if (id !== undefined && node !== undefined) {
-      typeById.set(id, node.type);
+/** Expresa los errores del modelo como errores de validación de la API pública. */
+function validated<T>(run: () => T): T {
+  try {
+    return run();
+  } catch (error) {
+    if (error instanceof GraphTypeRegistryError) {
+      throw new KnowledgeGraphValidationError([
+        { path: 'type', reason: error.message },
+      ]);
     }
+    if (error instanceof GraphModelValidationError) {
+      throw new KnowledgeGraphValidationError([
+        { path: error.field, reason: error.message },
+      ]);
+    }
+    throw error;
   }
-  return typeById;
 }
 
-async function assertEdgeEndpointsExist(
-  ctx: ManualGraphServiceContext,
-  source: string,
-  target: string,
-): Promise<void> {
-  const [sourceNode, targetNode] = await ctx.storage.getNodes(
-    [source, target],
-    ctx.processingContext,
-  );
-  const issues = [];
-  if (sourceNode === undefined) {
-    issues.push({
-      path: 'source',
-      reason: `Node "${source}" does not exist.`,
-    });
-  }
-  if (targetNode === undefined) {
-    issues.push({
-      path: 'target',
-      reason: `Node "${target}" does not exist.`,
-    });
+function withoutUndefined<T extends object>(value: T): T {
+  return Object.fromEntries(
+    Object.entries(value).filter(([, entry]) => entry !== undefined),
+  ) as T;
+}
+
+function assertUniqueIds(ids: readonly string[], entity: string): void {
+  const seen = new Set<string>();
+  const issues: ValidationIssue[] = [];
+  for (const [index, id] of ids.entries()) {
+    if (seen.has(id)) {
+      issues.push({
+        path: `[${String(index)}].id`,
+        reason: `${entity} "${id}" is repeated in the batch.`,
+      });
+    }
+    seen.add(id);
   }
   if (issues.length > 0) {
     throw new KnowledgeGraphValidationError(issues);
   }
 }
 
-async function validateEdge(
-  ctx: ManualGraphServiceContext,
-  edge: ManualEdgeInput,
-): Promise<void> {
-  await assertEdgeEndpointsExist(ctx, edge.source, edge.target);
-  const typeById = await loadNodeTypesForEdgeValidation(ctx, [
-    edge.source,
-    edge.target,
-  ]);
-  const validationContext = {
-    resolveNodeType(nodeId: string): string | undefined {
-      return typeById.get(nodeId);
-    },
-  };
-  try {
-    ctx.types.assertValidEdge(edge, validationContext);
-  } catch (error) {
-    normalizeTypeRegistryError(error);
+function assertNoneExist(
+  existing: readonly (GraphNode | GraphEdge | undefined)[],
+  entity: string,
+): void {
+  const issues = existing
+    .filter((item) => item !== undefined)
+    .map((item) => ({
+      path: 'id',
+      reason: `${entity} "${item.id}" already exists. Use upsert to replace it.`,
+    }));
+  if (issues.length > 0) {
+    throw new KnowledgeGraphValidationError(issues);
   }
 }
 
-function deleteOptionsForNodeRemove(
-  storage: GraphStorageProvider,
-): GraphStorageDeleteNodesOptions | undefined {
-  if (supports(storage, 'cascade-delete')) {
-    return undefined;
+function buildNode(
+  ctx: ManualGraphServiceContext,
+  input: NodeInput,
+  existing?: GraphNode,
+): GraphNode {
+  return validated(() => {
+    ctx.types.assertValidNode(input);
+    assertEntityWithinLimits(input, ctx.limits);
+    const now = new Date().toISOString();
+    const createdAt = input.createdAt ?? existing?.createdAt ?? now;
+    return normalizeNodeInput({
+      ...input,
+      createdAt,
+      updatedAt: input.updatedAt ?? (existing === undefined ? createdAt : now),
+      provenance: withManualProvenance(input.provenance),
+    });
+  });
+}
+
+async function buildEdges(
+  ctx: ManualGraphServiceContext,
+  inputs: readonly ManualEdgeInput[],
+): Promise<readonly EdgeInput[]> {
+  const endpointIds = [
+    ...new Set(inputs.flatMap((input) => [input.source, input.target])),
+  ];
+  const nodes = await ctx.storage.getNodes(endpointIds, ctx.processingContext);
+  const typeById = new Map<string, string>();
+  for (const node of nodes) {
+    if (node !== undefined) {
+      typeById.set(node.id, node.type);
+    }
   }
-  return { cascade: true };
+
+  const issues: ValidationIssue[] = [];
+  for (const [index, input] of inputs.entries()) {
+    const prefix = inputs.length === 1 ? '' : `[${String(index)}].`;
+    for (const end of ['source', 'target'] as const) {
+      if (!typeById.has(input[end])) {
+        issues.push({
+          path: `${prefix}${end}`,
+          reason: `Node "${input[end]}" does not exist.`,
+        });
+      }
+    }
+  }
+  if (issues.length > 0) {
+    throw new KnowledgeGraphValidationError(issues);
+  }
+
+  return Promise.all(
+    inputs.map(async (input) => {
+      validated(() => {
+        ctx.types.assertValidEdge(input, {
+          resolveNodeType: (nodeId) => typeById.get(nodeId),
+        });
+        assertEntityWithinLimits(input, ctx.limits);
+      });
+      // La dirección forma parte de la identidad: se resuelve antes que el id.
+      const directed =
+        ctx.types.resolveEdgeDirected(input.type, input.directed) ?? true;
+      const id =
+        input.id ??
+        (await deriveEdgeId({
+          sourceId: input.source,
+          targetId: input.target,
+          type: input.type,
+          directed,
+        }));
+      return {
+        ...input,
+        id,
+        directed,
+        provenance: withManualProvenance(input.provenance),
+      };
+    }),
+  );
+}
+
+function normalizeEdge(input: EdgeInput, existing?: GraphEdge): GraphEdge {
+  return validated(() => {
+    const now = new Date().toISOString();
+    const createdAt = input.createdAt ?? existing?.createdAt ?? now;
+    return normalizeEdgeInput({
+      ...input,
+      createdAt,
+      updatedAt: input.updatedAt ?? (existing === undefined ? createdAt : now),
+    });
+  });
 }
 
 export async function manualAddNode(
   ctx: ManualGraphServiceContext,
   input: NodeInput,
 ): Promise<GraphNode> {
-  const [existing] = await ctx.storage.getNodes(
-    [input.id],
-    ctx.processingContext,
-  );
-  if (existing !== undefined) {
-    throw new KnowledgeGraphValidationError([
-      {
-        path: 'id',
-        reason: `Node "${input.id}" already exists. Use upsert to replace it.`,
-      },
-    ]);
-  }
-
-  try {
-    ctx.types.assertValidNode(input);
-  } catch (error) {
-    normalizeTypeRegistryError(error);
-  }
-
-  const nodeInput: NodeInput = {
-    ...input,
-    provenance: withManualProvenance(input.provenance),
-  };
-  const node = normalizeNodeInput(nodeInput);
-  await ctx.storage.upsertNodes([nodeInput], ctx.processingContext);
-  emitEvent(ctx, 'node:created', { node });
-  return node;
+  const [node] = await manualAddManyNodes(ctx, [input]);
+  return node!;
 }
 
+/** Valida el lote completo y lo escribe en una sola operación. */
 export async function manualAddManyNodes(
   ctx: ManualGraphServiceContext,
   inputs: readonly NodeInput[],
 ): Promise<readonly GraphNode[]> {
   assertBatchSizeWithinLimit(inputs.length, ctx.limits);
-  const results: GraphNode[] = [];
-  for (const input of inputs) {
-    results.push(await manualAddNode(ctx, input));
+  if (inputs.length === 0) {
+    return [];
   }
-  return results;
+  const ids = inputs.map((input) => input.id);
+  assertUniqueIds(ids, 'Node');
+  assertNoneExist(
+    await ctx.storage.getNodes(ids, ctx.processingContext),
+    'Node',
+  );
+  const nodes = inputs.map((input) => buildNode(ctx, input));
+  await ctx.storage.upsertNodes(nodes, ctx.processingContext);
+  for (const node of nodes) {
+    emitEvent(ctx, 'node:created', { node });
+  }
+  return nodes;
 }
 
 export async function manualUpsertNode(
   ctx: ManualGraphServiceContext,
   input: NodeInput,
 ): Promise<GraphNode> {
-  try {
-    ctx.types.assertValidNode(input);
-  } catch (error) {
-    normalizeTypeRegistryError(error);
-  }
-
-  const [existing] = await ctx.storage.getNodes(
-    [input.id],
-    ctx.processingContext,
-  );
-  const nodeInput: NodeInput = {
-    ...input,
-    provenance: withManualProvenance(input.provenance),
-  };
-  const node = normalizeNodeInput(nodeInput);
-  await ctx.storage.upsertNodes([nodeInput], ctx.processingContext);
-  if (existing === undefined) {
-    emitEvent(ctx, 'node:created', { node });
-  } else {
-    emitEvent(ctx, 'node:updated', { node });
-  }
+  const existing = await manualGetNode(ctx, input.id);
+  const node = buildNode(ctx, input, existing);
+  await ctx.storage.upsertNodes([node], ctx.processingContext);
+  emitEvent(ctx, existing === undefined ? 'node:created' : 'node:updated', {
+    node,
+  });
   return node;
 }
 
@@ -275,8 +267,7 @@ export async function manualHasNode(
   ctx: ManualGraphServiceContext,
   id: string,
 ): Promise<boolean> {
-  const node = await manualGetNode(ctx, id);
-  return node !== undefined;
+  return (await manualGetNode(ctx, id)) !== undefined;
 }
 
 export async function manualUpdateNode(
@@ -284,51 +275,83 @@ export async function manualUpdateNode(
   id: string,
   patch: Partial<Omit<NodeInput, 'id'>>,
 ): Promise<GraphNode> {
-  const [existing] = await ctx.storage.getNodes([id], ctx.processingContext);
+  const existing = await manualGetNode(ctx, id);
   if (existing === undefined) {
     throw new KnowledgeGraphValidationError([
       { path: 'id', reason: `Node "${id}" does not exist.` },
     ]);
   }
-
-  const merged = graphNodeToInput(existing);
-  const nodeInput: NodeInput = {
-    ...merged,
-    ...patch,
-    id,
-    provenance: withManualProvenance(patch.provenance ?? merged.provenance),
-  };
-
-  try {
-    ctx.types.assertValidNode(nodeInput);
-  } catch (error) {
-    normalizeTypeRegistryError(error);
-  }
-
-  const node = normalizeNodeInput(nodeInput);
-  await ctx.storage.upsertNodes([nodeInput], ctx.processingContext);
+  const updatedAt = patch.updatedAt ?? new Date().toISOString();
+  const node = buildNode(
+    ctx,
+    { ...existing, ...withoutUndefined(patch), id, updatedAt },
+    existing,
+  );
+  await ctx.storage.upsertNodes([node], ctx.processingContext);
   emitEvent(ctx, 'node:updated', { node });
   return node;
+}
+
+async function removeNodeVectors(
+  ctx: ManualGraphServiceContext,
+  id: string,
+): Promise<void> {
+  await deleteVectorsForNodeIds(
+    ctx.vectorStorage,
+    [
+      ...DEFAULT_NODE_VECTOR_COLLECTIONS,
+      ...ctx.vectorCollections,
+      ...(await ctx.indexedCollections(ctx.processingContext)),
+    ],
+    [id],
+    ctx.processingContext,
+  );
 }
 
 export async function manualRemoveNode(
   ctx: ManualGraphServiceContext,
   id: string,
 ): Promise<boolean> {
-  const [existing] = await ctx.storage.getNodes([id], ctx.processingContext);
+  const existing = await manualGetNode(ctx, id);
   if (existing === undefined) {
     return false;
   }
 
-  const deleteOptions = deleteOptionsForNodeRemove(ctx.storage);
-  await ctx.storage.deleteNodes([id], deleteOptions, ctx.processingContext);
-  await deleteVectorsForNodeIds(
-    ctx.vectorStorage,
-    [...DEFAULT_NODE_VECTOR_COLLECTIONS, ...ctx.vectorCollections],
-    [id],
+  const { edges } = await ctx.storage.getNeighbors(
+    { nodeIds: [id], direction: 'both' },
     ctx.processingContext,
   );
+  if (edges.length > 0 && !supports(ctx.storage, 'cascade-delete')) {
+    await ctx.storage.deleteEdges(
+      edges.map((edge) => edge.id),
+      ctx.processingContext,
+    );
+  }
+  await ctx.storage.deleteNodes([id], { cascade: true }, ctx.processingContext);
+
+  for (const edge of edges) {
+    emitEvent(ctx, 'relationship:removed', {
+      relationshipId: edge.id,
+      previous: edge,
+    });
+  }
   emitEvent(ctx, 'node:removed', { nodeId: id, previous: existing });
+
+  if (ctx.eventBuffer === undefined) {
+    await removeNodeVectors(ctx, id);
+    return true;
+  }
+  // Los vectores no participan en la transacción: se borran tras confirmarla.
+  ctx.eventBuffer.defer(async () => {
+    try {
+      await removeNodeVectors(ctx, id);
+    } catch (error) {
+      ctx.processingContext.logger.error(
+        'Failed to remove node vectors after commit.',
+        { nodeId: id, error },
+      );
+    }
+  });
   return true;
 }
 
@@ -336,73 +359,48 @@ export async function manualAddEdge(
   ctx: ManualGraphServiceContext,
   input: ManualEdgeInput,
 ): Promise<GraphEdge> {
-  await validateEdge(ctx, input);
-  const edgeInput = await prepareEdgeInput(ctx, input);
-  const [existing] = await ctx.storage.getEdges(
-    [edgeInput.id],
-    ctx.processingContext,
-  );
-  if (existing !== undefined) {
-    throw new KnowledgeGraphValidationError([
-      {
-        path: 'id',
-        reason: `Relationship "${edgeInput.id}" already exists. Use upsert to replace it.`,
-      },
-    ]);
-  }
-
-  const resolvedDirected = ctx.types.resolveEdgeDirected(
-    edgeInput.type,
-    edgeInput.directed,
-  );
-  const persisted: EdgeInput =
-    resolvedDirected === undefined
-      ? edgeInput
-      : { ...edgeInput, directed: resolvedDirected };
-  const normalized = normalizeEdgeFromInput(persisted);
-  await ctx.storage.upsertEdges([persisted], ctx.processingContext);
-  emitEvent(ctx, 'relationship:created', { relationship: normalized });
-  return normalized;
+  const [edge] = await manualAddManyEdges(ctx, [input]);
+  return edge!;
 }
 
+/** Valida el lote completo y lo escribe en una sola operación. */
 export async function manualAddManyEdges(
   ctx: ManualGraphServiceContext,
   inputs: readonly ManualEdgeInput[],
 ): Promise<readonly GraphEdge[]> {
   assertBatchSizeWithinLimit(inputs.length, ctx.limits);
-  const results: GraphEdge[] = [];
-  for (const input of inputs) {
-    results.push(await manualAddEdge(ctx, input));
+  if (inputs.length === 0) {
+    return [];
   }
-  return results;
+  const prepared = await buildEdges(ctx, inputs);
+  const ids = prepared.map((edge) => edge.id);
+  assertUniqueIds(ids, 'Relationship');
+  assertNoneExist(
+    await ctx.storage.getEdges(ids, ctx.processingContext),
+    'Relationship',
+  );
+  const edges = prepared.map((edge) => normalizeEdge(edge));
+  await ctx.storage.upsertEdges(edges, ctx.processingContext);
+  for (const relationship of edges) {
+    emitEvent(ctx, 'relationship:created', { relationship });
+  }
+  return edges;
 }
 
 export async function manualUpsertEdge(
   ctx: ManualGraphServiceContext,
   input: ManualEdgeInput,
 ): Promise<GraphEdge> {
-  await validateEdge(ctx, input);
-  const edgeInput = await prepareEdgeInput(ctx, input);
-  const [existing] = await ctx.storage.getEdges(
-    [edgeInput.id],
-    ctx.processingContext,
+  const [prepared] = await buildEdges(ctx, [input]);
+  const existing = await manualGetEdge(ctx, prepared!.id);
+  const relationship = normalizeEdge(prepared!, existing);
+  await ctx.storage.upsertEdges([relationship], ctx.processingContext);
+  emitEvent(
+    ctx,
+    existing === undefined ? 'relationship:created' : 'relationship:updated',
+    { relationship },
   );
-  const resolvedDirected = ctx.types.resolveEdgeDirected(
-    edgeInput.type,
-    edgeInput.directed,
-  );
-  const persisted: EdgeInput =
-    resolvedDirected === undefined
-      ? edgeInput
-      : { ...edgeInput, directed: resolvedDirected };
-  const normalized = normalizeEdgeFromInput(persisted);
-  await ctx.storage.upsertEdges([persisted], ctx.processingContext);
-  if (existing === undefined) {
-    emitEvent(ctx, 'relationship:created', { relationship: normalized });
-  } else {
-    emitEvent(ctx, 'relationship:updated', { relationship: normalized });
-  }
-  return normalized;
+  return relationship;
 }
 
 export async function manualGetEdge(
@@ -417,8 +415,7 @@ export async function manualHasEdge(
   ctx: ManualGraphServiceContext,
   id: string,
 ): Promise<boolean> {
-  const edge = await manualGetEdge(ctx, id);
-  return edge !== undefined;
+  return (await manualGetEdge(ctx, id)) !== undefined;
 }
 
 export async function manualUpdateEdge(
@@ -426,49 +423,33 @@ export async function manualUpdateEdge(
   id: string,
   patch: Partial<Omit<ManualEdgeInput, 'id' | 'source' | 'target'>>,
 ): Promise<GraphEdge> {
-  const [existing] = await ctx.storage.getEdges([id], ctx.processingContext);
+  const existing = await manualGetEdge(ctx, id);
   if (existing === undefined) {
     throw new KnowledgeGraphValidationError([
       { path: 'id', reason: `Relationship "${id}" does not exist.` },
     ]);
   }
-
-  const merged: ManualEdgeInput = {
-    id: existing.id,
-    source: existing.source,
-    target: existing.target,
-    type: patch.type ?? existing.type,
-    directed: patch.directed ?? existing.directed,
-    weight: patch.weight ?? existing.weight,
-    confidence: patch.confidence ?? existing.confidence,
-    properties: patch.properties ?? { ...existing.properties },
-    metadata: patch.metadata ?? { ...existing.metadata },
-    provenance: patch.provenance ?? [...existing.provenance],
-    createdAt: existing.createdAt,
-    ...(patch.updatedAt === undefined ? {} : { updatedAt: patch.updatedAt }),
-  };
-
-  await validateEdge(ctx, merged);
-  const edgeInput = await prepareEdgeInput(ctx, merged);
-  const resolvedDirected = ctx.types.resolveEdgeDirected(
-    edgeInput.type,
-    edgeInput.directed,
-  );
-  const persisted: EdgeInput =
-    resolvedDirected === undefined
-      ? edgeInput
-      : { ...edgeInput, directed: resolvedDirected };
-  const normalized = normalizeEdgeFromInput(persisted);
-  await ctx.storage.upsertEdges([persisted], ctx.processingContext);
-  emitEvent(ctx, 'relationship:updated', { relationship: normalized });
-  return normalized;
+  const [prepared] = await buildEdges(ctx, [
+    {
+      ...existing,
+      ...withoutUndefined(patch),
+      id,
+      source: existing.source,
+      target: existing.target,
+      updatedAt: patch.updatedAt ?? new Date().toISOString(),
+    },
+  ]);
+  const relationship = normalizeEdge(prepared!, existing);
+  await ctx.storage.upsertEdges([relationship], ctx.processingContext);
+  emitEvent(ctx, 'relationship:updated', { relationship });
+  return relationship;
 }
 
 export async function manualRemoveEdge(
   ctx: ManualGraphServiceContext,
   id: string,
 ): Promise<boolean> {
-  const [existing] = await ctx.storage.getEdges([id], ctx.processingContext);
+  const existing = await manualGetEdge(ctx, id);
   if (existing === undefined) {
     return false;
   }

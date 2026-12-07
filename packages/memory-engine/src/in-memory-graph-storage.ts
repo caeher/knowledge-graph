@@ -67,6 +67,7 @@ import {
 } from './workspace-state.js';
 
 export interface InMemoryGraphStorageOptions {
+  readonly name?: string | undefined;
   readonly capabilities?: GraphStorageProvider['capabilities'];
 }
 
@@ -80,10 +81,6 @@ const DEFAULT_CAPABILITIES: GraphStorageProvider['capabilities'] = [
 
 function workspaceKey(ctx: ProcessingContext): string {
   return ctx.workspace.root;
-}
-
-function edgeTouchesNode(edge: GraphEdge, nodeId: string): boolean {
-  return edge.source === nodeId || edge.target === nodeId;
 }
 
 /**
@@ -110,7 +107,7 @@ export function createInMemoryGraphStorage(
   };
 
   const provider: GraphStorageProvider = {
-    name: 'in-memory-graph-storage',
+    name: options.name ?? 'in-memory-graph-storage',
     version: '0.0.0',
     kind: 'graph-storage',
     capabilities: options.capabilities ?? DEFAULT_CAPABILITIES,
@@ -121,7 +118,9 @@ export function createInMemoryGraphStorage(
       ctx: ProcessingContext,
     ): Promise<void> {
       const state = ensureWorkspace(ctx);
-      state.metadata = normalizeGraphMetadataInput(metadata);
+      state.metadata = cloneGraphMetadata(
+        normalizeGraphMetadataInput(metadata),
+      );
     },
 
     async getGraphMetadata(
@@ -136,8 +135,12 @@ export function createInMemoryGraphStorage(
       ctx: ProcessingContext,
     ): Promise<void> {
       const state = ensureWorkspace(ctx);
-      for (const input of nodes) {
-        upsertNodeInWorkspace(state, normalizeNodeInput(input));
+      // Validar el lote completo antes de escribir evita aplicarlo a medias.
+      const normalized = nodes.map((input) =>
+        cloneNode(normalizeNodeInput(input)),
+      );
+      for (const node of normalized) {
+        upsertNodeInWorkspace(state, node);
       }
     },
 
@@ -165,13 +168,7 @@ export function createInMemoryGraphStorage(
       for (const id of ids) {
         deleteNodeFromWorkspace(state, id);
         if (cascade) {
-          const toRemove: string[] = [];
-          for (const [edgeId, edge] of state.edges) {
-            if (edgeTouchesNode(edge, id)) {
-              toRemove.push(edgeId);
-            }
-          }
-          for (const edgeId of toRemove) {
+          for (const edgeId of collectNeighborEdgeIds(state, id, 'both')) {
             deleteEdgeFromWorkspace(state, edgeId);
           }
         }
@@ -238,8 +235,11 @@ export function createInMemoryGraphStorage(
       ctx: ProcessingContext,
     ): Promise<void> {
       const state = ensureWorkspace(ctx);
-      for (const input of edges) {
-        upsertEdgeInWorkspace(state, normalizeEdgeInput(input));
+      const normalized = edges.map((input) =>
+        cloneEdge(normalizeEdgeInput(input)),
+      );
+      for (const edge of normalized) {
+        upsertEdgeInWorkspace(state, edge);
       }
     },
 
@@ -327,13 +327,6 @@ export function createInMemoryGraphStorage(
         ) {
           continue;
         }
-        if (
-          !query.nodeIds.some((nodeId) =>
-            edgeDirectionMatches(edge, nodeId, direction),
-          )
-        ) {
-          continue;
-        }
         edges.push(edge);
       }
       const clonedEdges = edges.map((edge) => cloneEdge(edge));
@@ -388,10 +381,9 @@ export function createInMemoryGraphStorage(
         if (current.depth >= maxDepth) {
           continue;
         }
-        for (const edgeId of collectNeighborEdgeIds(
-          state,
-          current.nodeId,
-          direction,
+        // Orden por id, como el recorrido genérico: ambos dan el mismo resultado.
+        for (const edgeId of sortIds(
+          collectNeighborEdgeIds(state, current.nodeId, direction),
         )) {
           if (visitedEdges.has(edgeId)) {
             continue;
@@ -409,6 +401,9 @@ export function createInMemoryGraphStorage(
           ) {
             continue;
           }
+          if (steps >= maxSteps) {
+            return;
+          }
           visitedEdges.add(edgeId);
           yield {
             kind: 'edge',
@@ -419,9 +414,6 @@ export function createInMemoryGraphStorage(
           const nextNodeId =
             edge.source === current.nodeId ? edge.target : edge.source;
           queue.push({ nodeId: nextNodeId, depth: current.depth + 1 });
-          if (steps >= maxSteps) {
-            return;
-          }
         }
       }
     },
@@ -431,8 +423,11 @@ export function createInMemoryGraphStorage(
       ctx: ProcessingContext,
     ): Promise<void> {
       const state = ensureWorkspace(ctx);
-      for (const input of communities) {
-        state.communities.set(input.id, normalizeCommunityInput(input));
+      const normalized = communities.map((input) =>
+        cloneCommunity(normalizeCommunityInput(input)),
+      );
+      for (const community of normalized) {
+        state.communities.set(community.id, community);
       }
     },
 
@@ -475,8 +470,11 @@ export function createInMemoryGraphStorage(
       const state = ensureWorkspace(ctx);
       const now = new Date().toISOString();
       for (const record of records) {
-        const ingestedAt = record.ingestedAt ?? now;
-        const updatedAt = record.updatedAt ?? ingestedAt;
+        const previous = state.documents.get(record.documentId);
+        // Reingerir un documento conserva la fecha de su primera ingesta.
+        const ingestedAt = record.ingestedAt ?? previous?.ingestedAt ?? now;
+        const updatedAt =
+          record.updatedAt ?? (previous === undefined ? ingestedAt : now);
         const base = {
           documentId: record.documentId,
           properties: { ...(record.properties ?? {}) },
@@ -500,7 +498,7 @@ export function createInMemoryGraphStorage(
         if (record.checksum !== undefined) {
           document = { ...document, checksum: record.checksum };
         }
-        state.documents.set(record.documentId, document);
+        state.documents.set(record.documentId, cloneDocumentMetadata(document));
       }
     },
 

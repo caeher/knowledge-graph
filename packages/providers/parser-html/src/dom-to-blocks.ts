@@ -1,359 +1,323 @@
-import type {
-  ParsedBlock,
-  ParsedHeadingBlock,
-  ParsedLink,
-  SourceTextRange,
+import {
+  spanOf,
+  type ExtractedDocumentBuilder,
+  type ExtractedRun,
+  type ParsedBlock,
+  type ParsedHeadingBlock,
+  type ParsedListItemBlock,
+  type ParsedTableCellBlock,
+  type ParsedTableRowBlock,
 } from '@knowledge-graph/contracts';
 
-import { createIdGenerator } from './create-id-generator.js';
 import { shouldSkipElement } from './dom-skip.js';
-import { resolveUrl } from './resolve-url.js';
-import { SourceRangeLocator } from './source-range-locator.js';
 
-const HEADING_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
+const TEXT_NODE = 3;
+const ELEMENT_NODE = 1;
 
-type BlockConvertResult = {
-  readonly blocks: ParsedBlock[];
-  readonly headings: ParsedHeadingBlock[];
-  readonly links: ParsedLink[];
-};
+const BLOCK_TAGS: ReadonlySet<string> = new Set(
+  (
+    'address article aside blockquote body center dd details dialog div dl dt ' +
+    'fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr ' +
+    'legend li main menu nav ol p pre search section summary table caption ' +
+    'thead tbody tfoot tr td th ul'
+  ).split(' '),
+);
 
-interface ConvertContext {
-  readonly source: string;
-  readonly baseUrl: string | undefined;
-  readonly locator: SourceRangeLocator;
-  readonly nextBlockId: () => string;
-  readonly nextSectionId: () => string;
+function tagOf(element: Element): string {
+  return element.tagName.toLowerCase();
 }
 
-export function convertDomRootToBlocks(
-  root: ParentNode,
-  source: string,
-  baseUrl: string | undefined,
-): BlockConvertResult {
-  const ctx: ConvertContext = {
-    source,
-    baseUrl,
-    locator: new SourceRangeLocator(source),
-    nextBlockId: createIdGenerator('b'),
-    nextSectionId: createIdGenerator('s'),
-  };
-  const state: BlockConvertResult = {
-    blocks: [],
-    headings: [],
-    links: [],
-  };
-
-  for (const child of [...root.childNodes]) {
-    convertNode(child, ctx, state);
-  }
-
-  return state;
+function isElement(node: Node): node is Element {
+  return node.nodeType === ELEMENT_NODE;
 }
 
-function convertNode(
-  node: Node,
-  ctx: ConvertContext,
-  state: BlockConvertResult,
-): void {
-  if (node.nodeType === node.TEXT_NODE) {
-    const text = node.textContent?.trim() ?? '';
-    if (text === '') {
+/** Texto en línea con los espacios colapsados como en un navegador. */
+class InlineCollector {
+  #text = '';
+  readonly #links: { start: number; end: number; target: string }[] = [];
+
+  add(node: Node): void {
+    if (node.nodeType === TEXT_NODE) {
+      this.#write((node.textContent ?? '').replace(/[ \t\r\n\f]+/g, ' '));
       return;
     }
-    const range = ctx.locator.locateByText(text);
-    const id = ctx.nextBlockId();
-    state.blocks.push({ id, kind: 'paragraph', text, range });
-    return;
-  }
-
-  if (node.nodeType !== node.ELEMENT_NODE) {
-    return;
-  }
-
-  const element = node as Element;
-  if (shouldSkipElement(element)) {
-    return;
-  }
-
-  const tag = element.tagName.toLowerCase();
-
-  if (HEADING_TAGS.has(tag)) {
-    const depth = headingDepth(tag);
-    if (depth === undefined) {
+    if (!isElement(node) || shouldSkipElement(node)) {
       return;
     }
-    const text = normalizedInnerText(element);
-    if (text === '') {
+    const tag = tagOf(node);
+    if (tag === 'br') {
+      this.#text = `${this.#text.trimEnd()}\n`;
       return;
     }
-    const range = ctx.locator.locateByHtml(element.outerHTML);
-    const id = ctx.nextBlockId();
-    const sectionId = ctx.nextSectionId();
-    const heading: ParsedHeadingBlock = {
-      id,
-      kind: 'heading',
-      depth,
-      text,
-      sectionId,
-      range,
-    };
-    state.blocks.push(heading);
-    state.headings.push(heading);
-    collectLinksFromElement(element, id, range, ctx, state);
-    return;
-  }
-
-  switch (tag) {
-    case 'p':
-      appendParagraph(element, ctx, state);
+    if (tag === 'img') {
+      this.#write(node.getAttribute('alt')?.trim() ?? '');
       return;
-    case 'pre':
-      appendCodeBlock(element, ctx, state);
-      return;
-    case 'blockquote':
-      appendBlockquote(element, ctx, state);
-      return;
-    case 'ul':
-    case 'ol':
-      appendList(element, tag === 'ol', ctx, state);
-      return;
-    case 'table':
-      appendTable(element, ctx, state);
-      return;
-    case 'hr': {
-      const range = ctx.locator.locateByHtml(element.outerHTML);
-      state.blocks.push({
-        id: ctx.nextBlockId(),
-        kind: 'thematic_break',
-        range,
+    }
+    const isBlock = BLOCK_TAGS.has(tag);
+    if (isBlock) {
+      this.#breakLine();
+    }
+    const start = this.#text.length;
+    for (const child of [...node.childNodes]) {
+      this.add(child);
+    }
+    const target = tag === 'a' ? linkTarget(node) : undefined;
+    if (target !== undefined) {
+      this.#links.push({
+        start: Math.min(start, this.#text.length),
+        end: this.#text.length,
+        target,
       });
-      return;
     }
-    case 'article':
-    case 'main':
-    case 'section':
-    case 'div':
-    case 'body':
-    case 'header':
-    case 'footer':
-    case 'nav':
-    case 'aside':
-      for (const child of [...element.childNodes]) {
-        convertNode(child, ctx, state);
-      }
-      return;
-    case 'li':
-      appendParagraph(element, ctx, state);
-      return;
-    default: {
-      const text = normalizedInnerText(element);
-      if (text !== '') {
-        appendParagraph(element, ctx, state);
-      }
-      return;
+    if (isBlock) {
+      this.#breakLine();
+    }
+  }
+
+  take(): ExtractedRun {
+    const run = { text: this.#text, links: [...this.#links] };
+    this.#text = '';
+    this.#links.length = 0;
+    return run;
+  }
+
+  #write(text: string): void {
+    this.#text += /(?:^|\s)$/.test(this.#text) ? text.replace(/^ /, '') : text;
+  }
+
+  #breakLine(): void {
+    if (this.#text !== '' && !this.#text.endsWith('\n')) {
+      this.#text += '\n';
     }
   }
 }
 
-function appendParagraph(
-  element: Element,
-  ctx: ConvertContext,
-  state: BlockConvertResult,
-): void {
-  const text = normalizedInnerText(element);
-  if (text === '') {
-    return;
-  }
-  const range = ctx.locator.locateByHtml(element.outerHTML);
-  const id = ctx.nextBlockId();
-  state.blocks.push({ id, kind: 'paragraph', text, range });
-  collectLinksFromElement(element, id, range, ctx, state);
+/** Los `href` ya están resueltos; los que ejecutan código no son enlaces. */
+function linkTarget(anchor: Element): string | undefined {
+  const href = anchor.getAttribute('href')?.trim() ?? '';
+  return href === '' || /^javascript:/i.test(href) ? undefined : href;
 }
 
-function appendCodeBlock(
-  element: Element,
-  ctx: ConvertContext,
-  state: BlockConvertResult,
-): void {
-  const codeChild = element.querySelector('code');
-  const lang =
-    codeChild?.getAttribute('class')?.match(/language-([\w-]+)/)?.[1] ??
-    element.getAttribute('data-lang') ??
-    undefined;
-  const value = (codeChild ?? element).textContent ?? '';
-  if (value === '') {
-    return;
+export class DomConverter {
+  readonly #containsBlocks = new WeakMap<Element, boolean>();
+
+  constructor(private readonly builder: ExtractedDocumentBuilder) {}
+
+  /** Convierte el contenido agrupando en párrafos el texto suelto entre bloques. */
+  convertChildren(parent: ParentNode): ParsedBlock[] {
+    const blocks: ParsedBlock[] = [];
+    const inline = new InlineCollector();
+    const flush = () => {
+      this.builder.separate('\n\n');
+      blocks.push(...optional(this.builder.paragraph(inline.take())));
+      this.builder.separate('\n\n');
+    };
+    for (const node of [...parent.childNodes]) {
+      if (isElement(node) && this.#isBlock(node)) {
+        flush();
+        if (!shouldSkipElement(node)) {
+          blocks.push(...this.#convertBlock(node));
+        }
+      } else {
+        inline.add(node);
+      }
+    }
+    flush();
+    return blocks;
   }
-  const range = ctx.locator.locateByHtml(element.outerHTML);
-  state.blocks.push({
-    id: ctx.nextBlockId(),
-    kind: 'code_block',
-    lang: lang ?? undefined,
-    value,
-    range,
-  });
+
+  #isBlock(element: Element): boolean {
+    let result = this.#containsBlocks.get(element);
+    if (result === undefined) {
+      result =
+        BLOCK_TAGS.has(tagOf(element)) ||
+        [...element.children].some((child) => this.#isBlock(child));
+      this.#containsBlocks.set(element, result);
+    }
+    return result;
+  }
+
+  #convertBlock(element: Element): ParsedBlock[] {
+    const tag = tagOf(element);
+    switch (tag) {
+      case 'h1':
+      case 'h2':
+      case 'h3':
+      case 'h4':
+      case 'h5':
+      case 'h6': {
+        const run = inlineRun(element);
+        return optional(
+          this.builder.heading(
+            { ...run, text: run.text.replaceAll('\n', ' ') },
+            Number(tag[1]) as ParsedHeadingBlock['depth'],
+          ),
+        );
+      }
+      case 'pre':
+        return this.#convertCode(element);
+      case 'blockquote': {
+        const children = this.convertChildren(element);
+        return children.length === 0
+          ? []
+          : [
+              {
+                id: this.builder.nextBlockId(),
+                kind: 'blockquote',
+                children,
+                range: spanOf(children),
+              },
+            ];
+      }
+      case 'ul':
+      case 'ol':
+      case 'menu':
+        return this.#convertList(element, tag === 'ol');
+      case 'table':
+        return this.#convertTable(element);
+      case 'hr':
+        return [
+          {
+            id: this.builder.nextBlockId(),
+            kind: 'thematic_break',
+            range: this.builder.append('---'),
+          },
+        ];
+      case 'a': {
+        // Tarjetas enlazadas: el enlace abarca todos los bloques que contiene.
+        const children = this.convertChildren(element);
+        const target = linkTarget(element);
+        if (children.length > 0 && target !== undefined) {
+          this.builder.addLink(spanOf(children), target, children[0]!.id);
+        }
+        return children;
+      }
+      default:
+        return this.convertChildren(element);
+    }
+  }
+
+  #convertCode(element: Element): ParsedBlock[] {
+    const code = element.querySelector('code');
+    const value = (element.textContent ?? '')
+      .replace(/\r\n?/g, '\n')
+      .replace(/^\n|\s+$/g, '');
+    if (value === '') {
+      return [];
+    }
+    const classes = [code, element]
+      .map((node) => node?.getAttribute('class') ?? '')
+      .join(' ');
+    return [
+      {
+        id: this.builder.nextBlockId(),
+        kind: 'code_block',
+        lang:
+          /(?:^|\s)lang(?:uage)?-([\w+#.-]+)/.exec(classes)?.[1] ??
+          element.getAttribute('data-lang') ??
+          undefined,
+        value,
+        range: this.builder.append(value),
+      },
+    ];
+  }
+
+  #convertList(element: Element, ordered: boolean): ParsedBlock[] {
+    const items: ParsedListItemBlock[] = [];
+    for (const child of [...element.children]) {
+      if (shouldSkipElement(child)) {
+        continue;
+      }
+      // Es habitual encontrar sublistas como hijas directas, sin su `li`.
+      const children =
+        tagOf(child) === 'li'
+          ? this.convertChildren(child)
+          : this.#convertBlock(child);
+      if (children.length > 0) {
+        items.push({
+          id: this.builder.nextBlockId(),
+          kind: 'list_item',
+          children,
+          range: spanOf(children),
+        });
+      }
+    }
+    return items.length === 0
+      ? []
+      : [
+          {
+            id: this.builder.nextBlockId(),
+            kind: 'list',
+            ordered,
+            children: items,
+            range: spanOf(items),
+          },
+        ];
+  }
+
+  #convertTable(table: Element): ParsedBlock[] {
+    const blocks: ParsedBlock[] = [];
+    const sections = [...table.children].filter(
+      (child) => !shouldSkipElement(child),
+    );
+    for (const caption of sections) {
+      if (tagOf(caption) === 'caption') {
+        blocks.push(...this.convertChildren(caption));
+      }
+    }
+    const rows: ParsedTableRowBlock[] = [];
+    // Solo las filas propias: las de tablas anidadas son texto de su celda.
+    const rowElements = sections.flatMap((child) =>
+      tagOf(child) === 'tr'
+        ? [child]
+        : [...child.children].filter((row) => tagOf(row) === 'tr'),
+    );
+    for (const row of rowElements) {
+      const cells: ParsedTableCellBlock[] = [];
+      for (const cell of [...row.children]) {
+        if (!/^t[dh]$/i.test(cell.tagName) || shouldSkipElement(cell)) {
+          continue;
+        }
+        if (cells.length > 0) {
+          this.builder.append('\t');
+        }
+        const id = this.builder.nextBlockId();
+        cells.push({
+          id,
+          kind: 'table_cell',
+          ...this.builder.appendRun(inlineRun(cell), id),
+        });
+      }
+      if (cells.length > 0) {
+        rows.push({
+          id: this.builder.nextBlockId(),
+          kind: 'table_row',
+          children: cells,
+          range: spanOf(cells),
+        });
+        this.builder.separate('\n');
+      }
+    }
+    if (rows.some((row) => row.children.some((cell) => cell.text !== ''))) {
+      blocks.push({
+        id: this.builder.nextBlockId(),
+        kind: 'table',
+        children: rows,
+        range: spanOf(rows),
+      });
+    }
+    return blocks;
+  }
 }
 
-function appendBlockquote(
-  element: Element,
-  ctx: ConvertContext,
-  state: BlockConvertResult,
-): void {
-  const range = ctx.locator.locateByHtml(element.outerHTML);
-  const id = ctx.nextBlockId();
-  const nestedState: BlockConvertResult = {
-    blocks: [],
-    headings: [],
-    links: [],
-  };
+function inlineRun(element: Element): ExtractedRun {
+  const inline = new InlineCollector();
   for (const child of [...element.childNodes]) {
-    convertNode(child, ctx, nestedState);
+    inline.add(child);
   }
-  state.blocks.push({
-    id,
-    kind: 'blockquote',
-    children: nestedState.blocks,
-    range,
-  });
-  state.headings.push(...nestedState.headings);
-  state.links.push(...nestedState.links);
+  return inline.take();
 }
 
-function appendList(
-  element: Element,
-  ordered: boolean,
-  ctx: ConvertContext,
-  state: BlockConvertResult,
-): void {
-  const range = ctx.locator.locateByHtml(element.outerHTML);
-  const listId = ctx.nextBlockId();
-  const itemBlocks: Extract<ParsedBlock, { kind: 'list_item' }>[] = [];
-
-  for (const li of [...element.querySelectorAll(':scope > li')]) {
-    const itemId = ctx.nextBlockId();
-    const nestedState: BlockConvertResult = {
-      blocks: [],
-      headings: [],
-      links: [],
-    };
-    for (const child of [...li.childNodes]) {
-      convertNode(child, ctx, nestedState);
-    }
-    itemBlocks.push({
-      id: itemId,
-      kind: 'list_item',
-      children: nestedState.blocks,
-      range: { start: range.start, end: range.end },
-    });
-    state.headings.push(...nestedState.headings);
-    state.links.push(...nestedState.links);
-  }
-
-  if (itemBlocks.length === 0) {
-    return;
-  }
-
-  state.blocks.push({
-    id: listId,
-    kind: 'list',
-    ordered,
-    children: itemBlocks,
-    range,
-  });
-}
-
-function appendTable(
-  element: Element,
-  ctx: ConvertContext,
-  state: BlockConvertResult,
-): void {
-  const range = ctx.locator.locateByHtml(element.outerHTML);
-  const tableId = ctx.nextBlockId();
-  const rowBlocks: Extract<ParsedBlock, { kind: 'table_row' }>[] = [];
-
-  for (const row of element.querySelectorAll('tr')) {
-    const rowId = ctx.nextBlockId();
-    const cells: Extract<ParsedBlock, { kind: 'table_cell' }>[] = [];
-    for (const cell of [...row.querySelectorAll('th, td')]) {
-      const cellText = normalizedInnerText(cell);
-      cells.push({
-        id: ctx.nextBlockId(),
-        kind: 'table_cell',
-        text: cellText,
-        range: { start: range.start, end: range.end },
-      });
-    }
-    if (cells.length === 0) {
-      continue;
-    }
-    rowBlocks.push({
-      id: rowId,
-      kind: 'table_row',
-      children: cells,
-      range: { start: range.start, end: range.end },
-    });
-  }
-
-  if (rowBlocks.length === 0) {
-    return;
-  }
-
-  state.blocks.push({
-    id: tableId,
-    kind: 'table',
-    children: rowBlocks,
-    range,
-  });
-}
-
-function collectLinksFromElement(
-  element: Element,
-  blockId: string,
-  blockRange: SourceTextRange,
-  ctx: ConvertContext,
-  state: BlockConvertResult,
-): void {
-  for (const anchor of element.querySelectorAll('a[href]')) {
-    const href = anchor.getAttribute('href');
-    if (href === null || href === '') {
-      continue;
-    }
-    const label = normalizedInnerText(anchor);
-    const resolved = resolveUrl(href, ctx.baseUrl);
-    const linkRange = ctx.locator.locateByHtml(anchor.outerHTML);
-    state.links.push({
-      kind: 'markdown',
-      range:
-        linkRange.start >= blockRange.start && linkRange.end <= blockRange.end
-          ? linkRange
-          : blockRange,
-      blockId,
-      target: resolved,
-      label: label === '' ? undefined : label,
-    });
-  }
-}
-
-function normalizedInnerText(element: Element): string {
-  return (element.textContent ?? '').replace(/\s+/g, ' ').trim();
-}
-
-function headingDepth(tag: string): 1 | 2 | 3 | 4 | 5 | 6 | undefined {
-  switch (tag) {
-    case 'h1':
-      return 1;
-    case 'h2':
-      return 2;
-    case 'h3':
-      return 3;
-    case 'h4':
-      return 4;
-    case 'h5':
-      return 5;
-    case 'h6':
-      return 6;
-    default:
-      return undefined;
-  }
+function optional<T>(value: T | undefined): T[] {
+  return value === undefined ? [] : [value];
 }

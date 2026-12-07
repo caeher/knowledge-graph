@@ -2,6 +2,9 @@ import { KnowledgeGraphProviderError } from '@knowledge-graph/contracts';
 
 export type DocxParseFailureReason =
   | 'corrupt'
+  | 'encrypted'
+  | 'no_text'
+  | 'max_uncompressed_bytes_exceeded'
   | 'compression_ratio_exceeded'
   | 'max_compressed_bytes_exceeded'
   | 'processing_timeout';

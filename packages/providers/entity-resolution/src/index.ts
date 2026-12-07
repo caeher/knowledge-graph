@@ -23,17 +23,6 @@ export {
   type EntityResolutionThresholdResolverOptions,
 } from './entity-resolution-thresholds.js';
 export {
-  buildNeverMergeKey,
-  isFuzzyMergeBlocked,
-  type FuzzyMergeGuardOptions,
-} from './fuzzy-merge-guards.js';
-export {
-  dedupeEntities,
-  blockingBucketKey,
-  groupEntitiesByBlockingBucket,
-} from './entity-resolution-blocking.js';
-export { scoreEntityResolutionPair } from './score-entity-resolution-pair.js';
-export {
   createEntityResolutionProvider,
   type CreateEntityResolutionProviderOptions,
 } from './create-entity-resolution-provider.js';
@@ -45,19 +34,9 @@ export {
 export { buildEntityResolutionRepresentation } from './build-entity-resolution-representation.js';
 export {
   DEFAULT_ENTITY_RESOLUTION_SIGNAL_WEIGHTS,
-  resolveEntityResolutionSignalWeights,
-  combineWeightedEntityResolutionScore,
-} from './entity-resolution-signal-weights.js';
-export {
   DEFAULT_SEMANTIC_ENTITY_RESOLUTION_GUARDS,
-  resolveSemanticEntityResolutionGuards,
-  normalizeCosineSemanticScore,
+  type SemanticEntityResolutionGuardOptions,
 } from './semantic-entity-resolution-guards.js';
-export { scoreEntityResolutionSemanticPair } from './score-entity-resolution-semantic-pair.js';
-export {
-  embedEntityResolutionMentions,
-  generateVectorNeighborCandidatePairs,
-} from './semantic-entity-resolution-vectors.js';
 export {
   measureEntityResolutionEvaluation,
   type EntityResolutionEvaluationMetrics,

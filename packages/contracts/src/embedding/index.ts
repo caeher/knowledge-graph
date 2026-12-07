@@ -15,6 +15,7 @@ export {
 } from './create-deterministic-embedding-provider.js';
 export {
   resolveEmbeddingProviderLimits,
+  withEmbedSignal,
   type EmbeddingEmbedInput,
   type EmbeddingEmbedOptions,
   type EmbeddingEmbedResult,

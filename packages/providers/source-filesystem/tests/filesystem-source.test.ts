@@ -77,9 +77,9 @@ describe('createFilesystemSourceProvider', () => {
       'huge.md': '012345678901234567890',
     });
 
-    const target = path.join(vault, 'ok.md');
-    const link = path.join(vault, 'link.md');
-    fs.symlinkSync(target, link);
+    const outside = createTempVault({ 'secret.md': 'secret' });
+    // En Windows, las uniones de directorio no requieren privilegios.
+    fs.symlinkSync(outside, path.join(vault, 'link'), 'junction');
 
     const source = createFilesystemSourceProvider({
       rootDirectory: vault,
@@ -96,7 +96,16 @@ describe('createFilesystemSourceProvider', () => {
     const skipped = report.entries.filter(
       (entry) => entry.status === 'skipped',
     );
-    expect(skipped.length).toBeGreaterThanOrEqual(2);
+    expect(skipped).toHaveLength(2);
+    await expect(
+      source.read(
+        { locator: 'link/secret.md', uri: 'file:///link/secret.md' },
+        testContext,
+      ),
+    ).rejects.toThrow(/Symbolic links/);
+    await expect(
+      source.read({ locator: '../x.md', uri: 'file:///x.md' }, testContext),
+    ).rejects.toThrow(/escapes/);
     expect(
       skipped.some((entry) => entry.reason?.includes('Symbolic links')),
     ).toBe(true);
@@ -138,5 +147,44 @@ describe('createFilesystemSourceProvider', () => {
     expect(report.skipped).toBe(1);
     expect(markdownReads).toHaveLength(1);
     readSpy.mockRestore();
+  });
+
+  it('aplica cada .gitignore solo a su directorio', async () => {
+    const vault = createTempVault({
+      '.gitignore': '*.log\nbuild/\n',
+      'a/.gitignore': '/note.md\n!keep.log\n',
+      'a/note.md': '',
+      'a/keep.log': '',
+      'b/note.md': '',
+      'b/x.log': '',
+      'build/out.md': '',
+      '.git/config': '',
+      'note.md': '',
+    });
+    const source = createFilesystemSourceProvider({ rootDirectory: vault });
+    const listed: (string | undefined)[] = [];
+    for await (const entry of source.list(testContext)) {
+      listed.push(entry.relativePath);
+    }
+    expect(listed).toEqual([
+      '.gitignore',
+      'a/.gitignore',
+      'a/keep.log',
+      'b/note.md',
+      'note.md',
+    ]);
+  });
+
+  it('conserva los archivos binarios byte a byte', async () => {
+    const vault = createTempVault({});
+    const bytes = Buffer.from(Array.from({ length: 256 }, (_, i) => i));
+    fs.writeFileSync(path.join(vault, 'x.pdf'), bytes);
+    const source = createFilesystemSourceProvider({ rootDirectory: vault });
+    for await (const entry of source.list(testContext)) {
+      const payload = await source.read(entry, testContext);
+      expect(payload.mimeType).toBe('application/pdf');
+      expect(payload.encoding).toBe('binary');
+      expect(Buffer.from(payload.content, 'latin1').equals(bytes)).toBe(true);
+    }
   });
 });

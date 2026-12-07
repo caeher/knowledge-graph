@@ -1,209 +1,228 @@
-import type { FetchLike } from './safe-fetch.js';
-import { safeFetch } from './safe-fetch.js';
-import { isPathAllowedByRobots, parseRobotsTxt } from './robots.js';
-import type { SsrfGuardOptions } from './ssrf-guard.js';
+import type { ConditionalFetcher } from './conditional-fetcher.js';
+import {
+  ALLOW_ALL,
+  DISALLOW_ALL,
+  isAllowedByRobots,
+  parseRobotsTxt,
+  ROBOTS_USER_AGENT,
+  type RobotsRules,
+} from './robots.js';
+import { assertSuccessfulResponse } from './safe-fetch.js';
+import type { WebCrawlLimits, WebDiscoveryMode } from './web-source-types.js';
 
-export interface CrawlLimits {
-  readonly maxPages: number;
-  readonly maxDepth: number;
+/** Índices de sitemap: cuántos archivos se leen como máximo. */
+const MAX_SITEMAPS = 50;
+
+export const WEB_REQUEST_HEADERS = { 'User-Agent': ROBOTS_USER_AGENT };
+
+export interface DiscoverUrlsOptions {
+  readonly fetcher: ConditionalFetcher;
+  readonly signal: AbortSignal;
+  readonly respectRobots: boolean;
+  readonly limits: WebCrawlLimits;
 }
 
-export interface DiscoverUrlsOptions extends SsrfGuardOptions {
-  readonly fetch?: FetchLike | undefined;
-  readonly signal?: AbortSignal | undefined;
-  readonly respectRobots?: boolean | undefined;
-  readonly allowedHostnames?: readonly string[] | undefined;
+function decodeEntities(value: string): string {
+  return value
+    .replace(/&quot;/g, '"')
+    .replace(/&(?:apos|#39);/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&(?:amp|#38);/g, '&');
 }
 
-function hostnameAllowed(
-  url: URL,
-  allowed: readonly string[] | undefined,
-): boolean {
-  if (allowed === undefined || allowed.length === 0) {
-    return true;
+function parseHttpUrl(value: string, base?: string): URL | undefined {
+  if (!URL.canParse(value, base)) {
+    return undefined;
   }
-  return allowed.includes(url.hostname);
+  const url = new URL(value, base);
+  url.hash = '';
+  return url.protocol === 'http:' || url.protocol === 'https:'
+    ? url
+    : undefined;
 }
 
 function extractSitemapLocations(xml: string): string[] {
-  const locations: string[] = [];
-  const pattern = /<loc>\s*([^<]+?)\s*<\/loc>/gi;
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(xml)) !== null) {
-    const loc = match[1]?.trim();
-    if (loc !== undefined && loc !== '') {
-      locations.push(loc);
-    }
-  }
-  return locations;
+  return Array.from(
+    xml.matchAll(
+      /<(?:\w+:)?loc>\s*(?:<!\[CDATA\[)?([^<\]]+)(?:\]\]>)?\s*<\//gi,
+    ),
+    (match) => decodeEntities(match[1]!.trim()),
+  );
 }
 
-function extractHtmlLinks(html: string, baseUrl: string): string[] {
-  const links: string[] = [];
-  const pattern = /<a\s[^>]*href\s*=\s*["']([^"'#][^"']*)["']/gi;
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(html)) !== null) {
-    const href = match[1]?.trim();
-    if (href === undefined || href === '') {
-      continue;
+function attributeValues(html: string, tag: 'a' | 'base'): string[] {
+  const pattern = new RegExp(
+    `<${tag}\\s(?:[^>]{0,2000}?\\s)?href\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`,
+    'gi',
+  );
+  return Array.from(html.matchAll(pattern), (match) =>
+    decodeEntities((match[1] ?? match[2] ?? match[3] ?? '').trim()),
+  );
+}
+
+function extractHtmlLinks(html: string, pageUrl: string): URL[] {
+  const declaredBase = attributeValues(html, 'base')[0];
+  const base =
+    (declaredBase === undefined
+      ? undefined
+      : parseHttpUrl(declaredBase, pageUrl)?.toString()) ?? pageUrl;
+  return attributeValues(html, 'a').flatMap(
+    (href) => parseHttpUrl(href, base) ?? [],
+  );
+}
+
+class RobotsGate {
+  readonly #byOrigin = new Map<string, Promise<RobotsRules>>();
+
+  constructor(private readonly options: DiscoverUrlsOptions) {}
+
+  async allows(url: URL): Promise<boolean> {
+    if (!this.options.respectRobots) {
+      return true;
     }
+    let rules = this.#byOrigin.get(url.origin);
+    if (rules === undefined) {
+      rules = this.#load(url.origin);
+      this.#byOrigin.set(url.origin, rules);
+    }
+    return isAllowedByRobots(url, await rules);
+  }
+
+  async #load(origin: string): Promise<RobotsRules> {
+    const { fetcher, signal } = this.options;
     try {
-      const resolved = new URL(href, baseUrl);
-      if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
-        links.push(resolved.toString());
+      const response = await fetcher.fetch(
+        { url: `${origin}/robots.txt`, headers: WEB_REQUEST_HEADERS },
+        signal,
+      );
+      if (response.status >= 500) {
+        // RFC 9309: si el servidor falla no se conocen las reglas.
+        return DISALLOW_ALL;
       }
+      return response.status >= 200 && response.status < 300
+        ? parseRobotsTxt(response.body)
+        : ALLOW_ALL;
     } catch {
-      continue;
+      signal.throwIfAborted();
+      // Sin conexión con el host, leer la página mostrará el error real.
+      return ALLOW_ALL;
     }
   }
-  return links;
 }
 
-async function loadRobotsForOrigin(
-  originUrl: URL,
-  options: DiscoverUrlsOptions,
-): Promise<ReturnType<typeof parseRobotsTxt> | undefined> {
-  if (options.respectRobots === false) {
-    return undefined;
-  }
-  const robotsUrl = new URL('/robots.txt', originUrl).toString();
-  try {
-    const response = await safeFetch({ url: robotsUrl }, options);
-    if (response.status >= 200 && response.status < 300) {
-      return parseRobotsTxt(response.body);
-    }
-  } catch {
-    return undefined;
-  }
-  return undefined;
-}
-
-function pathAllowed(
-  url: URL,
-  robots: ReturnType<typeof parseRobotsTxt> | undefined,
-): boolean {
-  if (robots === undefined) {
-    return true;
-  }
-  return isPathAllowedByRobots(url.pathname, robots);
-}
-
-export async function discoverUrlsFromList(
-  seeds: readonly string[],
-  limits: CrawlLimits,
-  _options: DiscoverUrlsOptions,
-): Promise<string[]> {
-  void _options;
-  return seeds.slice(0, limits.maxPages);
-}
-
-export async function discoverUrlsFromSitemap(
+async function* candidatesFromSitemap(
   sitemapUrl: string,
-  limits: CrawlLimits,
   options: DiscoverUrlsOptions,
-): Promise<string[]> {
-  const response = await safeFetch({ url: sitemapUrl }, options);
-  if (response.status < 200 || response.status >= 300) {
-    throw new Error(
-      `Sitemap request failed with status ${String(response.status)}.`,
+): AsyncGenerator<URL> {
+  const hostname = new URL(sitemapUrl).hostname;
+  const pending = [sitemapUrl];
+  const seen = new Set(pending);
+  for (let index = 0; index < pending.length; index += 1) {
+    const response = await options.fetcher.fetch(
+      { url: pending[index]!, headers: WEB_REQUEST_HEADERS },
+      options.signal,
     );
+    assertSuccessfulResponse(response, 'Sitemap');
+    const locations = extractSitemapLocations(response.body)
+      .flatMap((location) => parseHttpUrl(location) ?? [])
+      .filter((url) => url.hostname === hostname);
+    if (!/<(?:\w+:)?sitemapindex[\s>]/i.test(response.body)) {
+      yield* locations;
+      continue;
+    }
+    for (const url of locations) {
+      if (pending.length < MAX_SITEMAPS && !seen.has(url.toString())) {
+        seen.add(url.toString());
+        pending.push(url.toString());
+      }
+    }
   }
-  const locations = extractSitemapLocations(response.body);
-  const sitemapOrigin = new URL(sitemapUrl);
-  const robots = await loadRobotsForOrigin(sitemapOrigin, options);
-  const selected: string[] = [];
-  for (const loc of locations) {
-    if (selected.length >= limits.maxPages) {
-      break;
-    }
-    let url: URL;
-    try {
-      url = new URL(loc);
-    } catch {
-      continue;
-    }
-    if (!hostnameAllowed(url, options.allowedHostnames)) {
-      continue;
-    }
-    if (!pathAllowed(url, robots)) {
-      continue;
-    }
-    selected.push(url.toString());
-  }
-  return selected;
 }
 
-export async function discoverUrlsByCrawl(
-  seedUrl: string,
-  limits: CrawlLimits,
+async function* crawl(
+  discovery: Extract<WebDiscoveryMode, { mode: 'crawl' }>,
   options: DiscoverUrlsOptions,
-): Promise<string[]> {
-  const seed = new URL(seedUrl);
-  if (!hostnameAllowed(seed, options.allowedHostnames)) {
-    throw new Error('Seed URL hostname is not in allowedHostnames.');
-  }
-  const robots = await loadRobotsForOrigin(seed, options);
-  const allowedHosts =
-    options.allowedHostnames !== undefined &&
-    options.allowedHostnames.length > 0
-      ? new Set(options.allowedHostnames)
-      : new Set([seed.hostname]);
+): AsyncGenerator<string> {
+  const { limits, fetcher, signal } = options;
+  const robots = new RobotsGate(options);
+  const seed = parseHttpUrl(discovery.seedUrl)!;
+  const hosts = new Set(discovery.allowedHostnames ?? [seed.hostname]);
+  const queue = [{ url: seed, depth: 0 }];
+  const seen = new Set([seed.toString()]);
+  const yielded = new Set<string>();
+  let requests = 0;
 
-  const visited = new Set<string>();
-  const queue: Array<{ url: string; depth: number }> = [
-    { url: seed.toString(), depth: 0 },
-  ];
-  const collected: string[] = [];
-
-  while (queue.length > 0 && collected.length < limits.maxPages) {
-    const next = queue.shift();
-    if (next === undefined) {
-      break;
+  for (let index = 0; index < queue.length; index += 1) {
+    if (requests >= limits.maxPages) {
+      return;
     }
-    if (next.depth > limits.maxDepth) {
+    const { url, depth } = queue[index]!;
+    if (!hosts.has(url.hostname) || !(await robots.allows(url))) {
       continue;
     }
-    if (visited.has(next.url)) {
+    requests += 1;
+    const response = await fetcher.fetch(
+      { url: url.toString(), headers: WEB_REQUEST_HEADERS },
+      signal,
+    );
+    // Una redirección puede salir del dominio o llevar a una página ya vista.
+    const final = parseHttpUrl(response.url)!;
+    if (
+      response.status !== 200 ||
+      !hosts.has(final.hostname) ||
+      yielded.has(final.toString()) ||
+      (final.toString() !== url.toString() && !(await robots.allows(final)))
+    ) {
       continue;
     }
-    visited.add(next.url);
+    seen.add(final.toString());
+    yielded.add(final.toString());
+    yield final.toString();
 
-    let current: URL;
-    try {
-      current = new URL(next.url);
-    } catch {
+    if (
+      depth >= limits.maxDepth ||
+      !/^(?:text\/html|application\/xhtml\+xml)$/.test(response.mimeType ?? '')
+    ) {
       continue;
     }
-    if (!allowedHosts.has(current.hostname)) {
-      continue;
-    }
-    if (!pathAllowed(current, robots)) {
-      continue;
-    }
-
-    const response = await safeFetch({ url: next.url }, options);
-    if (response.status < 200 || response.status >= 300) {
-      continue;
-    }
-
-    collected.push(next.url);
-
-    if (next.depth >= limits.maxDepth) {
-      continue;
-    }
-
-    const contentType = response.headers.get('content-type') ?? '';
-    if (!contentType.includes('text/html')) {
-      continue;
-    }
-
-    for (const link of extractHtmlLinks(response.body, next.url)) {
-      if (collected.length + queue.length >= limits.maxPages * 4) {
-        break;
+    for (const link of extractHtmlLinks(response.body, response.url)) {
+      const key = link.toString();
+      if (!seen.has(key) && hosts.has(link.hostname)) {
+        seen.add(key);
+        queue.push({ url: link, depth: depth + 1 });
       }
-      queue.push({ url: link, depth: next.depth + 1 });
     }
   }
+}
 
-  return collected.slice(0, limits.maxPages);
+/** Descubre URL de forma perezosa, sin superar nunca `limits.maxPages`. */
+export async function* discoverUrls(
+  discovery: WebDiscoveryMode,
+  options: DiscoverUrlsOptions,
+): AsyncGenerator<string> {
+  if (discovery.mode === 'crawl') {
+    yield* crawl(discovery, options);
+    return;
+  }
+  const robots = new RobotsGate(options);
+  const candidates =
+    discovery.mode === 'sitemap'
+      ? candidatesFromSitemap(discovery.sitemapUrl, options)
+      : discovery.urls.map((url) => new URL(url));
+  const yielded = new Set<string>();
+  if (options.limits.maxPages === 0) {
+    return;
+  }
+  for await (const url of candidates) {
+    const key = url.toString();
+    if (yielded.has(key) || !(await robots.allows(url))) {
+      continue;
+    }
+    yielded.add(key);
+    yield key;
+    if (yielded.size >= options.limits.maxPages) {
+      return;
+    }
+  }
 }

@@ -1,93 +1,70 @@
-import type {
-  LlmFinishReason,
-  LlmStreamEvent,
-  LlmTokenUsage,
+import {
+  KnowledgeGraphProviderError,
+  readSseData,
+  type LlmFinishReason,
+  type LlmStreamEvent,
+  type LlmTokenUsage,
 } from '@knowledge-graph/contracts';
-import { EMPTY_LLM_TOKEN_USAGE } from '@knowledge-graph/contracts';
 
-import type { OpenAiStreamChunk } from './openai-types.js';
+import type { OpenAiStreamChunk, OpenAiTokenUsage } from './openai-types.js';
 
-function mapFinishReason(value: string | null | undefined): LlmFinishReason {
-  switch (value) {
-    case 'stop':
-      return 'stop';
-    case 'length':
-      return 'length';
-    case 'content_filter':
-      return 'content_filter';
-    case 'cancelled':
-      return 'cancelled';
-    default:
-      return 'stop';
+/** Un rechazo llega como `refusal` con `finish_reason: "stop"`. */
+export function mapFinishReason(
+  value: string | null | undefined,
+  refusal?: string | null | undefined,
+): LlmFinishReason {
+  if (value === 'content_filter' || (refusal ?? '') !== '') {
+    return 'content_filter';
   }
+  return value === 'length' || value === 'cancelled' ? value : 'stop';
 }
 
-function mapUsage(usage: OpenAiStreamChunk['usage']): LlmTokenUsage {
-  if (usage === undefined) {
-    return EMPTY_LLM_TOKEN_USAGE;
-  }
-  const promptTokens = usage.prompt_tokens ?? 0;
-  const completionTokens = usage.completion_tokens ?? 0;
-  const totalTokens = usage.total_tokens ?? promptTokens + completionTokens;
+export function mapTokenUsage(
+  usage: OpenAiTokenUsage | null | undefined,
+): LlmTokenUsage {
+  const promptTokens = usage?.prompt_tokens ?? 0;
+  const completionTokens = usage?.completion_tokens ?? 0;
+  const totalTokens = usage?.total_tokens ?? promptTokens + completionTokens;
   return { promptTokens, completionTokens, totalTokens };
 }
 
 export async function* parseOpenAiSseStream(
   body: ReadableStream<Uint8Array>,
-): AsyncIterable<LlmStreamEvent> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
+): AsyncGenerator<LlmStreamEvent> {
   let finishReason: LlmFinishReason = 'stop';
+  let refused = false;
 
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) {
-        break;
-      }
-      buffer += decoder.decode(value, { stream: true });
-      let lineBreak = buffer.indexOf('\n');
-      while (lineBreak >= 0) {
-        const line = buffer.slice(0, lineBreak).trim();
-        buffer = buffer.slice(lineBreak + 1);
-        lineBreak = buffer.indexOf('\n');
-
-        if (!line.startsWith('data:')) {
-          continue;
-        }
-        const payload = line.slice('data:'.length).trim();
-        if (payload.length === 0 || payload === '[DONE]') {
-          continue;
-        }
-
-        let chunk: OpenAiStreamChunk;
-        try {
-          chunk = JSON.parse(payload) as OpenAiStreamChunk;
-        } catch {
-          continue;
-        }
-
-        const choice = chunk.choices?.[0];
-        const delta = choice?.delta?.content;
-        if (delta !== undefined && delta.length > 0) {
-          yield { kind: 'text_delta', delta };
-        }
-        if (
-          choice?.finish_reason !== undefined &&
-          choice.finish_reason !== null
-        ) {
-          finishReason = mapFinishReason(choice.finish_reason);
-        }
-        const usage = mapUsage(chunk.usage);
-        if (usage.totalTokens > 0) {
-          yield { kind: 'usage', usage };
-        }
-      }
+  for await (const payload of readSseData(body)) {
+    let chunk: OpenAiStreamChunk;
+    try {
+      chunk = JSON.parse(payload) as OpenAiStreamChunk;
+    } catch {
+      continue;
     }
-  } finally {
-    reader.releaseLock();
+    if (chunk.error !== undefined && chunk.error !== null) {
+      throw new KnowledgeGraphProviderError(
+        'OpenAI-compatible stream reported an error.',
+        { context: { body: JSON.stringify(chunk.error) }, retryable: true },
+      );
+    }
+
+    const choice = chunk.choices?.[0];
+    const delta = choice?.delta?.content ?? '';
+    if (delta !== '') {
+      yield { kind: 'text_delta', delta };
+    }
+    refused ||= (choice?.delta?.refusal ?? '') !== '';
+    if (choice?.finish_reason !== undefined && choice.finish_reason !== null) {
+      finishReason = mapFinishReason(choice.finish_reason);
+    }
+    const usage = mapTokenUsage(chunk.usage);
+    if (usage.totalTokens > 0) {
+      yield { kind: 'usage', usage };
+    }
   }
 
-  yield { kind: 'done', finishReason };
+  yield {
+    kind: 'done',
+    finishReason: refused ? 'content_filter' : finishReason,
+  };
 }

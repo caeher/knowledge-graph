@@ -1,6 +1,6 @@
 import {
   KnowledgeGraphConfigurationError,
-  parseJsonFromModelText,
+  tryParseJsonFromModelText,
   type LlmGenerateInput,
   type LlmGenerateOptions,
   type LlmGenerateResult,
@@ -20,58 +20,24 @@ import {
   buildStructuredMessagesRequest,
   resolveModelId,
 } from './anthropic-messages.js';
-import { parseAnthropicSseStream } from './anthropic-stream.js';
+import {
+  mapFinishReason,
+  mapTokenUsage,
+  parseAnthropicSseStream,
+} from './anthropic-stream.js';
 import type {
   AnthropicLlmOptions,
   AnthropicMessagesRequest,
   AnthropicMessagesResponse,
-  AnthropicTokenUsage,
 } from './anthropic-types.js';
 
 const DEFAULT_BASE_URL = 'https://api.anthropic.com';
 const DEFAULT_ANTHROPIC_VERSION = '2023-06-01';
-const STRUCTURED_OUTPUTS_BETA = 'structured-outputs-2025-11-13';
-
-function mapTokenUsage(
-  usage: AnthropicTokenUsage | undefined,
-): LlmGenerateResult['usage'] {
-  const promptTokens = usage?.input_tokens ?? 0;
-  const completionTokens = usage?.output_tokens ?? 0;
-  return {
-    promptTokens,
-    completionTokens,
-    totalTokens: promptTokens + completionTokens,
-  };
-}
-
-function mapFinishReason(
-  value: string | null | undefined,
-): LlmGenerateResult['finishReason'] {
-  switch (value) {
-    case 'end_turn':
-    case 'stop_sequence':
-      return 'stop';
-    case 'max_tokens':
-      return 'length';
-    case 'content_filter':
-      return 'content_filter';
-    case 'cancelled':
-      return 'cancelled';
-    default:
-      return 'stop';
-  }
-}
 
 function extractText(response: AnthropicMessagesResponse): string {
-  const blocks = response.content ?? [];
-  return blocks
-    .filter((block) => block.type === 'text' && block.text !== undefined)
-    .map((block) => block.text ?? '')
+  return (response.content ?? [])
+    .map((block) => (block.type === 'text' ? (block.text ?? '') : ''))
     .join('');
-}
-
-function requestUsesStructuredOutput(body: AnthropicMessagesRequest): boolean {
-  return body.output_format !== undefined;
 }
 
 export function createAnthropicLlmProvider(
@@ -116,9 +82,6 @@ export function createAnthropicLlmProvider(
       'anthropic-version': anthropicVersion,
       'Content-Type': 'application/json',
     });
-    if (requestUsesStructuredOutput(body)) {
-      headers.set('anthropic-beta', STRUCTURED_OUTPUTS_BETA);
-    }
     const url = joinBaseUrl(baseUrl, 'v1/messages');
     const response = await fetchImpl(url, {
       method: 'POST',
@@ -169,7 +132,7 @@ export function createAnthropicLlmProvider(
     const response = await postMessages(body, ctx);
     const payload = (await response.json()) as AnthropicMessagesResponse;
     const rawText = extractText(payload);
-    const parsed = parseJsonFromModelText(rawText);
+    const parsed = tryParseJsonFromModelText(rawText);
     return {
       rawText,
       parsed,

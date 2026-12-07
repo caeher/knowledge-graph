@@ -1,4 +1,4 @@
-const SKIP_TAGS = new Set([
+const SKIP_TAGS: ReadonlySet<string> = new Set([
   'script',
   'style',
   'noscript',
@@ -7,34 +7,37 @@ const SKIP_TAGS = new Set([
   'iframe',
   'object',
   'embed',
+  'canvas',
+  'audio',
+  'video',
+  'select',
+  'textarea',
+  'button',
+  'datalist',
 ]);
 
+const HIDDEN_STYLE =
+  /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b/i;
+
 export function shouldSkipElement(element: Element): boolean {
-  const tag = element.tagName.toLowerCase();
-  if (SKIP_TAGS.has(tag)) {
-    return true;
-  }
-  if (element.hasAttribute('hidden')) {
-    return true;
-  }
-  if (element.getAttribute('aria-hidden') === 'true') {
-    return true;
-  }
-  const style = element.getAttribute('style')?.toLowerCase() ?? '';
-  if (style.includes('display:none') || style.includes('visibility:hidden')) {
-    return true;
-  }
-  return false;
+  return (
+    SKIP_TAGS.has(element.tagName.toLowerCase()) ||
+    element.hasAttribute('hidden') ||
+    element.getAttribute('aria-hidden') === 'true' ||
+    HIDDEN_STYLE.test(element.getAttribute('style') ?? '')
+  );
 }
 
 export function removeNonContentNodes(document: Document): void {
-  for (const tag of SKIP_TAGS) {
-    for (const node of [...document.querySelectorAll(tag)]) {
-      node.remove();
+  const selector = [
+    ...SKIP_TAGS,
+    '[hidden]',
+    '[aria-hidden]',
+    '[style]',
+  ].join();
+  for (const element of [...document.querySelectorAll(selector)]) {
+    if (shouldSkipElement(element)) {
+      element.remove();
     }
-  }
-  const hidden = document.querySelectorAll('[hidden],[aria-hidden="true"]');
-  for (const node of [...hidden]) {
-    node.remove();
   }
 }

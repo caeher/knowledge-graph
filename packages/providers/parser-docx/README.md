@@ -29,4 +29,9 @@ const { document } = await parser!.parse(
 
 ## Límites
 
-- `maxCompressedBytes`, `maxCompressionRatio` (rechazo anti zip-bomb), `maxProcessingMs`.
+- `maxCompressedBytes`, `maxUncompressedBytes`, `maxCompressionRatio` (rechazo anti zip-bomb) y
+  `maxProcessingMs`. El tamaño se mide al descomprimir, no solo con lo que declara el ZIP.
+- Archivos corruptos, cifrados o sin texto → `context.reason` `corrupt`, `encrypted` o `no_text`.
+
+Los rangos se refieren a `document.text`, el texto extraído. No se leen notas al pie, comentarios,
+encabezados ni pies de página.

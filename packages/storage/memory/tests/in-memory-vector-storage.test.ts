@@ -1,7 +1,7 @@
 import { createTestProcessingContext } from '@knowledge-graph/testing';
 import { describe, expect, it } from 'vitest';
 
-import { createInMemoryVectorStorage } from '../src/in-memory-vector-storage.js';
+import { createInMemoryVectorStorage } from '../src/index.js';
 
 describe('in-memory vector storage', () => {
   it('devuelve K resultados con filtro selectivo cuando existen candidatos suficientes', async () => {

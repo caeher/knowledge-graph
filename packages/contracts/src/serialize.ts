@@ -24,7 +24,7 @@ export function serializeSecretRef(id: string): JsonObject {
   return { kind: SECRET_REF_KIND, id };
 }
 
-function hasJsonMethod(value: object): value is { toJSON: () => JsonObject } {
+function hasJsonMethod(value: object): value is { toJSON: () => unknown } {
   return (
     'toJSON' in value &&
     typeof (value as { toJSON: unknown }).toJSON === 'function'
@@ -36,7 +36,6 @@ function serializeUnknown(
   seen: WeakSet<object>,
   options: SerializeForJsonOptions | undefined,
 ): JsonValue | undefined {
-  const includeDocumentContent = options?.includeDocumentContent ?? false;
   if (value === undefined) {
     return undefined;
   }
@@ -66,50 +65,87 @@ function serializeUnknown(
   }
 
   if (typeof value === 'object') {
-    if (hasJsonMethod(value)) {
-      return value.toJSON();
-    }
-
-    if (value instanceof Error) {
-      return {
-        name: value.name,
-        message: value.message,
-      };
-    }
-
     if (seen.has(value)) {
       return '[Circular]';
     }
+    // Solo contiene los ancestros: una referencia compartida no es un ciclo.
     seen.add(value);
-
-    if (Array.isArray(value)) {
-      return value
-        .map((entry) => serializeUnknown(entry, seen, options))
-        .filter((entry): entry is JsonValue => entry !== undefined);
+    try {
+      return serializeObject(value, seen, options);
+    } finally {
+      seen.delete(value);
     }
-
-    const output: Record<string, JsonValue> = {};
-    for (const [key, entry] of Object.entries(value)) {
-      if (isSensitiveConfigKey(key)) {
-        output[key] = REDACTED_SECRET_PLACEHOLDER;
-        continue;
-      }
-
-      if (!includeDocumentContent && isDocumentContentKey(key)) {
-        output[key] = REDACTED_DOCUMENT_PLACEHOLDER;
-        continue;
-      }
-
-      const serialized = serializeUnknown(entry, seen, options);
-      if (serialized !== undefined) {
-        output[key] = serialized;
-      }
-    }
-
-    return output;
   }
 
   return String(value);
+}
+
+function serializeObject(
+  value: object,
+  seen: WeakSet<object>,
+  options: SerializeForJsonOptions | undefined,
+): JsonValue | undefined {
+  const includeDocumentContent = options?.includeDocumentContent ?? false;
+  if (hasJsonMethod(value)) {
+    const json = value.toJSON();
+    // La salida de toJSON también puede contener secretos o texto documental.
+    return json === value
+      ? serializeEntries(value, seen, options, includeDocumentContent)
+      : serializeUnknown(json, seen, options);
+  }
+
+  if (value instanceof Error) {
+    return {
+      name: value.name,
+      message: value.message,
+    };
+  }
+
+  if (Array.isArray(value)) {
+    return value
+      .map((entry) => serializeUnknown(entry, seen, options))
+      .filter((entry): entry is JsonValue => entry !== undefined);
+  }
+
+  return serializeEntries(value, seen, options, includeDocumentContent);
+}
+
+function serializeEntries(
+  value: object,
+  seen: WeakSet<object>,
+  options: SerializeForJsonOptions | undefined,
+  includeDocumentContent: boolean,
+): JsonObject {
+  const output: Record<string, JsonValue> = {};
+  for (const [key, entry] of Object.entries(value)) {
+    const hasValue =
+      entry !== undefined && entry !== null && typeof entry !== 'boolean';
+    // `credential` solo describe la referencia, cuyo id no es secreto.
+    const isNamedReference = isSecretRef(entry) && /credentials?$/i.test(key);
+
+    if (hasValue && !isNamedReference && isSensitiveConfigKey(key)) {
+      output[key] = REDACTED_SECRET_PLACEHOLDER;
+      continue;
+    }
+
+    if (
+      hasValue &&
+      typeof entry !== 'number' &&
+      !isSecretRef(entry) &&
+      !includeDocumentContent &&
+      isDocumentContentKey(key)
+    ) {
+      output[key] = REDACTED_DOCUMENT_PLACEHOLDER;
+      continue;
+    }
+
+    const serialized = serializeUnknown(entry, seen, options);
+    if (serialized !== undefined) {
+      output[key] = serialized;
+    }
+  }
+
+  return output;
 }
 
 /** Serializa configuración u otros valores para logs o JSON sin exponer secretos. */

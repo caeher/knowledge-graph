@@ -68,6 +68,11 @@ export interface KgeKeywordExtractRequest {
 export interface KgeKeywordOptionsWire {
   readonly maxKeywords?: number | undefined;
   readonly minScore?: number | undefined;
+  readonly minTermLength?: number | undefined;
+  readonly maxTermLength?: number | undefined;
+  readonly maxNgram?: number | undefined;
+  readonly minFrequency?: number | undefined;
+  readonly additionalStopwords?: readonly string[] | undefined;
   readonly method?: 'tf-idf' | 'yake' | undefined;
 }
 

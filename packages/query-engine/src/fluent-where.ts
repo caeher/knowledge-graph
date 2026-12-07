@@ -1,5 +1,6 @@
 import {
   isGraphStorageFilterScalar,
+  KnowledgeGraphValidationError,
   matchesGraphStorageFilter,
   type GraphStorageFilter,
   type GraphStorageFilterScalar,
@@ -12,327 +13,204 @@ import type {
   GraphFluentWhereRecord,
 } from './fluent-query-types.js';
 
-export type FluentNodePredicate = (node: GraphNode) => boolean;
-
+/**
+ * Predicado compilado. `matches` siempre es completo; `storageFilter` es la parte que
+ * el almacenamiento puede aplicar y nunca descarta un nodo que cumpla `matches`.
+ */
 export interface ParsedFluentWhere {
+  readonly matches: (node: GraphNode) => boolean;
   readonly storageFilter?: GraphStorageFilter | undefined;
-  readonly memoryPredicates: readonly FluentNodePredicate[];
+  /** `true` si `storageFilter` equivale a `matches` y no queda nada por filtrar. */
+  readonly fullyDelegated: boolean;
 }
 
-const NODE_ROOT_FIELDS = new Set(['id', 'type', 'label']);
+type FilterValue =
+  GraphStorageFilterScalar | readonly GraphStorageFilterScalar[];
 
-function isWhereScalarValue(
-  value: GraphFluentWhereRecord[string],
-): value is GraphStorageFilterScalar {
-  return (
-    value === null ||
-    typeof value === 'string' ||
-    typeof value === 'number' ||
-    typeof value === 'boolean'
-  );
-}
+const COMPARISON_OPERATORS: ReadonlySet<string> = new Set([
+  'eq',
+  'ne',
+  'gt',
+  'gte',
+  'lt',
+  'lte',
+  'in',
+] satisfies readonly GraphFluentComparisonOperator[]);
 
-function isComparisonMap(
-  value: unknown,
-): value is Partial<
-  Record<GraphFluentComparisonOperator, GraphStorageFilterScalar>
-> {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    return false;
-  }
-  return Object.keys(value).every((key) =>
-    ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'in'].includes(key),
-  );
-}
+const NODE_ROOT_FIELDS = ['id', 'type', 'label'] as const;
 
-function scalarPredicate(
+function isRootField(
   field: string,
+): field is (typeof NODE_ROOT_FIELDS)[number] {
+  return (NODE_ROOT_FIELDS as readonly string[]).includes(field);
+}
+
+function propertyFilter(
+  path: string,
   operator: GraphFluentComparisonOperator,
-  expected: GraphStorageFilterScalar | readonly GraphStorageFilterScalar[],
-): (node: GraphNode) => boolean {
-  return (node) => {
-    const actual = readNodeField(node, field);
-    switch (operator) {
-      case 'eq':
-        return actual === expected;
-      case 'ne':
-        return actual !== expected;
-      case 'gt':
-        return (
-          typeof actual === 'number' &&
-          typeof expected === 'number' &&
-          actual > expected
-        );
-      case 'gte':
-        return (
-          typeof actual === 'number' &&
-          typeof expected === 'number' &&
-          actual >= expected
-        );
-      case 'lt':
-        return (
-          typeof actual === 'number' &&
-          typeof expected === 'number' &&
-          actual < expected
-        );
-      case 'lte':
-        return (
-          typeof actual === 'number' &&
-          typeof expected === 'number' &&
-          actual <= expected
-        );
-      case 'in': {
-        const values = Array.isArray(expected) ? expected : [expected];
-        return values.some((candidate) => candidate === actual);
-      }
-      default: {
-        const _exhaustive: never = operator;
-        return _exhaustive;
-      }
-    }
+  value: FilterValue,
+): GraphStorageFilter {
+  const field = { scope: 'properties', path } as const;
+  if (operator === 'in') {
+    return {
+      op: 'in',
+      field,
+      values: Array.isArray(value)
+        ? (value as readonly GraphStorageFilterScalar[])
+        : [value as GraphStorageFilterScalar],
+    };
+  }
+  if (operator === 'eq' || operator === 'ne') {
+    return { op: operator, field, value: value as GraphStorageFilterScalar };
+  }
+  return { op: operator, field, value: value as number };
+}
+
+function delegated(filter: GraphStorageFilter): ParsedFluentWhere {
+  return {
+    matches: (node) => matchesGraphStorageFilter(filter, node),
+    storageFilter: filter,
+    fullyDelegated: true,
   };
 }
 
-function readNodeField(
-  node: GraphNode,
-  field: string,
-): string | number | boolean | null | undefined {
-  if (field === 'id') {
-    return node.id;
-  }
-  if (field === 'type') {
-    return node.type;
-  }
-  if (field === 'label') {
-    return node.label;
-  }
-  const value = node.properties[field];
-  if (isGraphStorageFilterScalar(value)) {
-    return value;
-  }
-  return undefined;
-}
-
-function propertyStorageFilter(
+function parseComparison(
   field: string,
   operator: GraphFluentComparisonOperator,
-  value: GraphStorageFilterScalar | readonly GraphStorageFilterScalar[],
-): GraphStorageFilter {
-  const path = field;
-  switch (operator) {
-    case 'eq':
-      return {
-        op: 'eq',
-        field: { scope: 'properties', path },
-        value: value as GraphStorageFilterScalar,
-      };
-    case 'ne':
-      return {
-        op: 'ne',
-        field: { scope: 'properties', path },
-        value: value as GraphStorageFilterScalar,
-      };
-    case 'gt':
-      return {
-        op: 'gt',
-        field: { scope: 'properties', path },
-        value: value as number,
-      };
-    case 'gte':
-      return {
-        op: 'gte',
-        field: { scope: 'properties', path },
-        value: value as number,
-      };
-    case 'lt':
-      return {
-        op: 'lt',
-        field: { scope: 'properties', path },
-        value: value as number,
-      };
-    case 'lte':
-      return {
-        op: 'lte',
-        field: { scope: 'properties', path },
-        value: value as number,
-      };
-    case 'in':
-      return {
-        op: 'in',
-        field: { scope: 'properties', path },
-        values: (Array.isArray(value)
-          ? value
-          : [value]) as readonly GraphStorageFilterScalar[],
-      };
-    default: {
-      const _exhaustive: never = operator;
-      return _exhaustive;
-    }
-  }
-}
-
-function parseRecordPredicate(
-  record: GraphFluentWhereRecord,
+  value: FilterValue,
 ): ParsedFluentWhere {
-  const storageFilters: GraphStorageFilter[] = [];
-  const memoryPredicates: FluentNodePredicate[] = [];
+  const filter = propertyFilter(field, operator, value);
+  if (!isRootField(field)) {
+    return delegated(filter);
+  }
+  // Los campos raíz no son direccionables en el filtro portable: se evalúan aquí
+  // con la misma semántica, presentándolos como una propiedad.
+  return {
+    matches: (node) =>
+      matchesGraphStorageFilter(filter, {
+        properties: { [field]: node[field] },
+        metadata: {},
+      }),
+    fullyDelegated: false,
+  };
+}
 
-  for (const [field, rawValue] of Object.entries(record)) {
-    if (rawValue === undefined) {
-      continue;
+function parseField(
+  field: string,
+  value: GraphFluentWhereRecord[string],
+): ParsedFluentWhere {
+  if (value === null || typeof value !== 'object') {
+    return parseComparison(field, 'eq', value);
+  }
+  if (Array.isArray(value)) {
+    if (value.every((item) => isGraphStorageFilterScalar(item))) {
+      return parseComparison(field, 'in', value);
     }
-    if (
-      Array.isArray(rawValue) &&
-      rawValue.every((item) => isGraphStorageFilterScalar(item))
-    ) {
-      const predicate = scalarPredicate(field, 'in', rawValue);
-      if (NODE_ROOT_FIELDS.has(field)) {
-        memoryPredicates.push(predicate);
-      } else {
-        storageFilters.push(propertyStorageFilter(field, 'in', rawValue));
-      }
-      continue;
-    }
-    if (isWhereScalarValue(rawValue)) {
-      const predicate = scalarPredicate(field, 'eq', rawValue);
-      if (NODE_ROOT_FIELDS.has(field)) {
-        memoryPredicates.push(predicate);
-      } else {
-        storageFilters.push(propertyStorageFilter(field, 'eq', rawValue));
-      }
-      continue;
-    }
-    if (isComparisonMap(rawValue)) {
-      for (const [operator, expected] of Object.entries(rawValue)) {
-        if (expected === undefined) {
-          continue;
-        }
-        const op = operator as GraphFluentComparisonOperator;
-        if (NODE_ROOT_FIELDS.has(field)) {
-          memoryPredicates.push(scalarPredicate(field, op, expected));
-        } else {
-          storageFilters.push(propertyStorageFilter(field, op, expected));
-        }
-      }
-      continue;
-    }
-    throw new TypeError(
-      `Unsupported where value for field "${field}" in fluent query predicate.`,
+  } else {
+    const entries = Object.entries(value).filter(
+      (entry) => entry[1] !== undefined,
     );
+    if (
+      entries.length > 0 &&
+      entries.every(([operator]) => COMPARISON_OPERATORS.has(operator))
+    ) {
+      return combineAnd(
+        entries.map(([operator, expected]) =>
+          parseComparison(
+            field,
+            operator as GraphFluentComparisonOperator,
+            expected as FilterValue,
+          ),
+        ),
+      );
+    }
   }
-
-  let storageFilter: GraphStorageFilter | undefined;
-  if (storageFilters.length === 1) {
-    storageFilter = storageFilters[0];
-  } else if (storageFilters.length > 1) {
-    storageFilter = { op: 'and', filters: storageFilters };
-  }
-
-  return { storageFilter, memoryPredicates };
+  throw new KnowledgeGraphValidationError([
+    {
+      path: `where.${field}`,
+      reason: `Unsupported where value for field "${field}" in fluent query predicate.`,
+    },
+  ]);
 }
 
-function isGraphStorageFilterShape(
-  value: GraphFluentWherePredicate,
-): value is GraphStorageFilter {
-  return typeof value === 'object' && value !== null && 'op' in value;
+function joinFilters(
+  op: 'and' | 'or',
+  filters: readonly GraphStorageFilter[],
+): GraphStorageFilter | undefined {
+  return filters.length <= 1 ? filters[0] : { op, filters };
 }
 
-function isLogicalAnd(
-  value: GraphFluentWherePredicate,
-): value is { readonly and: readonly GraphFluentWherePredicate[] } {
-  return typeof value === 'object' && value !== null && 'and' in value;
+function combineAnd(parts: readonly ParsedFluentWhere[]): ParsedFluentWhere {
+  // Delegar solo algunas condiciones de un AND es seguro: el resto se aplica después.
+  return {
+    matches: (node) => parts.every((part) => part.matches(node)),
+    storageFilter: joinFilters(
+      'and',
+      parts.flatMap((part) => part.storageFilter ?? []),
+    ),
+    fullyDelegated: parts.every((part) => part.fullyDelegated),
+  };
 }
 
-function isLogicalOr(
-  value: GraphFluentWherePredicate,
-): value is { readonly or: readonly GraphFluentWherePredicate[] } {
-  return typeof value === 'object' && value !== null && 'or' in value;
+function combineOr(parts: readonly ParsedFluentWhere[]): ParsedFluentWhere {
+  const filters = parts.flatMap((part) => part.storageFilter ?? []);
+  // Si una rama no es delegable, filtrar por las demás perdería sus resultados.
+  const delegable = parts.length > 0 && filters.length === parts.length;
+  return {
+    matches: (node) => parts.some((part) => part.matches(node)),
+    storageFilter: delegable ? joinFilters('or', filters) : undefined,
+    fullyDelegated: delegable && parts.every((part) => part.fullyDelegated),
+  };
 }
 
-function isLogicalNot(
-  value: GraphFluentWherePredicate,
-): value is { readonly not: GraphFluentWherePredicate } {
-  return typeof value === 'object' && value !== null && 'not' in value;
+function negate(inner: ParsedFluentWhere): ParsedFluentWhere {
+  const matches = (node: GraphNode) => !inner.matches(node);
+  // Negar un filtro parcial descartaría nodos válidos.
+  return inner.fullyDelegated && inner.storageFilter !== undefined
+    ? {
+        matches,
+        storageFilter: { op: 'not', filter: inner.storageFilter },
+        fullyDelegated: true,
+      }
+    : { matches, fullyDelegated: false };
 }
 
 function parsePredicate(
   predicate: GraphFluentWherePredicate,
 ): ParsedFluentWhere {
-  if (isGraphStorageFilterShape(predicate)) {
-    return {
-      storageFilter: predicate,
-      memoryPredicates: [(node) => matchesGraphStorageFilter(predicate, node)],
-    };
+  if ('op' in predicate && typeof predicate.op === 'string') {
+    return delegated(predicate as GraphStorageFilter);
   }
-  if (isLogicalAnd(predicate)) {
-    const parts = predicate.and.map((child) => parsePredicate(child));
-    return combineParsedWhere(parts, 'and');
+  if ('and' in predicate && Array.isArray(predicate.and)) {
+    return combineAnd(
+      (predicate.and as readonly GraphFluentWherePredicate[]).map(
+        parsePredicate,
+      ),
+    );
   }
-  if (isLogicalOr(predicate)) {
-    const parts = predicate.or.map((child) => parsePredicate(child));
-    return combineParsedWhere(parts, 'or');
+  if ('or' in predicate && Array.isArray(predicate.or)) {
+    return combineOr(
+      (predicate.or as readonly GraphFluentWherePredicate[]).map(
+        parsePredicate,
+      ),
+    );
   }
-  if (isLogicalNot(predicate)) {
-    const inner = parsePredicate(predicate.not);
-    return {
-      storageFilter: inner.storageFilter,
-      memoryPredicates: [
-        (node) => !inner.memoryPredicates.every((fn) => fn(node)),
-      ],
-    };
+  if (
+    'not' in predicate &&
+    predicate.not !== null &&
+    typeof predicate.not === 'object'
+  ) {
+    return negate(parsePredicate(predicate.not as GraphFluentWherePredicate));
   }
-  return parseRecordPredicate(predicate);
-}
-
-function combineParsedWhere(
-  parts: readonly ParsedFluentWhere[],
-  mode: 'and' | 'or',
-): ParsedFluentWhere {
-  const storageFilters = parts
-    .map((part) => part.storageFilter)
-    .filter((filter): filter is GraphStorageFilter => filter !== undefined);
-  let storageFilter: GraphStorageFilter | undefined;
-  if (storageFilters.length === 1) {
-    storageFilter = storageFilters[0];
-  } else if (storageFilters.length > 1) {
-    storageFilter = { op: mode, filters: storageFilters };
-  }
-
-  const memoryPredicates: FluentNodePredicate[] = [
-    (node) => {
-      if (mode === 'and') {
-        return parts.every((part) =>
-          part.memoryPredicates.every((fn) => fn(node)),
-        );
-      }
-      return parts.some((part) =>
-        part.memoryPredicates.every((fn) => fn(node)),
-      );
-    },
-  ];
-
-  return { storageFilter, memoryPredicates };
+  return combineAnd(
+    Object.entries(predicate as GraphFluentWhereRecord)
+      .filter((entry) => entry[1] !== undefined)
+      .map(([field, value]) => parseField(field, value)),
+  );
 }
 
 export function parseFluentWhereClauses(
   clauses: readonly GraphFluentWherePredicate[] | undefined,
 ): ParsedFluentWhere {
-  if (clauses === undefined || clauses.length === 0) {
-    return { memoryPredicates: [] };
-  }
-  const parts = clauses.map((clause) => parsePredicate(clause));
-  return combineParsedWhere(parts, 'and');
-}
-
-export function matchesParsedFluentWhere(
-  parsed: ParsedFluentWhere,
-  node: GraphNode,
-): boolean {
-  if (
-    parsed.storageFilter !== undefined &&
-    !matchesGraphStorageFilter(parsed.storageFilter, node)
-  ) {
-    return false;
-  }
-  return parsed.memoryPredicates.every((predicate) => predicate(node));
+  return combineAnd((clauses ?? []).map(parsePredicate));
 }

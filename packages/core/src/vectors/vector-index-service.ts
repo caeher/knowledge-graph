@@ -1,7 +1,10 @@
 import {
   deriveEmbeddingCollectionName,
   deriveEmbeddingReindexStagingCollectionName,
+  KnowledgeGraphConfigurationError,
+  KnowledgeGraphNotFoundError,
   toVectorCollectionVectorSpace,
+  vectorCollectionSpacesCompatible,
   type CacheProvider,
   type EmbeddingProvider,
   type KnowledgeGraphLimits,
@@ -68,7 +71,6 @@ async function promoteStagingCollection(
     }
     cursor = page.nextCursor;
   }
-  await vectorStorage.dropCollection(stagingCollection, ctx);
 }
 
 export interface VectorIndexServiceDeps {
@@ -103,11 +105,57 @@ function tryVectorStorage(
   return registry.get('vector-storage') as VectorStorageProvider;
 }
 
-function pendingIsProcessed(
-  pending: VectorIndexWorkspaceState['pendingReindex'],
-  id: string,
-): boolean {
-  return pending?.processedIds.includes(id) === true;
+function requireVectorStorage(
+  registry: ProviderRegistry,
+): VectorStorageProvider {
+  const vectorStorage = tryVectorStorage(registry);
+  if (vectorStorage === undefined) {
+    throw new KnowledgeGraphConfigurationError(
+      'No vector-storage provider registered.',
+      { context: { kind: 'vector-storage' } },
+    );
+  }
+  return vectorStorage;
+}
+
+function loadState(deps: VectorIndexServiceDeps, ctx: ProcessingContext) {
+  return loadVectorIndexWorkspaceState(
+    tryCache(deps.registry),
+    ctx,
+    deps.registry,
+  );
+}
+
+function saveState(
+  deps: VectorIndexServiceDeps,
+  ctx: ProcessingContext,
+  state: VectorIndexWorkspaceState,
+) {
+  return saveVectorIndexWorkspaceState(
+    tryCache(deps.registry),
+    ctx,
+    state,
+    deps.registry,
+  );
+}
+
+/** Colecciones con vectores del índice: la activa y las de una reindexación. */
+export async function listIndexedVectorCollections(
+  deps: VectorIndexServiceDeps,
+  ctx: ProcessingContext,
+): Promise<readonly string[]> {
+  const state = await loadState(deps, ctx);
+  if (state === undefined) {
+    return [];
+  }
+  const pending = state.pendingReindex;
+  return pending === undefined
+    ? [state.activeCollection]
+    : [
+        state.activeCollection,
+        pending.stagingCollection,
+        pending.targetCollection,
+      ];
 }
 
 async function ensureCollection(
@@ -156,12 +204,9 @@ export async function resolveVectorSearchCollection(
   deps: VectorIndexServiceDeps,
   ctx: ProcessingContext,
 ): Promise<string> {
-  const state = await loadVectorIndexWorkspaceState(
-    tryCache(deps.registry),
-    ctx,
-  );
+  const state = await loadState(deps, ctx);
   if (state === undefined) {
-    throw new Error(
+    throw new KnowledgeGraphNotFoundError(
       'Vector index is not initialized for this workspace; run vector indexing first.',
     );
   }
@@ -181,10 +226,7 @@ export async function indexVectorItems(
     deps.registry,
     options?.embeddingProviderName,
   );
-  const vectorStorage = tryVectorStorage(deps.registry);
-  if (vectorStorage === undefined) {
-    throw new Error('No vector-storage provider registered.');
-  }
+  const vectorStorage = requireVectorStorage(deps.registry);
 
   const cache = tryCache(deps.registry);
   const targetCollection =
@@ -211,10 +253,13 @@ export async function indexVectorItems(
     embedding.embeddingVectorSpace,
     'cosine',
   );
-  await saveVectorIndexWorkspaceState(cache, ctx, {
-    activeCollection: targetCollection,
-    activeVectorSpace: vectorSpace,
-  });
+  // Con un índice activo, solo una reindexación completa puede sustituirlo.
+  if ((await loadState(deps, ctx)) === undefined) {
+    await saveState(deps, ctx, {
+      activeCollection: targetCollection,
+      activeVectorSpace: vectorSpace,
+    });
+  }
 
   return {
     collection: targetCollection,
@@ -234,10 +279,7 @@ export async function reindexVectorItems(
     deps.registry,
     options.embeddingProviderName,
   );
-  const vectorStorage = tryVectorStorage(deps.registry);
-  if (vectorStorage === undefined) {
-    throw new Error('No vector-storage provider registered.');
-  }
+  const vectorStorage = requireVectorStorage(deps.registry);
   const cache = tryCache(deps.registry);
   const defaultState: VectorIndexWorkspaceState = {
     activeCollection: deriveEmbeddingCollectionName(
@@ -248,8 +290,11 @@ export async function reindexVectorItems(
       'cosine',
     ),
   };
-  const state =
-    (await loadVectorIndexWorkspaceState(cache, ctx)) ?? defaultState;
+  const state = (await loadState(deps, ctx)) ?? defaultState;
+  // Si un id se repite, prevalece su última aparición.
+  const items = [
+    ...new Map(options.items.map((item) => [item.id, item])).values(),
+  ];
 
   const targetCollection = deriveEmbeddingCollectionName(
     embedding.embeddingVectorSpace,
@@ -262,8 +307,14 @@ export async function reindexVectorItems(
   if (
     pending === undefined ||
     pending.targetCollection !== targetCollection ||
-    pending.targetVectorSpace.model !== embedding.embeddingVectorSpace.model
+    !vectorCollectionSpacesCompatible(
+      pending.targetVectorSpace,
+      toVectorCollectionVectorSpace(embedding.embeddingVectorSpace, 'cosine'),
+    )
   ) {
+    if (pending !== undefined) {
+      await vectorStorage.dropCollection(pending.stagingCollection, ctx);
+    }
     reindexId = createExecutionId('reindex');
     const stagingCollection = deriveEmbeddingReindexStagingCollectionName(
       targetCollection,
@@ -278,10 +329,10 @@ export async function reindexVectorItems(
         'cosine',
       ),
       processedIds: [],
-      totalItems: options.items.length,
+      totalItems: items.length,
     };
     await ensureCollection(vectorStorage, stagingCollection, embedding, ctx);
-    await saveVectorIndexWorkspaceState(cache, ctx, {
+    await saveState(deps, ctx, {
       ...state,
       pendingReindex: pending,
     });
@@ -296,21 +347,21 @@ export async function reindexVectorItems(
     );
   }
 
-  const pendingItems = options.items.filter(
-    (item) => !pendingIsProcessed(pending, item.id),
-  );
+  const processedIds = new Set(pending.processedIds);
+  const pendingItems = items.filter((item) => !processedIds.has(item.id));
+  const signal = options.signal ?? ctx.signal;
 
   let embeddingCalls = 0;
   let cacheHits = 0;
   let uniqueTextsEmbedded = 0;
   let indexed = 0;
-  let processedIds = [...pending!.processedIds];
 
   for (const batch of sliceBatches(pendingItems, REINDEX_CHECKPOINT_BATCH)) {
+    signal.throwIfAborted();
     const embedResult = await embedTextsWithCache(
       embedding,
       batch.map((item) => ({ text: item.text, kind: 'document' as const })),
-      { ...ctx, signal: options.signal ?? ctx.signal },
+      { ...ctx, signal },
       { cache, executor: deps.executor, limits: deps.limits },
     );
     embeddingCalls += embedResult.embeddingCalls;
@@ -319,66 +370,51 @@ export async function reindexVectorItems(
 
     await upsertIndexedVectors(
       vectorStorage,
-      pending!.stagingCollection,
+      pending.stagingCollection,
       batch,
       embedResult.vectors,
       ctx,
     );
     indexed += batch.length;
-    processedIds = [
-      ...new Set([...processedIds, ...batch.map((item) => item.id)]),
-    ];
-    if (processedIds.length < pending!.totalItems) {
-      await saveVectorIndexWorkspaceState(cache, ctx, {
-        ...state,
-        pendingReindex: {
-          ...pending!,
-          processedIds,
-        },
-      });
+    for (const item of batch) {
+      processedIds.add(item.id);
     }
-  }
-
-  const completed = processedIds.length >= pending!.totalItems;
-  if (!completed) {
-    return {
-      reindexId: pending!.reindexId,
-      resumed,
-      previousCollection,
-      stagingCollection: pending!.stagingCollection,
-      collection: state.activeCollection,
-      indexed,
-      embeddingCalls,
-      cacheHits,
-      uniqueTextsEmbedded,
-    };
+    await saveState(deps, ctx, {
+      ...state,
+      pendingReindex: {
+        ...pending,
+        totalItems: items.length,
+        processedIds: [...processedIds],
+      },
+    });
   }
 
   await promoteStagingCollection(
     vectorStorage,
-    pending!.stagingCollection,
+    pending.stagingCollection,
     targetCollection,
     embedding,
     ctx,
   );
 
+  // El estado cambia antes de borrar: nunca apunta a una colección eliminada.
+  await saveState(deps, ctx, {
+    activeCollection: targetCollection,
+    activeVectorSpace: pending.targetVectorSpace,
+  });
+  await vectorStorage.dropCollection(pending.stagingCollection, ctx);
   if (
-    state.activeCollection !== targetCollection &&
-    state.activeCollection !== pending!.stagingCollection
+    previousCollection !== targetCollection &&
+    previousCollection !== pending.stagingCollection
   ) {
-    await vectorStorage.dropCollection(state.activeCollection, ctx);
+    await vectorStorage.dropCollection(previousCollection, ctx);
   }
 
-  await saveVectorIndexWorkspaceState(cache, ctx, {
-    activeCollection: targetCollection,
-    activeVectorSpace: pending!.targetVectorSpace,
-  });
-
   return {
-    reindexId: pending!.reindexId,
+    reindexId: pending.reindexId,
     resumed,
-    previousCollection: state.activeCollection,
-    stagingCollection: pending!.stagingCollection,
+    previousCollection,
+    stagingCollection: pending.stagingCollection,
     collection: targetCollection,
     indexed,
     embeddingCalls,

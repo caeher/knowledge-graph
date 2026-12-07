@@ -1,4 +1,5 @@
 import {
+  compareIds,
   assertGraphStorageFullTextCapability,
   assertGraphStorageTransactionCapability,
   matchesGraphStorageFilter,
@@ -112,7 +113,7 @@ function workspaceKey(ctx: ProcessingContext): string {
 }
 
 function sortIds(ids: Iterable<string>): string[] {
-  return [...ids].sort((a, b) => a.localeCompare(b));
+  return [...ids].sort(compareIds);
 }
 
 function pageDocumentMetadata(
@@ -121,7 +122,7 @@ function pageDocumentMetadata(
   limit: number,
 ): GraphStoragePage<GraphDocumentMetadata> {
   const sorted = [...items].sort((a, b) =>
-    a.documentId.localeCompare(b.documentId),
+    compareIds(a.documentId, b.documentId),
   );
   let start = 0;
   if (cursor !== undefined) {
@@ -142,7 +143,7 @@ function pageById<T extends { readonly id: string }>(
   cursor: string | undefined,
   limit: number,
 ): GraphStoragePage<T> {
-  const sorted = [...items].sort((a, b) => a.id.localeCompare(b.id));
+  const sorted = [...items].sort((a, b) => compareIds(a.id, b.id));
   let start = 0;
   if (cursor !== undefined) {
     const index = sorted.findIndex((item) => item.id > cursor);

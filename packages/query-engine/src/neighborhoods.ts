@@ -1,8 +1,9 @@
-import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
+import type { GraphEdge } from '@knowledge-graph/graph-model';
 
 import { assertNotCancelled } from './assert-not-cancelled.js';
 import { fetchNeighborsBatch } from './neighbor-batch.js';
 import type { GraphQuerySource } from './graph-query-source.js';
+import { loadNodes } from './load-nodes.js';
 import type { NeighborhoodOptions, NeighborhoodResult } from './types.js';
 
 export async function expandNeighborhood(
@@ -18,18 +19,12 @@ export async function expandNeighborhood(
     return { nodes: [], edges: [] };
   }
 
-  const visitedNodes = new Set<string>(options.nodeIds);
+  const startIds = [...new Set(options.nodeIds)].slice(0, maxVisitedNodes);
+  const visitedNodes = new Set<string>(startIds);
   const edgeById = new Map<string, GraphEdge>();
-  const nodeById = new Map<string, GraphNode>();
+  const nodeById = await loadNodes(source, startIds);
 
-  let frontier = [...options.nodeIds];
-
-  for (const nodeId of options.nodeIds) {
-    const node = await source.getNode(nodeId);
-    if (node !== undefined) {
-      nodeById.set(nodeId, node);
-    }
-  }
+  let frontier = startIds;
 
   for (let level = 0; level < depth; level += 1) {
     assertNotCancelled(signal);
@@ -41,6 +36,7 @@ export async function expandNeighborhood(
       direction,
       edgeTypes: options.edgeTypes,
       maxNeighborsPerNode: options.maxNeighborsPerNode,
+      edgeFilter: options.edgeFilter,
       signal,
     });
     for (const edge of batch.edges) {
@@ -56,10 +52,9 @@ export async function expandNeighborhood(
       }
       visitedNodes.add(nodeId);
       nextFrontier.push(nodeId);
-      const node = await source.getNode(nodeId);
-      if (node !== undefined) {
-        nodeById.set(nodeId, node);
-      }
+    }
+    for (const [id, node] of await loadNodes(source, nextFrontier)) {
+      nodeById.set(id, node);
     }
     frontier = nextFrontier;
     if (visitedNodes.size >= maxVisitedNodes) {
@@ -69,6 +64,9 @@ export async function expandNeighborhood(
 
   return {
     nodes: [...nodeById.values()],
-    edges: [...edgeById.values()],
+    // El límite de nodos puede dejar fuera un extremo.
+    edges: [...edgeById.values()].filter(
+      (edge) => nodeById.has(edge.source) && nodeById.has(edge.target),
+    ),
   };
 }

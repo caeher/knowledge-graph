@@ -5,7 +5,6 @@ import type {
   SourceTextRange,
 } from '@knowledge-graph/contracts';
 import type {
-  BlockContent,
   Code,
   Heading,
   Html,
@@ -25,6 +24,16 @@ import { visit } from 'unist-util-visit';
 import { createIdGenerator } from './create-id-generator.js';
 import { assertRange, rangeFromPosition } from './source-range.js';
 
+/** Nodos en línea cuyo contenido no se busca. */
+const OPAQUE_INLINE: ReadonlySet<string> = new Set([
+  'inlineCode',
+  'html',
+  'link',
+  'linkReference',
+  'image',
+  'imageReference',
+]);
+
 function textFromPhrasing(nodes: readonly PhrasingContent[]): string {
   let output = '';
   for (const node of nodes) {
@@ -34,6 +43,10 @@ function textFromPhrasing(nodes: readonly PhrasingContent[]): string {
         break;
       case 'inlineCode':
         output += node.value;
+        break;
+      case 'image':
+      case 'imageReference':
+        output += node.alt ?? '';
         break;
       case 'break':
         output += '\n';
@@ -48,56 +61,12 @@ function textFromPhrasing(nodes: readonly PhrasingContent[]): string {
   return output;
 }
 
-function textFromBlock(nodes: readonly BlockContent[]): string {
-  const parts: string[] = [];
-  for (const node of nodes) {
-    if (node.type === 'paragraph') {
-      parts.push(textFromPhrasing(node.children));
-    } else {
-      parts.push(textFromNodes([node]));
-    }
-  }
-  return parts.join('\n');
-}
-
-function textFromNodes(nodes: readonly RootContent[]): string {
-  const parts: string[] = [];
-  for (const node of nodes) {
-    switch (node.type) {
-      case 'paragraph':
-        parts.push(textFromPhrasing(node.children));
-        break;
-      case 'heading':
-        parts.push(textFromPhrasing(node.children));
-        break;
-      case 'code':
-        parts.push(node.value);
-        break;
-      case 'html':
-        parts.push(node.value);
-        break;
-      case 'table':
-        for (const row of node.children) {
-          const cells = row.children.map((cell) =>
-            textFromPhrasing(cell.children),
-          );
-          parts.push(cells.join('\t'));
-        }
-        break;
-      default:
-        if ('children' in node && Array.isArray(node.children)) {
-          parts.push(textFromBlock(node.children as BlockContent[]));
-        }
-        break;
-    }
-  }
-  return parts.join('\n');
-}
-
 export interface MdastConversionResult {
   readonly blocks: ParsedBlock[];
   readonly headings: ParsedHeadingBlock[];
   readonly markdownLinks: ParsedLink[];
+  /** Rangos en línea que no contienen wikilinks ni etiquetas, por bloque. */
+  readonly excludedByBlock: ReadonlyMap<string, readonly SourceTextRange[]>;
 }
 
 export function convertMdastToBlocks(
@@ -110,6 +79,43 @@ export function convertMdastToBlocks(
   const headings: ParsedHeadingBlock[] = [];
   const markdownLinks: ParsedLink[] = [];
 
+  const excludedByBlock = new Map<string, SourceTextRange[]>();
+  const definitions = new Map<string, string>();
+  visit(root, 'definition', (definition) => {
+    // Si se repite una referencia, Markdown usa la primera.
+    if (!definitions.has(definition.identifier)) {
+      definitions.set(definition.identifier, definition.url);
+    }
+  });
+
+  const collectInline = (
+    node: Paragraph | Heading | TableCell,
+    blockId: string,
+  ): void => {
+    const excluded: SourceTextRange[] = [];
+    visit(node, (child) => {
+      const range = rangeFromPosition(child.position, bodyOffset);
+      if (range === undefined || !OPAQUE_INLINE.has(child.type)) {
+        return;
+      }
+      excluded.push(range);
+      if (child.type === 'link' || child.type === 'linkReference') {
+        const target =
+          child.type === 'link' ? child.url : definitions.get(child.identifier);
+        if (target !== undefined) {
+          markdownLinks.push({
+            kind: 'markdown',
+            range,
+            blockId,
+            target,
+            label: textFromPhrasing(child.children),
+          });
+        }
+      }
+    });
+    excludedByBlock.set(blockId, excluded);
+  };
+
   const convertRootContent = (node: RootContent): ParsedBlock | undefined => {
     switch (node.type) {
       case 'paragraph': {
@@ -121,6 +127,7 @@ export function convertMdastToBlocks(
       case 'code': {
         return convertCode(node);
       }
+      case 'footnoteDefinition':
       case 'blockquote': {
         const children = node.children
           .map((child) => convertRootContent(child))
@@ -166,19 +173,7 @@ export function convertMdastToBlocks(
       range,
       text: textFromPhrasing(node.children),
     };
-    visit(node, 'link', (linkNode) => {
-      const linkRange = rangeFromPosition(linkNode.position, bodyOffset);
-      if (linkRange === undefined) {
-        return;
-      }
-      markdownLinks.push({
-        kind: 'markdown',
-        range: linkRange,
-        blockId: block.id,
-        target: linkNode.url,
-        label: textFromPhrasing(linkNode.children),
-      });
-    });
+    collectInline(node, block.id);
     return block;
   };
 
@@ -202,19 +197,7 @@ export function convertMdastToBlocks(
       sectionId,
     };
     headings.push(heading);
-    visit(node, 'link', (linkNode) => {
-      const linkRange = rangeFromPosition(linkNode.position, bodyOffset);
-      if (linkRange === undefined) {
-        return;
-      }
-      markdownLinks.push({
-        kind: 'markdown',
-        range: linkRange,
-        blockId: heading.id,
-        target: linkNode.url,
-        label: textFromPhrasing(linkNode.children),
-      });
-    });
+    collectInline(node, heading.id);
     return heading;
   };
 
@@ -310,8 +293,10 @@ export function convertMdastToBlocks(
       bodyOffset,
       bodyOffset,
     );
+    const id = nextBlockId();
+    collectInline(node, id);
     return {
-      id: nextBlockId(),
+      id,
       kind: 'table_cell',
       range,
       text: textFromPhrasing(node.children),
@@ -352,38 +337,5 @@ export function convertMdastToBlocks(
     }
   }
 
-  return { blocks, headings, markdownLinks };
-}
-
-export function rangesOfCodeBlocks(
-  blocks: readonly ParsedBlock[],
-): SourceTextRange[] {
-  const ranges: SourceTextRange[] = [];
-  const walk = (block: ParsedBlock): void => {
-    if (block.kind === 'code_block') {
-      ranges.push(block.range);
-      return;
-    }
-    if (block.kind === 'blockquote' || block.kind === 'list_item') {
-      for (const child of block.children) {
-        walk(child);
-      }
-    }
-    if (block.kind === 'list') {
-      for (const child of block.children) {
-        walk(child);
-      }
-    }
-    if (block.kind === 'table') {
-      for (const row of block.children) {
-        for (const cell of row.children) {
-          walk(cell);
-        }
-      }
-    }
-  };
-  for (const block of blocks) {
-    walk(block);
-  }
-  return ranges;
+  return { blocks, headings, markdownLinks, excludedByBlock };
 }

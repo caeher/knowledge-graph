@@ -21,3 +21,8 @@ export type {
   KeywordStageInput,
   KeywordStageOutput,
 } from './pipeline-stages.js';
+export {
+  applyKeywordFilters,
+  resolveKeywordFilters,
+  type ResolvedKeywordFilters,
+} from './filter-keywords.js';

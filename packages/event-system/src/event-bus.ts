@@ -126,9 +126,34 @@ function subscribe<K extends KnowledgeGraphEventName>(
       return unsubscribe;
     }
     signal.addEventListener('abort', unsubscribe, { once: true });
+    return () => {
+      signal.removeEventListener('abort', unsubscribe);
+      unsubscribe();
+    };
   }
 
   return unsubscribe;
+}
+
+/**
+ * Un listener defectuoso, síncrono o asíncrono, no debe interrumpir al resto ni
+ * al emisor. Los `once` se desactivan antes de llamar para soportar reentrada.
+ */
+function invokeIsolated(
+  record: { readonly once: boolean; active: boolean },
+  call: () => unknown,
+): void {
+  if (record.once) {
+    record.active = false;
+  }
+  try {
+    const result = call();
+    if (result instanceof Promise) {
+      result.catch(() => undefined);
+    }
+  } catch {
+    // Aislamiento de errores entre listeners.
+  }
 }
 
 function dispatchListeners<K extends KnowledgeGraphEventName>(
@@ -142,14 +167,9 @@ function dispatchListeners<K extends KnowledgeGraphEventName>(
     if (!record.active) {
       continue;
     }
-    try {
-      (record.listener as EventListener<K>)(payload);
-    } catch {
-      // Un listener defectuoso no debe interrumpir al resto ni al emisor.
-    }
-    if (record.once) {
-      record.active = false;
-    }
+    invokeIsolated(record, () =>
+      (record.listener as EventListener<K>)(payload),
+    );
   }
 }
 
@@ -164,14 +184,7 @@ function dispatchWildcard(
     if (!record.active) {
       continue;
     }
-    try {
-      record.listener(envelope);
-    } catch {
-      // Aislamiento de errores entre listeners.
-    }
-    if (record.once) {
-      record.active = false;
-    }
+    invokeIsolated(record, () => record.listener(envelope));
   }
 }
 

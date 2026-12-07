@@ -11,7 +11,11 @@ export {
   type ChunkDocumentRuntimeOptions,
 } from './chunk-document.js';
 export { createChunkingProvider } from './create-chunking-provider.js';
-export { createChunkStage, createNormalizeStage } from './pipeline-stages.js';
+export {
+  createChunkStage,
+  createNormalizeStage,
+  createParseStage,
+} from './pipeline-stages.js';
 export type {
   ChunkingProvider,
   ChunkingProviderOptions,
@@ -41,4 +45,6 @@ export type {
   ChunkStageOutput,
   NormalizeStageInput,
   NormalizeStageOutput,
+  ParseStageInput,
+  ParseStageOptions,
 } from './pipeline-stages.js';

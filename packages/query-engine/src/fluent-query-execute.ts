@@ -1,255 +1,186 @@
-import type {
-  GraphStorageListNodesQuery,
-  GraphStoragePage,
+import {
+  KnowledgeGraphConfigurationError,
+  KnowledgeGraphValidationError,
 } from '@knowledge-graph/contracts';
 import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
 
 import { assertNotCancelled } from './assert-not-cancelled.js';
-import { expandNeighborhood } from './neighborhoods.js';
+import { createNodeOrder } from './fluent-query-order.js';
 import type {
-  GraphFluentOrderBy,
   GraphFluentQueryDefinition,
   GraphFluentQueryResult,
 } from './fluent-query-types.js';
-import {
-  matchesParsedFluentWhere,
-  parseFluentWhereClauses,
-} from './fluent-where.js';
+import { parseFluentWhereClauses } from './fluent-where.js';
 import type { GraphQuerySource } from './graph-query-source.js';
+import { loadNodes } from './load-nodes.js';
+import { expandNeighborhood } from './neighborhoods.js';
 
 const DEFAULT_LIST_PAGE = 250;
 
-function resolveNodeTypes(
+export function resolveNodeTypes(
   definition: GraphFluentQueryDefinition,
 ): readonly string[] | undefined {
   const selector = definition.nodes;
-  if (selector === undefined) {
-    return undefined;
-  }
-  if (selector.types !== undefined) {
-    return selector.types;
-  }
-  if (selector.type !== undefined) {
-    return [selector.type];
-  }
-  return undefined;
+  return (
+    selector?.types ??
+    (selector?.type === undefined ? undefined : [selector.type])
+  );
 }
 
-function edgePassesThresholds(
+export function expandsNeighbors(
+  definition: GraphFluentQueryDefinition,
+): boolean {
+  return (
+    definition.neighbors !== undefined && (definition.neighbors.depth ?? 1) > 0
+  );
+}
+
+/** El recuento equivale a `countNodes` si nada queda por resolver en memoria. */
+export function canDelegateCount(
+  source: GraphQuerySource,
+  definition: GraphFluentQueryDefinition,
+): boolean {
+  return (
+    source.countNodes !== undefined &&
+    definition.nodes?.ids === undefined &&
+    !expandsNeighbors(definition) &&
+    parseFluentWhereClauses(definition.where).fullyDelegated
+  );
+}
+
+function passesThresholds(
   edge: GraphEdge,
   definition: GraphFluentQueryDefinition,
 ): boolean {
-  if (
-    definition.relationshipTypes !== undefined &&
-    definition.relationshipTypes.length > 0 &&
-    !definition.relationshipTypes.includes(edge.type)
-  ) {
-    return false;
-  }
-  if (
-    definition.minConfidence !== undefined &&
-    edge.confidence < definition.minConfidence
-  ) {
-    return false;
-  }
-  if (
-    definition.minWeight !== undefined &&
-    edge.weight < definition.minWeight
-  ) {
-    return false;
-  }
-  return true;
+  return (
+    edge.confidence >= (definition.minConfidence ?? -Infinity) &&
+    edge.weight >= (definition.minWeight ?? -Infinity)
+  );
 }
 
-function readOrderValue(
-  node: GraphNode,
-  order: GraphFluentOrderBy,
-): string | number {
-  const field = order.field;
-  if (typeof field === 'object') {
-    const value = node.properties[field.property];
-    if (typeof value === 'number' || typeof value === 'string') {
-      return value;
-    }
-    return '';
-  }
-  switch (field) {
-    case 'id':
-      return node.id;
-    case 'label':
-      return node.label;
-    case 'type':
-      return node.type;
-    case 'weight':
-      return node.weight;
-    case 'createdAt':
-      return node.createdAt;
-    case 'updatedAt':
-      return node.updatedAt;
-    default: {
-      const _exhaustive: never = field;
-      return _exhaustive;
-    }
-  }
-}
-
-function compareOrderValues(a: string | number, b: string | number): number {
-  if (typeof a === 'number' && typeof b === 'number') {
-    return a - b;
-  }
-  return String(a).localeCompare(String(b));
-}
-
-function sortNodes(
-  nodes: readonly GraphNode[],
-  orderBy: readonly GraphFluentOrderBy[] | undefined,
-): GraphNode[] {
-  const sorted = [...nodes];
-  const orders =
-    orderBy !== undefined && orderBy.length > 0
-      ? orderBy
-      : [{ field: 'id' as const, direction: 'asc' as const }];
-  sorted.sort((left, right) => {
-    for (const order of orders) {
-      const direction = order.direction ?? 'asc';
-      const cmp = compareOrderValues(
-        readOrderValue(left, order),
-        readOrderValue(right, order),
-      );
-      if (cmp !== 0) {
-        return direction === 'desc' ? -cmp : cmp;
-      }
-    }
-    return left.id.localeCompare(right.id);
-  });
-  return sorted;
-}
-
-async function listAllMatchingNodes(
+async function selectNodes(
   source: GraphQuerySource,
   definition: GraphFluentQueryDefinition,
 ): Promise<GraphNode[]> {
-  const signal = source.signal;
-  assertNotCancelled(signal);
-  const parsedWhere = parseFluentWhereClauses(definition.where);
+  const where = parseFluentWhereClauses(definition.where);
   const types = resolveNodeTypes(definition);
-  const selectorIds = definition.nodes?.ids;
+  const ids = definition.nodes?.ids;
 
-  if (selectorIds !== undefined) {
-    const nodes: GraphNode[] = [];
-    for (const id of selectorIds) {
-      const node = await source.getNode(id);
-      if (node === undefined) {
-        continue;
-      }
-      if (types !== undefined && !types.includes(node.type)) {
-        continue;
-      }
-      if (!matchesParsedFluentWhere(parsedWhere, node)) {
-        continue;
-      }
-      nodes.push(node);
-    }
-    return nodes;
+  if (ids !== undefined) {
+    const nodes = await loadNodes(source, ids);
+    return [...nodes.values()].filter(
+      (node) =>
+        (types === undefined || types.includes(node.type)) &&
+        where.matches(node),
+    );
   }
 
-  if (typeof source.listNodes !== 'function') {
-    return [];
+  if (source.listNodes === undefined) {
+    throw new KnowledgeGraphConfigurationError(
+      'This graph query source cannot list nodes; select them by id.',
+    );
   }
 
-  const collected: GraphNode[] = [];
+  const selected: GraphNode[] = [];
   let cursor: string | undefined;
-  for (;;) {
-    const query: GraphStorageListNodesQuery = {
+  do {
+    assertNotCancelled(source.signal);
+    const page = await source.listNodes({
       types,
-      filter: parsedWhere.storageFilter,
+      filter: where.storageFilter,
       cursor,
       limit: DEFAULT_LIST_PAGE,
-    };
-    const page: GraphStoragePage<GraphNode> = await source.listNodes(query);
+    });
     for (const node of page.items) {
-      if (!matchesParsedFluentWhere(parsedWhere, node)) {
-        continue;
+      if (where.matches(node)) {
+        selected.push(node);
       }
-      collected.push(node);
-    }
-    if (page.nextCursor === undefined) {
-      break;
     }
     cursor = page.nextCursor;
-  }
-  return collected;
-}
-
-async function executeFluentQuery(
-  source: GraphQuerySource,
-  definition: GraphFluentQueryDefinition,
-): Promise<GraphFluentQueryResult> {
-  const signal = source.signal;
-  assertNotCancelled(signal);
-
-  let seeds = await listAllMatchingNodes(source, definition);
-  const hasNeighbors =
-    definition.neighbors !== undefined && (definition.neighbors.depth ?? 1) > 0;
-
-  let edges: GraphEdge[] = [];
-  if (hasNeighbors && seeds.length > 0) {
-    const neighborhood = await expandNeighborhood(source, {
-      nodeIds: seeds.map((node) => node.id),
-      depth: definition.neighbors?.depth ?? 1,
-      direction: definition.neighbors?.direction ?? 'both',
-      edgeTypes: definition.relationshipTypes,
-      signal,
-    });
-    edges = neighborhood.edges.filter((edge) =>
-      edgePassesThresholds(edge, definition),
-    );
-    const nodeById = new Map<string, GraphNode>();
-    for (const node of seeds) {
-      nodeById.set(node.id, node);
-    }
-    for (const node of neighborhood.nodes) {
-      nodeById.set(node.id, node);
-    }
-    seeds = [...nodeById.values()];
-  }
-
-  const sorted = sortNodes(seeds, definition.orderBy);
-  const afterCursor = definition.after;
-  let start = 0;
-  if (afterCursor !== undefined) {
-    const index = sorted.findIndex((node) => node.id > afterCursor);
-    start = index === -1 ? sorted.length : index;
-  }
-  const take = definition.limit ?? sorted.length - start;
-  const slice = sorted.slice(start, start + take);
-  const last = slice.at(-1);
-  const hasMore = start + take < sorted.length;
-
-  return {
-    nodes: slice,
-    edges,
-    nextCursor: hasMore && last !== undefined ? last.id : undefined,
-  };
+  } while (cursor !== undefined);
+  return selected;
 }
 
 export async function executeFluentQueryDefinition(
   source: GraphQuerySource,
   definition: GraphFluentQueryDefinition,
 ): Promise<GraphFluentQueryResult> {
-  return executeFluentQuery(source, definition);
+  const { limit, after } = definition;
+  if (limit !== undefined && (!Number.isInteger(limit) || limit < 0)) {
+    throw new KnowledgeGraphValidationError([
+      { path: 'limit', reason: 'Expected a non-negative integer.' },
+    ]);
+  }
+  assertNotCancelled(source.signal);
+
+  let nodes = await selectNodes(source, definition);
+  let edges: readonly GraphEdge[] = [];
+  if (expandsNeighbors(definition) && nodes.length > 0) {
+    const neighborhood = await expandNeighborhood(source, {
+      nodeIds: nodes.map((node) => node.id),
+      depth: definition.neighbors?.depth ?? 1,
+      direction: definition.neighbors?.direction ?? 'both',
+      edgeTypes:
+        definition.relationshipTypes?.length === 0
+          ? undefined
+          : definition.relationshipTypes,
+      // Se aplica al expandir: una relación descartada no debe alcanzar nodos.
+      edgeFilter: (edge) => passesThresholds(edge, definition),
+      signal: source.signal,
+    });
+    nodes = [...neighborhood.nodes];
+    edges = neighborhood.edges;
+  }
+
+  const order = createNodeOrder(definition.orderBy);
+  const sorted = order.sort(nodes);
+  const start = after === undefined ? 0 : order.startAfter(sorted, after);
+  const end =
+    limit === undefined
+      ? sorted.length
+      : Math.min(start + limit, sorted.length);
+  const page = sorted.slice(start, end);
+  const last = page.at(-1);
+
+  // Cada relación aparece una vez: en la página donde se completa con su segundo
+  // extremo. Así ninguna apunta a un nodo que aún no se ha entregado.
+  const position = new Map(sorted.map((node, index) => [node.id, index]));
+  const pageEdges = edges.filter((edge) => {
+    const completedAt = Math.max(
+      position.get(edge.source) ?? Infinity,
+      position.get(edge.target) ?? Infinity,
+    );
+    return completedAt >= start && completedAt < end;
+  });
+
+  return {
+    nodes: page,
+    edges: pageEdges,
+    nextCursor:
+      end < sorted.length && last !== undefined
+        ? order.cursorOf(last)
+        : undefined,
+  };
 }
 
+/** Total de nodos que cumplen la consulta, sin tener en cuenta la paginación. */
 export async function countFluentQueryDefinition(
   source: GraphQuerySource,
   definition: GraphFluentQueryDefinition,
 ): Promise<number> {
-  const withoutPagination: GraphFluentQueryDefinition = {
+  assertNotCancelled(source.signal);
+  if (canDelegateCount(source, definition)) {
+    return source.countNodes!({
+      types: resolveNodeTypes(definition),
+      filter: parseFluentWhereClauses(definition.where).storageFilter,
+      limit: Number.MAX_SAFE_INTEGER,
+    });
+  }
+  const result = await executeFluentQueryDefinition(source, {
     ...definition,
     limit: undefined,
     after: undefined,
-  };
-  const result = await executeFluentQuery(source, withoutPagination);
+  });
   return result.nodes.length;
 }
 
@@ -257,21 +188,9 @@ export async function* streamFluentQueryDefinition(
   source: GraphQuerySource,
   definition: GraphFluentQueryDefinition,
 ): AsyncGenerator<GraphNode> {
-  const withoutPagination: GraphFluentQueryDefinition = {
-    ...definition,
-    limit: undefined,
-    after: undefined,
-  };
-  const result = await executeFluentQuery(source, withoutPagination);
-  const sorted = sortNodes(result.nodes, definition.orderBy);
-  const afterCursor = definition.after;
-  let start = 0;
-  if (afterCursor !== undefined) {
-    const index = sorted.findIndex((node) => node.id > afterCursor);
-    start = index === -1 ? sorted.length : index;
-  }
-  const take = definition.limit ?? sorted.length - start;
-  for (const node of sorted.slice(start, start + take)) {
+  const result = await executeFluentQueryDefinition(source, definition);
+  for (const node of result.nodes) {
+    assertNotCancelled(source.signal);
     yield node;
   }
 }

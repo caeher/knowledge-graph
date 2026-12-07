@@ -53,6 +53,7 @@ export interface GraphIngestSourceInput {
 export type GraphIngestInput =
   | IngestDocumentInput
   | readonly IngestDocumentInput[]
+  | Iterable<IngestDocumentInput>
   | AsyncIterable<IngestDocumentInput>
   | GraphIngestSourceInput;
 

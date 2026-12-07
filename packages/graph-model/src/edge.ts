@@ -9,7 +9,7 @@ import {
   type Provenance,
   type ProvenanceInput,
 } from './provenance.js';
-import { assertConfidenceInRange } from './validation.js';
+import { assertConfidenceInRange, assertFiniteWeight } from './validation.js';
 
 /**
  * Arista del grafo. Varios registros entre los mismos `source` y `target` son válidos
@@ -55,6 +55,8 @@ export function normalizeEdgeInput(
 ): GraphEdge {
   const confidence = input.confidence ?? DEFAULT_EDGE_CONFIDENCE;
   assertConfidenceInRange(confidence, 'confidence');
+  const weight = input.weight ?? DEFAULT_EDGE_WEIGHT;
+  assertFiniteWeight(weight);
 
   const now = options.now ?? new Date().toISOString();
   const createdAt = input.createdAt ?? now;
@@ -69,7 +71,7 @@ export function normalizeEdgeInput(
     target: input.target,
     type: input.type,
     directed: input.directed ?? DEFAULT_EDGE_DIRECTED,
-    weight: input.weight ?? DEFAULT_EDGE_WEIGHT,
+    weight,
     confidence,
     properties: { ...(input.properties ?? {}) },
     metadata: { ...(input.metadata ?? {}) },

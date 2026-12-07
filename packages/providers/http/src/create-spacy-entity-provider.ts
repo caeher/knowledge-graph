@@ -5,8 +5,6 @@ import {
   type ExtractEntitiesOptions,
   type ExtractEntitiesResult,
   type ProcessingContext,
-  type ProviderContext,
-  type ProviderHealthCheckResult,
 } from '@knowledge-graph/contracts';
 
 import { KgeHttpClient } from './kge-http-client.js';
@@ -17,6 +15,7 @@ export interface SpacyEntityProviderOptions extends KgeTransportOptions {
   readonly name?: string | undefined;
   readonly version?: string | undefined;
   readonly model?: string | undefined;
+  /** Pospone la negociación con el servicio a la primera llamada. */
   readonly skipInitialize?: boolean | undefined;
 }
 
@@ -38,35 +37,16 @@ export function createSpacyEntityProvider(
     execution: 'remote',
     capabilities: ['rules'],
 
-    async initialize(context: ProviderContext): Promise<void> {
-      if (options.skipInitialize === true) {
-        return;
+    async initialize(): Promise<void> {
+      if (options.skipInitialize !== true) {
+        await client.requireOperation(
+          'entities.extract',
+          new AbortController().signal,
+        );
       }
-      const signal = new AbortController().signal;
-      const ctx: ProcessingContext = {
-        signal,
-        workspace: { root: 'spacy-init' },
-        executionId: 'initialize',
-        logger: context.logger,
-      };
-      await client.loadDescriptor(ctx.signal);
     },
 
-    async healthCheck(
-      context: ProviderContext,
-    ): Promise<ProviderHealthCheckResult> {
-      context.logger.debug('spacy entity provider health check');
-      try {
-        const signal = new AbortController().signal;
-        await client.loadDescriptor(signal);
-        return { ok: true };
-      } catch (error) {
-        return {
-          ok: false,
-          message: error instanceof Error ? error.message : String(error),
-        };
-      }
-    },
+    healthCheck: () => client.checkHealth('entities.extract'),
 
     async extract(
       input: ExtractEntitiesInput,

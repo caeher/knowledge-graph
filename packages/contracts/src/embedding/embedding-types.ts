@@ -1,3 +1,5 @@
+import type { ProcessingContext } from '../provider-context.js';
+
 /** Rol del texto respecto al modelo (índice documental vs consulta). */
 export type EmbeddingTextKind = 'document' | 'query';
 
@@ -18,6 +20,16 @@ export interface EmbeddingEmbedResult {
 
 export interface EmbeddingEmbedOptions {
   readonly signal?: AbortSignal | undefined;
+}
+
+/** Contexto cuya señal se cancela con la del proceso o con la de la llamada. */
+export function withEmbedSignal(
+  ctx: ProcessingContext,
+  options: EmbeddingEmbedOptions | undefined,
+): ProcessingContext {
+  return options?.signal === undefined
+    ? ctx
+    : { ...ctx, signal: AbortSignal.any([ctx.signal, options.signal]) };
 }
 
 export interface EmbeddingProviderLimits {

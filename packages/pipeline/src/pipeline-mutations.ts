@@ -111,7 +111,10 @@ export function reorderStages(
   stageIds: readonly string[],
 ): PipelineDefinition {
   const active = activeStages(pipeline);
-  if (stageIds.length !== active.length) {
+  if (
+    stageIds.length !== active.length ||
+    new Set(stageIds).size !== stageIds.length
+  ) {
     throwPipelineValidation(
       'Reorder must list every active stage exactly once.',
       'stages',
@@ -131,7 +134,11 @@ export function reorderStages(
   }
   return createPipelineDefinition({
     id: pipeline.id,
-    stages: next,
+    // Las omitidas se conservan al final para poder reincorporarlas.
+    stages: [
+      ...next,
+      ...pipeline.stages.filter((stage) => !byId.has(stage.id)),
+    ],
     omittedStageIds: pipeline.omittedStageIds,
   });
 }

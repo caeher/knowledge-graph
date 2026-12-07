@@ -1,8 +1,8 @@
-import type {
-  ParseDocumentInput,
-  ParseDocumentResult,
-  ParsedBlock,
-  ParseWarning,
+import {
+  ExtractedDocumentBuilder,
+  type ParseDocumentInput,
+  type ParseDocumentResult,
+  type ParsedBlock,
 } from '@knowledge-graph/contracts';
 import {
   getDocument,
@@ -13,25 +13,23 @@ import {
   blockProvenanceToFrontmatter,
   type BlockProvenanceMap,
 } from './block-provenance.js';
-import { buildSectionsFromHeadings } from './build-sections.js';
-import { createIdGenerator } from './create-id-generator.js';
-import { textFromTextContent } from './extract-page-text.js';
-import { joinHyphenatedLineBreaks } from './join-hyphenated-lines.js';
-import { readBinaryDocumentBytes } from './latin1-bytes.js';
+import { paragraphsFromTextContent } from './extract-page-text.js';
+import { latin1StringToBytes } from './latin1-bytes.js';
+import type { ParsePdfDocumentConfig } from './parser-pdf-types.js';
 import { throwPdfParseError } from './pdf-errors.js';
-import type {
-  ParsePdfDocumentConfig,
-  ResolvedPdfParserLimits,
-} from './parser-pdf-types.js';
-import { withProcessingTimeout } from './with-processing-timeout.js';
+import { readOutline } from './read-outline.js';
+import {
+  ProcessingTimeoutError,
+  withProcessingTimeout,
+} from './with-processing-timeout.js';
 
 export async function parsePdfDocument(
   input: ParseDocumentInput,
   config: ParsePdfDocumentConfig,
+  signal: AbortSignal,
 ): Promise<ParseDocumentResult> {
-  const bytes = readBinaryDocumentBytes(input);
-  const limits: ResolvedPdfParserLimits = config.limits;
-
+  const { limits } = config;
+  const bytes = latin1StringToBytes(input.content);
   if (bytes.byteLength > limits.maxCompressedBytes) {
     throwPdfParseError(
       'max_compressed_bytes_exceeded',
@@ -39,147 +37,14 @@ export async function parsePdfDocument(
     );
   }
 
-  const warnings: ParseWarning[] = [];
-
   try {
-    return await withProcessingTimeout(limits.maxProcessingMs, async () => {
-      const loadingTask = getDocument({
-        data: bytes,
-        useSystemFonts: true,
-        disableFontFace: true,
-        useWorkerFetch: false,
-        password: '',
-      });
-
-      const pdf = await loadingTask.promise;
-      const pageCount = pdf.numPages;
-
-      if (pageCount > limits.maxPages) {
-        await pdf.destroy();
-        throwPdfParseError(
-          'max_pages_exceeded',
-          `PDF has ${String(pageCount)} pages; maxPages is ${String(limits.maxPages)}.`,
-        );
-      }
-
-      const pageTexts: string[] = [];
-      for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
-        const page = await pdf.getPage(pageNumber);
-        const textContent = await page.getTextContent();
-        const raw = textFromTextContent(textContent);
-        pageTexts.push(joinHyphenatedLineBreaks(raw));
-        page.cleanup();
-      }
-
-      const metadataResult = await pdf.getMetadata();
-      const outline = await pdf.getOutline();
-      await pdf.destroy();
-
-      const fullText = pageTexts.join('\n\n');
-      if (fullText.trim() === '') {
-        throwPdfParseError(
-          'no_text',
-          'PDF contains no extractable text (scanned or image-only documents require OCR).',
-        );
-      }
-
-      if (fullText.length > limits.maxExtractedTextLength) {
-        throwPdfParseError(
-          'max_extracted_text_exceeded',
-          `Extracted text length ${String(fullText.length)} exceeds maxExtractedTextLength (${String(limits.maxExtractedTextLength)}).`,
-        );
-      }
-
-      const nextBlockId = createIdGenerator('b');
-      const blocks: ParsedBlock[] = [];
-      const provenance: BlockProvenanceMap = {};
-      const sourceParts: string[] = [];
-      let offset = 0;
-
-      for (let pageIndex = 0; pageIndex < pageTexts.length; pageIndex += 1) {
-        const pageNumber = pageIndex + 1;
-        if (pageIndex > 0) {
-          appendToSource(sourceParts, '\n\n');
-          offset += 2;
-        }
-
-        const paragraphs = splitParagraphs(pageTexts[pageIndex] ?? '');
-        for (
-          let paragraphIndex = 0;
-          paragraphIndex < paragraphs.length;
-          paragraphIndex += 1
-        ) {
-          if (paragraphIndex > 0) {
-            appendToSource(sourceParts, '\n');
-            offset += 1;
-          }
-          const paragraph = paragraphs[paragraphIndex]!;
-          if (paragraph.trim() === '') {
-            continue;
-          }
-          const blockStart = offset;
-          appendToSource(sourceParts, paragraph);
-          offset += paragraph.length;
-
-          const blockId = nextBlockId();
-          blocks.push({
-            id: blockId,
-            kind: 'paragraph',
-            text: paragraph,
-            range: { start: blockStart, end: offset },
-          });
-          provenance[blockId] = { page: pageNumber };
-        }
-      }
-
-      const sourceLength = offset;
-      const sections = buildSectionsFromHeadings([], sourceLength);
-
-      const info = metadataResult.info as Record<string, unknown> | null;
-      const title =
-        input.title ??
-        (typeof info?.['Title'] === 'string' && info['Title'].trim() !== ''
-          ? info['Title']
-          : undefined);
-
-      const frontmatter = {
-        ...blockProvenanceToFrontmatter(provenance),
-        pdf: {
-          pageCount,
-          ...(typeof info?.['Author'] === 'string'
-            ? { author: info['Author'] }
-            : {}),
-          ...(typeof info?.['Subject'] === 'string'
-            ? { subject: info['Subject'] }
-            : {}),
-          ...(typeof info?.['Keywords'] === 'string'
-            ? { keywords: info['Keywords'] }
-            : {}),
-          ...(outline !== null && outline.length > 0
-            ? { outlineItems: outline.length }
-            : {}),
-        },
-      };
-
-      return {
-        document: {
-          sourceLength,
-          metadata: {
-            title,
-            mimeType: input.mimeType ?? 'application/pdf',
-            encoding: input.encoding,
-            frontmatter,
-          },
-          blocks,
-          sections,
-          links: [],
-          tags: [],
-        },
-        warnings,
-      };
-    });
+    return await withProcessingTimeout(
+      limits.maxProcessingMs,
+      signal,
+      (operationSignal) => extractPdf(input, bytes, config, operationSignal),
+    );
   } catch (error) {
-    if (error instanceof Error && error.message === 'processing_timeout') {
+    if (error instanceof ProcessingTimeoutError) {
       throwPdfParseError(
         'processing_timeout',
         `PDF processing exceeded maxProcessingMs (${String(limits.maxProcessingMs)}).`,
@@ -201,16 +66,107 @@ export async function parsePdfDocument(
   }
 }
 
-function appendToSource(parts: string[], chunk: string): void {
-  parts.push(chunk);
-}
+async function extractPdf(
+  input: ParseDocumentInput,
+  bytes: Uint8Array,
+  { limits }: ParsePdfDocumentConfig,
+  signal: AbortSignal,
+): Promise<ParseDocumentResult> {
+  const loadingTask = getDocument({
+    data: bytes,
+    useSystemFonts: true,
+    disableFontFace: true,
+    useWorkerFetch: false,
+    password: '',
+  });
+  // `destroy` detiene el trabajo pendiente y libera la memoria del documento.
+  const release = () => void loadingTask.destroy().catch(() => undefined);
+  signal.addEventListener('abort', release, { once: true });
+  try {
+    const pdf = await loadingTask.promise;
+    const pageCount = pdf.numPages;
+    if (pageCount > limits.maxPages) {
+      throwPdfParseError(
+        'max_pages_exceeded',
+        `PDF has ${String(pageCount)} pages; maxPages is ${String(limits.maxPages)}.`,
+      );
+    }
 
-function splitParagraphs(pageText: string): string[] {
-  const normalized = pageText.replace(/\r\n/gu, '\n').trim();
-  if (normalized === '') {
-    return [];
+    const builder = new ExtractedDocumentBuilder();
+    const blocks: ParsedBlock[] = [];
+    const provenance: BlockProvenanceMap = {};
+    for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
+      signal.throwIfAborted();
+      const page = await pdf.getPage(pageNumber);
+      const paragraphs = paragraphsFromTextContent(await page.getTextContent());
+      page.cleanup();
+      for (const text of paragraphs) {
+        builder.separate('\n\n');
+        const block = builder.paragraph({ text, links: [] });
+        if (block !== undefined) {
+          blocks.push(block);
+          provenance[block.id] = { page: pageNumber };
+        }
+      }
+      if (builder.length > limits.maxExtractedTextLength) {
+        throwPdfParseError(
+          'max_extracted_text_exceeded',
+          `Extracted text exceeds maxExtractedTextLength (${String(limits.maxExtractedTextLength)}).`,
+        );
+      }
+    }
+    if (blocks.length === 0) {
+      throwPdfParseError(
+        'no_text',
+        'PDF contains no extractable text (scanned or image-only documents require OCR).',
+      );
+    }
+
+    const info = (await pdf.getMetadata()).info as Record<string, unknown>;
+    const readInfo = (key: string): string | undefined => {
+      const value = info[key];
+      return typeof value === 'string' && value.trim() !== ''
+        ? value.trim()
+        : undefined;
+    };
+    const outline = await readOutline(pdf, signal);
+    const properties = {
+      author: readInfo('Author'),
+      subject: readInfo('Subject'),
+      keywords: readInfo('Keywords'),
+      created: readInfo('CreationDate'),
+      modified: readInfo('ModDate'),
+    };
+
+    return {
+      document: {
+        ...builder.finish(),
+        metadata: {
+          title: input.title ?? readInfo('Title'),
+          mimeType: input.mimeType ?? 'application/pdf',
+          encoding: input.encoding,
+          frontmatter: {
+            ...blockProvenanceToFrontmatter(provenance),
+            pdf: {
+              pageCount,
+              ...Object.fromEntries(
+                Object.entries(properties).filter(
+                  (entry): entry is [string, string] => entry[1] !== undefined,
+                ),
+              ),
+              ...(outline.length > 0 ? { outline } : {}),
+            },
+          },
+        },
+        blocks,
+        tags: [],
+      },
+      warnings: [],
+    };
+  } finally {
+    signal.removeEventListener('abort', release);
+    release();
   }
-  return normalized.split(/\n/u).filter((line) => line.trim() !== '');
 }
 
 function isEncryptedPdfError(error: unknown): boolean {

@@ -19,6 +19,8 @@ export interface WebSourceOptions extends SsrfGuardOptions {
   readonly discovery: WebDiscoveryMode;
   readonly limits: WebCrawlLimits;
   readonly respectRobots?: boolean | undefined;
+  /** Tamaño máximo de cada respuesta; por defecto 64 MiB. */
+  readonly maxBodyBytes?: number | undefined;
   readonly fetch?: FetchLike | undefined;
   readonly name?: string | undefined;
 }
@@ -34,6 +36,12 @@ export interface HttpApiPagination {
 }
 
 export interface HttpApiDocument {
+  /**
+   * Identificador estable en la API. Sin él, el documento se identifica por su posición
+   * en la página y cambiará si se insertan otros antes.
+   */
+  readonly id?: string | undefined;
+  readonly modifiedAt?: string | undefined;
   readonly content: string;
   readonly title?: string | undefined;
   readonly mimeType?: string | undefined;
@@ -42,6 +50,8 @@ export interface HttpApiDocument {
 
 export interface HttpApiSourceOptions extends SsrfGuardOptions {
   readonly url: string;
+  /** Tamaño máximo de cada respuesta; por defecto 64 MiB. */
+  readonly maxBodyBytes?: number | undefined;
   readonly method?: string | undefined;
   readonly headers?: Readonly<Record<string, string>> | undefined;
   readonly body?: string | undefined;

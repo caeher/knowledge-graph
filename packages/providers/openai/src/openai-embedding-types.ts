@@ -18,7 +18,8 @@ export interface OpenAiCompatibleEmbeddingOptions extends PrepareEmbeddingTextOp
   readonly organization?: string | undefined;
   readonly project?: string | undefined;
   /**
-   * Dimensión enviada a la API cuando el modelo la admite (p. ej. text-embedding-3).
+   * Dimensión enviada a la API. Si se omite, solo se envía a los modelos
+   * text-embedding-3; indíquela para otros que la admitan.
    * Debe coincidir con {@link OpenAiCompatibleEmbeddingOptions.embeddingVectorSpace.dimensions}.
    */
   readonly requestDimensions?: number | undefined;

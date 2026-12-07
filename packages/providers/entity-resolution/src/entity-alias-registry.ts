@@ -7,12 +7,10 @@ function registryKey(type: EntityExtractionType, surface: string): string {
   return `${type}\0${normalizeCanonicalKey(surface)}`;
 }
 
-/**
- * Índice de alias declarados por el usuario hacia una forma canónica por tipo.
- */
+/** Índice de alias declarados por el usuario hacia una forma canónica por tipo. */
 export class EntityAliasRegistry {
   private readonly termToCanonical = new Map<string, string>();
-  private readonly canonicalAliases = new Map<string, ReadonlySet<string>>();
+  private readonly canonicalAliases = new Map<string, Set<string>>();
 
   static fromDictionary(
     entries: readonly EntityResolutionDictionaryEntry[],
@@ -26,14 +24,12 @@ export class EntityAliasRegistry {
 
   registerEntry(entry: EntityResolutionDictionaryEntry): void {
     const canonicalKey = registryKey(entry.type, entry.canonical);
-    this.canonicalAliases.set(
-      canonicalKey,
-      new Set(entry.aliases.map((alias) => normalizeCanonicalKey(alias))),
-    );
-    for (const alias of entry.aliases) {
-      this.termToCanonical.set(registryKey(entry.type, alias), entry.canonical);
+    const aliases = this.canonicalAliases.get(canonicalKey) ?? new Set();
+    this.canonicalAliases.set(canonicalKey, aliases);
+    for (const term of [entry.canonical, ...entry.aliases]) {
+      aliases.add(term);
+      this.termToCanonical.set(registryKey(entry.type, term), entry.canonical);
     }
-    this.termToCanonical.set(canonicalKey, entry.canonical);
   }
 
   lookupCanonical(
@@ -43,30 +39,25 @@ export class EntityAliasRegistry {
     return this.termToCanonical.get(registryKey(type, surface));
   }
 
+  /** `undefined` si el diccionario no conoce ambos nombres. */
   sameCanonical(
     type: EntityExtractionType,
     left: string,
     right: string,
-  ): boolean {
+  ): boolean | undefined {
     const leftCanonical = this.lookupCanonical(type, left);
     const rightCanonical = this.lookupCanonical(type, right);
-    if (leftCanonical === undefined || rightCanonical === undefined) {
-      return false;
-    }
-    return (
-      normalizeCanonicalKey(leftCanonical) ===
-      normalizeCanonicalKey(rightCanonical)
-    );
+    return leftCanonical === undefined || rightCanonical === undefined
+      ? undefined
+      : normalizeCanonicalKey(leftCanonical) ===
+          normalizeCanonicalKey(rightCanonical);
   }
 
+  /** Alias tal como los escribió el usuario, incluida la forma canónica. */
   aliasesForCanonical(
     type: EntityExtractionType,
     canonical: string,
   ): readonly string[] {
-    const stored = this.canonicalAliases.get(registryKey(type, canonical));
-    if (stored === undefined) {
-      return [];
-    }
-    return [...stored].sort();
+    return [...(this.canonicalAliases.get(registryKey(type, canonical)) ?? [])];
   }
 }

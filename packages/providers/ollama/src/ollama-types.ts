@@ -34,6 +34,7 @@ export interface OllamaChatRequest {
 
 export interface OllamaChatResponse {
   readonly message?: { readonly role: string; readonly content: string };
+  readonly error?: unknown;
   readonly done?: boolean | undefined;
   readonly done_reason?: string | undefined;
   readonly prompt_eval_count?: number | undefined;

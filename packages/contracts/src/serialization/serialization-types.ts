@@ -7,6 +7,7 @@ import type {
 } from '@knowledge-graph/graph-model';
 
 import type { GraphStorageMetrics } from '../graph-storage/graph-storage-types.js';
+import type { VectorCollectionVectorSpace } from '../vector-storage/vector-storage-types.js';
 
 /** Versión actual del sobre de archivo JSON/JSONL (distinta del esquema del grafo). */
 export const KNOWLEDGE_GRAPH_SNAPSHOT_FILE_VERSION = 1 as const;
@@ -48,6 +49,12 @@ export interface GraphSnapshotVectorRecord {
   readonly metadata: JsonObject;
 }
 
+/** Espacio de una colección exportada, necesario para recrearla al importar. */
+export interface GraphSnapshotVectorCollection {
+  readonly name: string;
+  readonly vectorSpace: VectorCollectionVectorSpace;
+}
+
 /** Carga útil versionada lista para serializar o persistir. */
 export interface GraphSnapshotExportPayload {
   readonly metadata: GraphMetadata;
@@ -55,6 +62,8 @@ export interface GraphSnapshotExportPayload {
   readonly edges: readonly GraphEdge[];
   readonly communities: readonly Community[];
   readonly metrics?: GraphStorageMetrics | undefined;
+  readonly vectorCollections?:
+    readonly GraphSnapshotVectorCollection[] | undefined;
   readonly vectors?: readonly GraphSnapshotVectorRecord[] | undefined;
 }
 

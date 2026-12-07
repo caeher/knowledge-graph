@@ -19,6 +19,7 @@
     "@knowledge-graph/contracts": "workspace:*",
     "@knowledge-graph/event-system": "workspace:*",
     "@knowledge-graph/graph-model": "workspace:*",
+    "@knowledge-graph/memory-engine": "workspace:*",
     "@knowledge-graph/pipeline": "workspace:*",
     "@knowledge-graph/query-engine": "workspace:*"
   },

@@ -3,6 +3,7 @@ import {
   KnowledgeGraphProviderError,
   KnowledgeGraphValidationError,
   resolveEmbeddingProviderLimits,
+  withEmbedSignal,
   type EmbeddingEmbedInput,
   type EmbeddingEmbedOptions,
   type EmbeddingEmbedResult,
@@ -26,6 +27,8 @@ import type {
 } from './gemini-embedding-types.js';
 import { joinBaseUrl, resolveFetch } from './gemini-http.js';
 
+/** Máximo de textos que admite la API en una petición. */
+const MAX_API_BATCH_SIZE = 100;
 const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com';
 
 function chunkArray<T>(
@@ -51,6 +54,11 @@ function resolveModelId(
     );
   }
   return model;
+}
+
+function normalizeL2(vector: readonly number[]): readonly number[] {
+  const norm = Math.hypot(...vector);
+  return norm === 0 ? vector : vector.map((value) => value / norm);
 }
 
 function resolveTaskType(
@@ -193,9 +201,8 @@ export function createGeminiEmbeddingProvider(
       ctx: ProcessingContext,
       embedOptions?: EmbeddingEmbedOptions | undefined,
     ): Promise<EmbeddingEmbedResult> {
-      if (embedOptions?.signal?.aborted === true) {
-        throwIfEmbeddingAborted(embedOptions.signal);
-      }
+      const callContext = withEmbedSignal(ctx, embedOptions);
+      throwIfEmbeddingAborted(callContext.signal);
       const model = resolveModelId(input, options.defaultModel, space.model);
       const preparedItems = input.items.map((item) => ({
         text: prepareEmbeddingText(item.text, item.kind, options),
@@ -203,7 +210,7 @@ export function createGeminiEmbeddingProvider(
       }));
       const { maxBatchSize } = resolveEmbeddingProviderLimits(
         options,
-        preparedItems.length || 1,
+        MAX_API_BATCH_SIZE,
       );
       const batches = chunkArray(preparedItems, maxBatchSize);
       const vectors: (readonly number[])[] = [];
@@ -217,7 +224,7 @@ export function createGeminiEmbeddingProvider(
             outputDimensionality,
           })),
         };
-        const payload = await postBatchEmbed(model, requestBody, ctx);
+        const payload = await postBatchEmbed(model, requestBody, callContext);
         const rows = payload.embeddings ?? [];
         if (rows.length !== batch.length) {
           throw new KnowledgeGraphProviderError(
@@ -231,7 +238,11 @@ export function createGeminiEmbeddingProvider(
           );
         }
         for (const row of rows) {
-          vectors.push(row.values ?? []);
+          const values = row.values ?? [];
+          // Gemini solo normaliza los vectores de dimensión completa.
+          vectors.push(
+            space.normalization !== 'none' ? normalizeL2(values) : values,
+          );
         }
       }
 

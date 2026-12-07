@@ -13,6 +13,7 @@ export type {
   GraphImportMode,
   GraphSnapshotExportPayload,
   GraphSnapshotIncludeOptions,
+  GraphSnapshotVectorCollection,
   GraphSnapshotVectorRecord,
   KnowledgeGraphSnapshotFileVersion,
   SerializationExportResult,
@@ -30,9 +31,9 @@ export {
 export {
   exportSnapshotToJson,
   exportSnapshotToJsonl,
-  importSnapshotFromSource,
   JSON_SNAPSHOT_FORMAT_DESCRIPTOR,
   JSONL_SNAPSHOT_FORMAT_DESCRIPTOR,
   resolveSerializationExport,
   buildVersionedSnapshotDocument,
 } from './json-snapshot-codec.js';
+export { importSnapshotFromSource } from './snapshot-import.js';

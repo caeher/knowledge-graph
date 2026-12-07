@@ -26,6 +26,10 @@ export interface GraphQuerySource {
   ): AsyncIterable<GraphStorageTraversalStep>;
   readonly supportsNativeTraversal: boolean;
   getNode(id: string): Promise<GraphNode | undefined>;
+  /** Lectura por lotes; si falta, se recurre a `getNode`. */
+  getNodes?(
+    ids: readonly string[],
+  ): Promise<readonly (GraphNode | undefined)[]>;
   listNodes?(
     query: GraphStorageListNodesQuery,
   ): Promise<GraphStoragePage<GraphNode>>;

@@ -1,4 +1,5 @@
-import { stringifyForJson } from '../serialize.js';
+import { serializeCanonicalJson } from '@knowledge-graph/graph-model';
+
 import { sha256Hex } from '../llm/digest.js';
 import type { EmbeddingTextKind } from './embedding-types.js';
 
@@ -6,6 +7,9 @@ export interface BuildEmbeddingResultCacheKeyInput {
   readonly providerName: string;
   readonly providerVersion: string;
   readonly model: string;
+  /** Un mismo modelo puede producir espacios distintos según su configuración. */
+  readonly dimensions?: number | undefined;
+  readonly normalization?: string | undefined;
   readonly textKind: EmbeddingTextKind;
   readonly textContentHash: string;
 }
@@ -20,10 +24,12 @@ export async function buildEmbeddingResultCacheKey(
     providerName: input.providerName,
     providerVersion: input.providerVersion,
     model: input.model,
+    dimensions: input.dimensions ?? null,
+    normalization: input.normalization ?? null,
     textKind: input.textKind,
     textContentHash: input.textContentHash,
   };
-  return sha256Hex(stringifyForJson(payload));
+  return sha256Hex(serializeCanonicalJson(payload));
 }
 
 export async function hashEmbeddingTextForCache(text: string): Promise<string> {

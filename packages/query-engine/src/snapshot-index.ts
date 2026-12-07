@@ -5,8 +5,6 @@ import type {
   GraphSnapshot,
 } from '@knowledge-graph/graph-model';
 
-import { edgeDirectionMatches } from './neighbor-utils.js';
-
 export interface SnapshotIndex {
   readonly nodesById: ReadonlyMap<string, GraphNode>;
   readonly edgesById: ReadonlyMap<string, GraphEdge>;
@@ -129,11 +127,6 @@ export function collectSnapshotNeighborEdges(
       continue;
     }
     if (edgeTypes !== undefined && !edgeTypes.includes(edge.type)) {
-      continue;
-    }
-    if (
-      !nodeIds.some((nodeId) => edgeDirectionMatches(edge, nodeId, direction))
-    ) {
       continue;
     }
     edges.push(edge);

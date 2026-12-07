@@ -9,7 +9,16 @@ export function assertVectorDimensions(
   path: string,
 ): void {
   if (vector.length === expectedDimensions) {
-    return;
+    const invalid = vector.findIndex((value) => !Number.isFinite(value));
+    if (invalid === -1) {
+      return;
+    }
+    throw new KnowledgeGraphValidationError([
+      {
+        path: `${path}[${String(invalid)}]`,
+        reason: 'Expected a finite number.',
+      },
+    ]);
   }
 
   const issues: ValidationIssue[] = [

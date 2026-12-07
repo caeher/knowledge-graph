@@ -5,14 +5,20 @@ import type {
   ExtractKeywordsOptions,
   ExtractKeywordsResult,
   KeywordExtractionMethod,
+  KeywordFilterOptions,
 } from './keyword-types.js';
 import type { TfidfCorpus } from './tfidf-corpus.js';
 
-export interface KeywordProviderOptions {
+/** Los filtros y stopwords son los predeterminados de cada llamada. */
+export interface KeywordProviderOptions
+  extends
+    KeywordFilterOptions,
+    Pick<
+      ExtractKeywordsOptions,
+      'additionalStopwords' | 'stopwordsByLanguage'
+    > {
   readonly defaultMethod?: KeywordExtractionMethod | undefined;
   readonly corpus?: TfidfCorpus | undefined;
-  readonly maxKeywords?: ExtractKeywordsOptions['maxKeywords'];
-  readonly minScore?: ExtractKeywordsOptions['minScore'];
 }
 
 export interface KeywordProvider extends Provider<'keyword'> {

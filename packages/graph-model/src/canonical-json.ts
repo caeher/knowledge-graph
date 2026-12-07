@@ -47,7 +47,13 @@ export function canonicalizeJsonValue(value: JsonValue): JsonValue {
   const keys = Object.keys(value).sort();
   const result: { [key: string]: JsonValue } = {};
   for (const key of keys) {
-    result[key] = canonicalizeJsonValue(value[key] as JsonValue);
+    // defineProperty evita que una clave `__proto__` se pierda como prototipo.
+    Object.defineProperty(result, key, {
+      value: canonicalizeJsonValue(value[key] as JsonValue),
+      configurable: true,
+      enumerable: true,
+      writable: true,
+    });
   }
   return result;
 }
@@ -57,5 +63,5 @@ export function canonicalizeJsonValue(value: JsonValue): JsonValue {
  * No usa `JSON.stringify` en objetos porque reordena índices array-like.
  */
 export function serializeCanonicalJson(value: JsonValue): string {
-  return serializeValue(canonicalizeJsonValue(value));
+  return serializeValue(value);
 }

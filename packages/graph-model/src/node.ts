@@ -5,6 +5,7 @@ import {
   type Provenance,
   type ProvenanceInput,
 } from './provenance.js';
+import { assertFiniteWeight } from './validation.js';
 
 /** Nodo del grafo con metadatos y procedencia serializables. */
 export interface GraphNode {
@@ -49,6 +50,9 @@ export function normalizeNodeInput(
   input: NodeInput,
   options: NormalizeNodeOptions = {},
 ): GraphNode {
+  const weight = input.weight ?? DEFAULT_NODE_WEIGHT;
+  assertFiniteWeight(weight);
+
   const now = options.now ?? new Date().toISOString();
   const createdAt = isoTimestamp(input.createdAt, now);
   const updatedAt = isoTimestamp(input.updatedAt, createdAt);
@@ -61,7 +65,7 @@ export function normalizeNodeInput(
     type: input.type,
     label: input.label,
     aliases: [...(input.aliases ?? [])],
-    weight: input.weight ?? DEFAULT_NODE_WEIGHT,
+    weight,
     properties: { ...(input.properties ?? {}) },
     metadata: { ...(input.metadata ?? {}) },
     provenance,

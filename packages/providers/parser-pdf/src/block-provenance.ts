@@ -1,3 +1,7 @@
+import type {
+  ParsedDocument,
+  SourceTextRange,
+} from '@knowledge-graph/contracts';
 import type { JsonObject } from '@knowledge-graph/graph-model';
 
 /** Clave en `metadata.frontmatter` con procedencia por bloque. */
@@ -38,4 +42,24 @@ export function readBlockProvenancePage(
   return typeof page === 'number' && Number.isInteger(page) && page > 0
     ? page
     : undefined;
+}
+
+/** Páginas que cubre un rango de `document.text`, por ejemplo el de un chunk. */
+export function readPagesInRange(
+  document: ParsedDocument,
+  range: SourceTextRange,
+): number[] {
+  const pages = new Set<number>();
+  for (const block of document.blocks) {
+    if (block.range.start < range.end && range.start < block.range.end) {
+      const page = readBlockProvenancePage(
+        document.metadata.frontmatter,
+        block.id,
+      );
+      if (page !== undefined) {
+        pages.add(page);
+      }
+    }
+  }
+  return [...pages].sort((left, right) => left - right);
 }

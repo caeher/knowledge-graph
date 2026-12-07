@@ -81,25 +81,61 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
   /kge/v1/relationships/extract:
     post:
-      summary: Extraer relaciones (reservado)
+      summary: Extraer relaciones entre entidades
       operationId: extractRelationships
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RelationshipExtractRequest'
       responses:
-        '501':
-          description: No implementado en v1 del cliente
+        '200':
+          description: Relaciones con evidencia
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelationshipExtractResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
   /kge/v1/communities/detect:
     post:
-      summary: Detectar comunidades (reservado)
+      summary: Detectar comunidades
       operationId: detectCommunities
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommunityDetectRequest'
       responses:
-        '501':
-          description: No implementado en v1 del cliente
+        '200':
+          description: Comunidades detectadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityDetectResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
   /kge/v1/analytics/run:
     post:
-      summary: Ejecutar análisis (reservado)
+      summary: Calcular métricas del grafo
       operationId: runAnalytics
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalyticsRunRequest'
       responses:
-        '501':
-          description: No implementado en v1 del cliente
+        '200':
+          description: Valor de cada métrica por nodo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsRunResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
 components:
   responses:
     ErrorResponse:
@@ -133,10 +169,52 @@ components:
               - analytics.run
         entity:
           type: object
+          required: [methods]
+          properties:
+            methods:
+              type: array
+              items:
+                $ref: '#/components/schemas/EntityMethod'
+            allowedTypes:
+              type: array
+              items:
+                $ref: '#/components/schemas/EntityType'
         keyword:
           type: object
+          required: [methods]
+          properties:
+            methods:
+              type: array
+              items:
+                $ref: '#/components/schemas/KeywordMethod'
+            maxKeywords:
+              type: integer
+              minimum: 1
         embedding:
           type: object
+          required: [model, dimensions]
+          properties:
+            model:
+              type: string
+            dimensions:
+              type: integer
+              minimum: 1
+            normalization:
+              type: string
+              enum: [none, l2]
+              default: none
+            maxBatchSize:
+              type: integer
+              minimum: 1
+    EntityMethod:
+      type: string
+      enum: [dictionary, rules, llm]
+    EntityType:
+      type: string
+      enum: [person, organization, location, technology, concept]
+    KeywordMethod:
+      type: string
+      enum: [tf-idf, yake]
     TextRange:
       type: object
       required: [start, end]
@@ -161,6 +239,12 @@ components:
           $ref: '#/components/schemas/TextRange'
         schema:
           type: object
+          required: [allowedTypes]
+          properties:
+            allowedTypes:
+              type: array
+              items:
+                $ref: '#/components/schemas/EntityType'
         model:
           type: string
     EntityMention:
@@ -170,7 +254,7 @@ components:
         text:
           type: string
         type:
-          type: string
+          $ref: '#/components/schemas/EntityType'
         confidence:
           type: number
           minimum: 0
@@ -178,8 +262,7 @@ components:
         range:
           $ref: '#/components/schemas/TextRange'
         method:
-          type: string
-          enum: [dictionary, rules, llm]
+          $ref: '#/components/schemas/EntityMethod'
         canonical:
           type: string
     EntityExtractResponse:
@@ -208,6 +291,51 @@ components:
           type: string
         options:
           type: object
+          properties:
+            method:
+              $ref: '#/components/schemas/KeywordMethod'
+            maxKeywords:
+              type: integer
+              minimum: 0
+            minScore:
+              type: number
+              minimum: 0
+              maximum: 1
+            minTermLength:
+              type: integer
+            maxTermLength:
+              type: integer
+            maxNgram:
+              type: integer
+              minimum: 1
+            minFrequency:
+              type: integer
+            additionalStopwords:
+              type: array
+              items:
+                type: string
+    Keyword:
+      type: object
+      required: [canonical, score, method, appearances]
+      properties:
+        canonical:
+          type: string
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+        method:
+          $ref: '#/components/schemas/KeywordMethod'
+        appearances:
+          type: array
+          items:
+            type: object
+            required: [surface, range]
+            properties:
+              surface:
+                type: string
+              range:
+                $ref: '#/components/schemas/TextRange'
     KeywordExtractResponse:
       type: object
       required: [documentId, language, method, keywords]
@@ -217,12 +345,11 @@ components:
         language:
           type: string
         method:
-          type: string
-          enum: [tf-idf, yake]
+          $ref: '#/components/schemas/KeywordMethod'
         keywords:
           type: array
           items:
-            type: object
+            $ref: '#/components/schemas/Keyword'
     EmbeddingEmbedRequest:
       type: object
       required: [items]
@@ -252,6 +379,166 @@ components:
             type: array
             items:
               type: number
+    RelationshipExtractRequest:
+      type: object
+      required: [documentId, chunkId, text, chunkRange, entities]
+      properties:
+        documentId:
+          type: string
+        chunkId:
+          type: string
+        text:
+          type: string
+        chunkRange:
+          $ref: '#/components/schemas/TextRange'
+        entities:
+          type: array
+          items:
+            type: object
+            required: [id, text, type, range]
+            properties:
+              id:
+                type: string
+              text:
+                type: string
+              type:
+                $ref: '#/components/schemas/EntityType'
+              range:
+                $ref: '#/components/schemas/TextRange'
+        schema:
+          type: object
+          required: [allowedTypes]
+          properties:
+            allowedTypes:
+              type: array
+              items:
+                type: string
+        model:
+          type: string
+    RelationshipExtractResponse:
+      type: object
+      required: [documentId, chunkId, relationships]
+      properties:
+        documentId:
+          type: string
+        chunkId:
+          type: string
+        relationships:
+          type: array
+          items:
+            type: object
+            required: [source, target, type, confidence, evidence]
+            properties:
+              source:
+                type: string
+              target:
+                type: string
+              type:
+                type: string
+              confidence:
+                type: number
+                minimum: 0
+                maximum: 1
+              evidence:
+                type: object
+                required: [text, range]
+                properties:
+                  text:
+                    type: string
+                  range:
+                    $ref: '#/components/schemas/TextRange'
+    GraphNode:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+    GraphEdge:
+      type: object
+      required: [source, target]
+      properties:
+        source:
+          type: string
+        target:
+          type: string
+        weight:
+          type: number
+          default: 1
+        directed:
+          type: boolean
+          default: true
+    CommunityDetectRequest:
+      type: object
+      required: [nodes, edges]
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/GraphNode'
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/GraphEdge'
+        options:
+          type: object
+          properties:
+            algorithm:
+              type: string
+            resolution:
+              type: number
+            seed:
+              type: integer
+    CommunityDetectResponse:
+      type: object
+      required: [algorithm, communities]
+      properties:
+        algorithm:
+          type: string
+        communities:
+          type: array
+          items:
+            type: object
+            required: [id, nodeIds]
+            properties:
+              id:
+                type: string
+              level:
+                type: integer
+                minimum: 0
+              parentId:
+                type: string
+              nodeIds:
+                type: array
+                items:
+                  type: string
+        modularity:
+          type: number
+    AnalyticsRunRequest:
+      type: object
+      required: [nodes, edges, metrics]
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/GraphNode'
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/GraphEdge'
+        metrics:
+          type: array
+          items:
+            type: string
+    AnalyticsRunResponse:
+      type: object
+      required: [metrics]
+      properties:
+        metrics:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: number
     ErrorBody:
       type: object
       required: [error]
@@ -268,3 +555,9 @@ components:
               type: array
               items:
                 type: object
+                required: [path, reason]
+                properties:
+                  path:
+                    type: string
+                  reason:
+                    type: string

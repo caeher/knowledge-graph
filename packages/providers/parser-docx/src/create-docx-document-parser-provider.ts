@@ -38,6 +38,9 @@ function resolveLimits(
     maxCompressedBytes:
       merged.maxCompressedBytes ??
       DEFAULT_DOCX_PARSER_LIMITS.maxCompressedBytes,
+    maxUncompressedBytes:
+      merged.maxUncompressedBytes ??
+      DEFAULT_DOCX_PARSER_LIMITS.maxUncompressedBytes,
     maxCompressionRatio:
       merged.maxCompressionRatio ??
       DEFAULT_DOCX_PARSER_LIMITS.maxCompressionRatio,
@@ -98,9 +101,8 @@ export function createDocxDocumentParserProvider(
       ctx: ProcessingContext,
       _options?: ParseDocumentOptions | undefined,
     ) {
-      void ctx;
       void _options;
-      return parseDocxDocument(input, config);
+      return parseDocxDocument(input, config, ctx.signal);
     },
   };
 }

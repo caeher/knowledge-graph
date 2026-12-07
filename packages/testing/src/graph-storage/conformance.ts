@@ -1,4 +1,5 @@
 import {
+  compareIds,
   supports,
   type GraphStorageProvider,
   type ProcessingContext,
@@ -195,7 +196,25 @@ export function defineGraphStorageConformanceSuite(
         (node) => node.id,
       );
       expect(new Set(ids).size).toBe(5);
-      expect(ids).toEqual([...ids].sort((a, b) => a.localeCompare(b)));
+      expect(ids).toEqual([...ids].sort(compareIds));
+    });
+
+    it('pagina sin omitir identificadores con mayúsculas o acentos', async () => {
+      const expected = ['Z', 'a', 'B', 'é', '_', '1'].map((id) => `mix-${id}`);
+      await provider.upsertNodes(
+        expected.map((id) =>
+          normalizeNodeInput({ id, type: 'entity', label: id }),
+        ),
+        workspaceA,
+      );
+      const ids: string[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await provider.listNodes({ limit: 1, cursor }, workspaceA);
+        ids.push(...page.items.map((node) => node.id));
+        cursor = page.nextCursor;
+      } while (cursor !== undefined && ids.length <= expected.length);
+      expect(ids).toEqual([...expected].sort(compareIds));
     });
 
     it('recorre nodos con iterador asíncrono', async () => {
@@ -213,10 +232,7 @@ export function defineGraphStorageConformanceSuite(
       )) {
         collected.push(node.id);
       }
-      expect([...collected].sort((a, b) => a.localeCompare(b))).toEqual([
-        'n-it-1',
-        'n-it-2',
-      ]);
+      expect([...collected].sort(compareIds)).toEqual(['n-it-1', 'n-it-2']);
     });
 
     describe('capacidad cascade-delete', () => {

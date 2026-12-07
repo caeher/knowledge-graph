@@ -10,7 +10,7 @@ exacta, difusa y —de forma opcional— semántica con contexto.
 - Alias declarados por el usuario (diccionario) fusionan de forma determinista.
 - Similitud difusa combinando Jaro-Winkler y Jaccard sobre n-gramas de caracteres (sin BM25).
 - Umbrales configurables por tipo de entidad; zona intermedia de revisión.
-- Restricciones: tipos distintos nunca fusionan; pares en `neverMergePairs`; siglas cortas y prefijos no fusionan solo por difusa.
+- Restricciones: tipos distintos nunca fusionan; pares en `neverMergePairs`; siglas cortas, prefijos y números distintos (`Python 2`/`Python 3`) no fusionan solo por difusa. Los pares excluidos se respetan también de forma transitiva y prevalecen sobre el diccionario.
 - Resolución semántica (`createSemanticEntityResolutionProvider`): vecinos vía `VectorStorageProvider`, representación nombre+tipo+contexto, combinación ponderada de señales y verificación LLM opcional para casos dudosos.
 
 ## Resolución semántica
@@ -36,9 +36,15 @@ await resolver.resolveMentions(
       context: 'El planeta Mercurio orbita cerca del Sol.',
     },
   ],
-  { executionId: 'run-1', workspace: { root: '/data' } },
+  ctx, // ProcessingContext
 );
 ```
+
+- Cada cluster indica sus `mentionIds`. `pendingReview` contiene como máximo un par por cada dos clusters.
+- El mismo nombre con contextos incompatibles no se fusiona, tampoco a través de otra mención.
+- Nombres que no se parecen nunca se fusionan solo por sus vectores: si son muy similares pasan a revisión, donde puede decidir el LLM (`llmVerification`) o una persona.
+- Los vectores de las menciones son temporales y usan una colección propia.
+- **Calibración:** `semanticGuards` depende del modelo de embeddings. Los valores predeterminados son un punto de partida; el conjunto de evaluación de CI usa vectores simulados y comprueba la combinación de señales, no un modelo real. Mide el tuyo con `measureEntityResolutionEvaluation`.
 
 ## Uso
 

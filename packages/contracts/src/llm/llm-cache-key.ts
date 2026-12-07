@@ -1,4 +1,5 @@
-import { stringifyForJson } from '../serialize.js';
+import { serializeCanonicalJson } from '@knowledge-graph/graph-model';
+
 import { sha256Hex } from './digest.js';
 import type { DelimitedDocumentPromptTemplate } from './llm-prompt.js';
 
@@ -32,7 +33,7 @@ export async function buildLlmResultCacheKey(
     schemaFingerprint: input.schemaFingerprint,
     configHash: input.configHash ?? '',
   };
-  return sha256Hex(stringifyForJson(payload));
+  return sha256Hex(serializeCanonicalJson(payload));
 }
 
 export async function hashDocumentContentForLlmCache(

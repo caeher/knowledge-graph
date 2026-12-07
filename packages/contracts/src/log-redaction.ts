@@ -10,7 +10,7 @@ export interface LogRedactionOptions {
 }
 
 const DOCUMENT_CONTENT_KEY =
-  /^(content|text|body|raw(?:Content|Text)?|source(?:Text|Content)?|chunk(?:Text|Content)?|fullText|markdown|html)$/i;
+  /^(contents?|texts?|body|raw(?:Content|Text)?|source(?:Text|Content)?|chunk(?:Text|Content)?|fullText|rawText|markdown|html|prompts?|quotes?|snippets?|excerpts?)$/i;
 
 export function isDocumentContentKey(key: string): boolean {
   return DOCUMENT_CONTENT_KEY.test(key);

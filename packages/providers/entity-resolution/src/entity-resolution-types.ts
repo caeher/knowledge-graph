@@ -58,8 +58,12 @@ export interface EntityResolutionScoredPair {
   /** Componente difusa (0 si la fusión difusa estaba bloqueada). */
   readonly fuzzyScore: number;
   readonly fuzzyBlocked: boolean;
+  /** Tipos incompatibles, canónicos o versiones distintos, o par excluido: ninguna señal lo fusiona. */
+  readonly neverMerge: boolean;
   /** Similitud semántica contextual en [0, 1] (0 si no aplica). */
   readonly semanticScore: number;
+  /** El contexto aconseja que decida una persona o un LLM. */
+  readonly semanticReview: boolean;
   /** La semántica no puede fusionar por sí sola (superficies distintas). */
   readonly semanticAloneBlocked: boolean;
   /** Homónimo: misma superficie pero contexto semántico incompatible. */
@@ -75,12 +79,15 @@ export interface EntityResolutionCluster {
   readonly canonical: string;
   readonly type: EntityExtractionType;
   readonly surfaces: readonly string[];
-  /** Alias declarados en diccionario que pertenecen al cluster. */
+  /** Menciones agrupadas; solo al resolver menciones. */
+  readonly mentionIds?: readonly string[] | undefined;
+  /** Alias declarados en el diccionario y formas encontradas. */
   readonly aliases: readonly string[];
 }
 
 export interface EntityResolutionResult {
   readonly clusters: readonly EntityResolutionCluster[];
+  /** Pares dudosos, como máximo uno entre cada dos clusters. */
   readonly pendingReview: readonly EntityResolutionPairDecision[];
 }
 

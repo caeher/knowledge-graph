@@ -6,70 +6,39 @@ export function assertNotAborted(signal: AbortSignal): void {
   }
 }
 
-/** Ejecuta `fn` sobre cada elemento con un límite de concurrencia y soporte de cancelación. */
+/**
+ * Ejecuta `fn` sobre cada elemento con un límite de concurrencia. Tras el primer error
+ * o la cancelación no inicia más elementos y espera a los que están en curso.
+ */
 export async function mapWithConcurrency<T, R>(
   items: readonly T[],
   concurrency: number,
   signal: AbortSignal,
   fn: (item: T, index: number) => Promise<R>,
 ): Promise<R[]> {
-  if (items.length === 0) {
-    return [];
-  }
-  const limit = Math.max(1, concurrency);
-  const results: R[] = new Array(items.length);
+  const results: R[] = new Array<R>(items.length);
+  const failures: unknown[] = [];
   let nextIndex = 0;
-  let active = 0;
-  let rejection: unknown;
 
-  return new Promise<R[]>((resolve, reject) => {
-    const finalize = (error?: unknown) => {
-      if (error !== undefined) {
-        rejection = error;
+  const worker = async (): Promise<void> => {
+    while (nextIndex < items.length && failures.length === 0) {
+      const index = nextIndex;
+      nextIndex += 1;
+      try {
+        assertNotAborted(signal);
+        results[index] = await fn(items[index] as T, index);
+      } catch (error) {
+        failures.push(error);
       }
-      if (rejection !== undefined && active === 0) {
-        reject(rejection);
-      } else if (
-        rejection === undefined &&
-        nextIndex >= items.length &&
-        active === 0
-      ) {
-        resolve(results);
-      }
-    };
+    }
+  };
 
-    const launch = () => {
-      while (active < limit && nextIndex < items.length) {
-        if (signal.aborted) {
-          finalize(
-            new KnowledgeGraphCancelledError(
-              'Pipeline execution was cancelled.',
-            ),
-          );
-          return;
-        }
-        const current = nextIndex;
-        nextIndex += 1;
-        active += 1;
-        const item = items[current];
-        if (item === undefined) {
-          active -= 1;
-          continue;
-        }
-        fn(item, current)
-          .then((value) => {
-            results[current] = value;
-            active -= 1;
-            launch();
-            finalize();
-          })
-          .catch((error: unknown) => {
-            active -= 1;
-            finalize(error);
-          });
-      }
-    };
-
-    launch();
-  });
+  const limit = Math.max(1, Math.floor(concurrency) || 1);
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, worker),
+  );
+  if (failures.length > 0) {
+    throw failures[0];
+  }
+  return results;
 }

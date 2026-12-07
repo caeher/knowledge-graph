@@ -27,6 +27,7 @@ export type {
   PipelineDocument,
   PipelineExecutionReport,
   PipelineForceExecution,
+  PipelineItemError,
   PipelineRunStatus,
   RunPipelineOptions,
   StageDefinition,
@@ -38,3 +39,4 @@ export type {
   StageRunContext,
   StageScope,
 } from './types.js';
+export { flattenStageInput } from './flatten-stage-input.js';

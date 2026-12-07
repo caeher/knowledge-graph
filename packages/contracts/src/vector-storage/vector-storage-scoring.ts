@@ -45,7 +45,8 @@ export function cosineSimilarity(
   if (denominator === 0) {
     return 0;
   }
-  return numerator / denominator;
+  // El redondeo puede sacar el cociente del rango declarado.
+  return Math.max(-1, Math.min(1, numerator / denominator));
 }
 
 /**

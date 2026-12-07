@@ -1,163 +1,171 @@
-import type { EntityExtractionType } from '@knowledge-graph/contracts';
+import { compareIds } from '@knowledge-graph/contracts';
 
-import { DeterministicUnionFind } from './deterministic-union-find.js';
+import { ConstrainedClusters } from './constrained-clusters.js';
 import type { EntityAliasRegistry } from './entity-alias-registry.js';
 import {
-  dedupeEntities,
+  pairStableKey,
+  preferredSurface,
+  type CandidatePair,
   type UniqueEntityResolutionEntity,
 } from './entity-resolution-blocking.js';
 import type {
   EntityResolutionCluster,
-  EntityResolutionEntity,
-  EntityResolutionPairDecision,
-  EntityResolutionResult,
+  EntityResolutionDecision,
   EntityResolutionScoredPair,
 } from './entity-resolution-types.js';
-import type { EntityResolutionThresholdResolver } from './entity-resolution-thresholds.js';
-import { uniqueEntityFromSurface } from './score-entity-resolution-pair.js';
-import type { FuzzyMergeGuardOptions } from './fuzzy-merge-guards.js';
-import type { EntityResolutionDecision } from './entity-resolution-types.js';
+import { buildNeverMergeKey } from './score-entity-resolution-pair.js';
 
-export interface ResolveEntityClustersOptions {
-  readonly registry: EntityAliasRegistry;
-  readonly neverMerge: ReadonlySet<string>;
-  readonly fuzzyGuard: FuzzyMergeGuardOptions;
-  readonly characterNgramSize: number;
-  readonly thresholdResolver: EntityResolutionThresholdResolver;
-  readonly generateCandidatePairs: (
-    entities: readonly EntityResolutionEntity[],
-  ) => readonly {
-    readonly left: EntityResolutionEntity;
-    readonly right: EntityResolutionEntity;
-  }[];
-  readonly scorePair: (
-    left: EntityResolutionEntity,
-    right: EntityResolutionEntity,
-  ) => EntityResolutionScoredPair;
-  readonly decide: (
-    scored: EntityResolutionScoredPair,
-  ) => EntityResolutionDecision;
+export interface DecidedPair<
+  T extends UniqueEntityResolutionEntity,
+> extends CandidatePair<T> {
+  readonly scored: EntityResolutionScoredPair;
+  readonly decision: EntityResolutionDecision;
 }
 
-export function pickClusterCanonical(input: {
-  readonly type: EntityExtractionType;
-  readonly members: readonly {
-    readonly surface: string;
-    readonly stableKey?: string | undefined;
-  }[];
-  readonly registry: EntityAliasRegistry;
-}): string {
-  for (const member of input.members) {
-    const declared = input.registry.lookupCanonical(input.type, member.surface);
-    if (declared !== undefined) {
-      return declared;
-    }
-  }
-  const sorted = [...input.members].sort((left, right) => {
-    const leftKey = left.stableKey ?? left.surface;
-    const rightKey = right.stableKey ?? right.surface;
-    return leftKey.localeCompare(rightKey);
-  });
-  return sorted[0]?.surface ?? '';
+/** Mejor puntuación primero; los empates no dependen del orden de llegada. */
+function sortPairs<T extends UniqueEntityResolutionEntity>(
+  pairs: readonly DecidedPair<T>[],
+): DecidedPair<T>[] {
+  return pairs
+    .map((pair) => ({ pair, key: pairStableKey(pair) }))
+    .sort(
+      (left, right) =>
+        right.pair.scored.score - left.pair.scored.score ||
+        compareIds(left.key, right.key),
+    )
+    .map(({ pair }) => pair);
 }
 
-function buildClusters(
-  entities: readonly UniqueEntityResolutionEntity[],
-  union: DeterministicUnionFind,
-  registry: EntityAliasRegistry,
-): readonly EntityResolutionCluster[] {
-  const byRoot = union.clusters();
-  const clusters: EntityResolutionCluster[] = [];
-  const entityByKey = new Map(
-    entities.map((entity) => [entity.stableKey, entity] as const),
-  );
+/** Agrupa los elementos respetando los pares que no deben fusionarse. */
+export function clusterItems<T extends UniqueEntityResolutionEntity>(
+  items: readonly T[],
+  pairs: readonly DecidedPair<T>[],
+  options: {
+    readonly registry: EntityAliasRegistry;
+    readonly neverMerge: ReadonlySet<string>;
+  },
+): ConstrainedClusters {
+  const clusters = new ConstrainedClusters(items.map((item) => item.stableKey));
 
-  for (const [, memberKeys] of [...byRoot.entries()].sort((left, right) =>
-    left[0].localeCompare(right[0]),
-  )) {
-    const members = memberKeys
-      .map((key) => entityByKey.get(key))
-      .filter(
-        (value): value is UniqueEntityResolutionEntity => value !== undefined,
-      );
-    if (members.length === 0) {
-      continue;
+  const byName = new Map<string, T[]>();
+  const byCanonical = new Map<string, T[]>();
+  const add = (groups: Map<string, T[]>, key: string, item: T) => {
+    const group = groups.get(key);
+    if (group === undefined) {
+      groups.set(key, [item]);
+    } else {
+      group.push(item);
     }
-    const type = members[0]?.type ?? 'concept';
-    const canonical = pickClusterCanonical({ type, members, registry });
-    const surfaces = [...members]
-      .map((member) => member.surface)
-      .sort((left, right) => left.localeCompare(right));
-    const aliasSet = new Set(registry.aliasesForCanonical(type, canonical));
-    for (const surface of surfaces) {
-      aliasSet.add(surface);
+  };
+  for (const item of items) {
+    add(byName, item.normalized, item);
+    const canonical = options.registry.lookupCanonical(item.type, item.surface);
+    if (canonical !== undefined) {
+      add(byCanonical, buildNeverMergeKey(item.type, canonical), item);
     }
-    const aliases = [...aliasSet].sort((left, right) =>
-      left.localeCompare(right),
-    );
-    clusters.push({
-      canonical,
-      type,
-      surfaces,
-      aliases,
-    });
   }
 
+  for (const key of options.neverMerge) {
+    const [leftName = '', rightName = ''] = key.split('\0');
+    if (leftName !== rightName) {
+      for (const left of byName.get(leftName) ?? []) {
+        for (const right of byName.get(rightName) ?? []) {
+          clusters.separate(left.stableKey, right.stableKey);
+        }
+      }
+    }
+  }
+  // Basta un representante: los demás se unen a él por sus alias.
+  const declared = [...byCanonical.values()];
+  for (const [index, left] of declared.entries()) {
+    for (const right of declared.slice(index + 1)) {
+      if (left[0]!.type === right[0]!.type) {
+        clusters.separate(left[0]!.stableKey, right[0]!.stableKey);
+      }
+    }
+  }
+  for (const { left, right, scored } of pairs) {
+    if (scored.homonymBlocked || scored.neverMerge) {
+      clusters.separate(left.stableKey, right.stableKey);
+    }
+  }
+
+  for (const [first, ...rest] of declared) {
+    for (const item of rest) {
+      clusters.join(first!.stableKey, item.stableKey);
+    }
+  }
+  for (const pair of sortPairs(pairs)) {
+    if (pair.decision === 'merge') {
+      clusters.join(pair.left.stableKey, pair.right.stableKey);
+    }
+  }
   return clusters;
 }
 
-export function resolveEntityClusters(
-  entities: readonly EntityResolutionEntity[],
-  options: ResolveEntityClustersOptions,
-): EntityResolutionResult {
-  const unique = dedupeEntities(entities);
-  const union = new DeterministicUnionFind(
-    unique.map((entity) => entity.stableKey),
+/** El par más dudoso entre cada dos grupos que aún podrían unirse. */
+export function pendingReviews<T extends UniqueEntityResolutionEntity>(
+  clusters: ConstrainedClusters,
+  pairs: readonly DecidedPair<T>[],
+): DecidedPair<T>[] {
+  const seen = new Set<string>();
+  return sortPairs(pairs.filter((pair) => pair.decision === 'review')).filter(
+    ({ left, right }) => {
+      const roots = [left, right].map((item) => clusters.find(item.stableKey));
+      const key = JSON.stringify(roots.sort(compareIds));
+      if (
+        roots[0] === roots[1] ||
+        seen.has(key) ||
+        !clusters.canJoin(left.stableKey, right.stableKey)
+      ) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    },
   );
+}
 
-  for (const entity of unique) {
-    const declared = options.registry.lookupCanonical(
-      entity.type,
-      entity.surface,
-    );
-    if (declared === undefined) {
-      continue;
-    }
-    const anchor = uniqueEntityFromSurface({
-      surface: declared,
-      type: entity.type,
+export function buildClusters<
+  T extends UniqueEntityResolutionEntity & {
+    readonly mentionId?: string | undefined;
+  },
+>(
+  items: readonly T[],
+  clusters: ConstrainedClusters,
+  registry: EntityAliasRegistry,
+): EntityResolutionCluster[] {
+  const byKey = new Map(items.map((item) => [item.stableKey, item]));
+  return clusters
+    .groups()
+    .map((group) => [...group].sort(compareIds))
+    .sort((left, right) => compareIds(left[0]!, right[0]!))
+    .map((keys) => {
+      const members = keys.map((key) => byKey.get(key)!);
+      const { type } = members[0]!;
+      const counts = new Map<string, number>();
+      for (const member of members) {
+        for (const [surface, count] of member.surfaceCounts) {
+          counts.set(surface, (counts.get(surface) ?? 0) + count);
+        }
+      }
+      const canonical =
+        members
+          .map((member) => registry.lookupCanonical(type, member.surface))
+          .find((value) => value !== undefined) ?? preferredSurface(counts);
+      const surfaces = [...counts.keys()].sort(compareIds);
+      const mentionIds = members.flatMap((member) => member.mentionId ?? []);
+      return {
+        canonical,
+        type,
+        surfaces,
+        aliases: [
+          ...new Set([
+            ...registry.aliasesForCanonical(type, canonical),
+            ...surfaces,
+          ]),
+        ].sort(compareIds),
+        ...(mentionIds.length === 0 ? {} : { mentionIds }),
+      };
     });
-    if (anchor.stableKey !== entity.stableKey) {
-      union.union(entity.stableKey, anchor.stableKey);
-    }
-  }
-
-  const pendingReview: EntityResolutionPairDecision[] = [];
-  const pairs = options.generateCandidatePairs(entities);
-
-  for (const pair of pairs) {
-    const scored = options.scorePair(pair.left, pair.right);
-    const decision = options.decide(scored);
-
-    if (decision === 'merge') {
-      const leftUnique = uniqueEntityFromSurface(pair.left);
-      const rightUnique = uniqueEntityFromSurface(pair.right);
-      union.union(leftUnique.stableKey, rightUnique.stableKey);
-      continue;
-    }
-    if (decision === 'review') {
-      pendingReview.push({ scored, decision });
-    }
-  }
-
-  pendingReview.sort((left, right) => {
-    const leftKey = `${left.scored.left.type}\0${left.scored.left.surface}\0${left.scored.right.surface}`;
-    const rightKey = `${right.scored.left.type}\0${right.scored.left.surface}\0${right.scored.right.surface}`;
-    return leftKey.localeCompare(rightKey);
-  });
-
-  return {
-    clusters: buildClusters(unique, union, options.registry),
-    pendingReview,
-  };
 }

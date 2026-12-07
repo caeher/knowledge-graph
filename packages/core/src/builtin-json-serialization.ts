@@ -45,7 +45,7 @@ export function registerBuiltinSerializationProvider(
   registry.register({
     kind: 'serialization',
     name: BUILTIN_JSON_SERIALIZATION_NAME,
-    factory: () => createBuiltinJsonSerializationProvider(),
+    provider: createBuiltinJsonSerializationProvider(),
   });
   registry.setDefault('serialization', BUILTIN_JSON_SERIALIZATION_NAME);
 }

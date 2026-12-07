@@ -13,6 +13,8 @@ export interface EntityResolutionEvaluationPair {
 export interface EntityResolutionEvaluationMetrics {
   readonly pairCount: number;
   /** Decisiones correctas / total de pares. */
+  readonly accuracy: number;
+  /** Fusiones correctas / fusiones propuestas. */
   readonly precision: number;
   /** Pares merge esperados que se fusionaron / merge esperados. */
   readonly coverage: number;
@@ -49,11 +51,13 @@ export function measureEntityResolutionEvaluation(input: {
   }
 
   const pairCount = input.pairs.length;
-  const precision = pairCount === 0 ? 1 : correct / pairCount;
+  const accuracy = pairCount === 0 ? 1 : correct / pairCount;
+  const precision = mergePredicted === 0 ? 1 : mergeHits / mergePredicted;
   const coverage = mergeExpected === 0 ? 1 : mergeHits / mergeExpected;
 
   return {
     pairCount,
+    accuracy,
     precision,
     coverage,
     mergeExpected,

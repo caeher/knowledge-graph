@@ -26,6 +26,7 @@ flowchart BT
   ct["@knowledge-graph/contracts"]
   es["@knowledge-graph/event-system"]
   qe["@knowledge-graph/query-engine"]
+  me["@knowledge-graph/memory-engine"]
   pl["@knowledge-graph/pipeline"]
   co["@knowledge-graph/core"]
   ic["@knowledge-graph/interaction-controller"]
@@ -34,6 +35,8 @@ flowchart BT
   es --> ct
   qe --> gm
   qe --> ct
+  me --> gm
+  me --> ct
   pl --> gm
   pl --> ct
   pl --> es
@@ -42,6 +45,7 @@ flowchart BT
   co --> es
   co --> pl
   co --> qe
+  co --> me
   ic --> gm
   ic --> qe
 ```
@@ -54,6 +58,7 @@ flowchart BT
 | 1    | `contracts`              | Contratos de providers y tipos compartidos de integración |
 | 2    | `event-system`           | Bus de eventos tipado                                     |
 | 2    | `query-engine`           | Consultas y subgrafos sobre el modelo                     |
+| 2    | `memory-engine`          | Estado del grafo en memoria compartido                    |
 | 2    | `pipeline`               | Motor de etapas de procesamiento                          |
 | 3    | `core`                   | API pública, composición e inyección de dependencias      |
 | 3    | `interaction-controller` | Estado de interacción agnóstico del framework             |
@@ -65,14 +70,11 @@ parte del grafo interno anterior.
 ### Coherencia con ESLint
 
 La regla `architecture/core-boundaries` (véase `tooling/eslint-boundaries.mjs` y el README)
-prohíbe que **`packages/core/**` y `packages/contracts/**`** importen o reexporten código
-de `providers`, `storage` o `adapters` (por ruta relativa, por segmento de nombre o por
-nombre declarado en el `package.json` del paquete). El grafo anterior refuerza esa regla:
-`contracts` y `core` solo dependen de otros paquetes núcleo listados, nunca de
-implementaciones concretas. El resto de paquetes núcleo tampoco deben importar
-implementaciones de providers, storage o adapters; la regla de lint aplica de forma
-explícita a `core` y `contracts` porque son la frontera más sensible.
+prohíbe que los paquetes núcleo importen o reexporten código de `providers`, `storage` o
+`adapters` (por ruta relativa, por segmento de nombre o por nombre declarado en el
+`package.json` del paquete), y que dependan de otro paquete núcleo fuera del grafo anterior.
+Las pruebas (`tests/`) quedan exentas.
 
 Para comprobar ausencia de ciclos: el orden topológico
-`graph-model` → `contracts` → (`event-system`, `query-engine`) → `pipeline` → `core`,
+`graph-model` → `contracts` → (`event-system`, `query-engine`, `memory-engine`) → `pipeline` → `core`,
 con `interaction-controller` después de `query-engine`, recorre cada arista una sola vez.

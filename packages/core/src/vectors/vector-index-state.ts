@@ -13,7 +13,20 @@ import type {
 const STATE_CACHE_KEY = 'workspace-state';
 const STATE_CACHE_NAMESPACE = 'vector-index';
 
-const memoryByWorkspace = new Map<string, VectorIndexWorkspaceState>();
+/** Respaldo por instancia: dos grafos con el mismo workspace no comparten estado. */
+const memoryByOwner = new WeakMap<
+  object,
+  Map<string, VectorIndexWorkspaceState>
+>();
+
+function memoryFor(owner: object): Map<string, VectorIndexWorkspaceState> {
+  let memory = memoryByOwner.get(owner);
+  if (memory === undefined) {
+    memory = new Map();
+    memoryByOwner.set(owner, memory);
+  }
+  return memory;
+}
 
 function workspaceKey(ctx: ProcessingContext): string {
   return ctx.workspace.root;
@@ -70,8 +83,10 @@ function serializeState(state: VectorIndexWorkspaceState): CacheValue {
 export async function loadVectorIndexWorkspaceState(
   cache: CacheProvider | undefined,
   ctx: ProcessingContext,
+  owner: object | undefined = cache,
 ): Promise<VectorIndexWorkspaceState | undefined> {
   const key = workspaceKey(ctx);
+  const memory = owner === undefined ? undefined : memoryFor(owner);
   if (cache !== undefined) {
     const cached = await cache.get(
       STATE_CACHE_KEY,
@@ -80,19 +95,22 @@ export async function loadVectorIndexWorkspaceState(
     );
     const parsed = parseState(cached);
     if (parsed !== undefined) {
-      memoryByWorkspace.set(key, parsed);
+      memory?.set(key, parsed);
       return parsed;
     }
   }
-  return memoryByWorkspace.get(key);
+  return memory?.get(key);
 }
 
 export async function saveVectorIndexWorkspaceState(
   cache: CacheProvider | undefined,
   ctx: ProcessingContext,
   state: VectorIndexWorkspaceState,
+  owner: object | undefined = cache,
 ): Promise<void> {
-  memoryByWorkspace.set(workspaceKey(ctx), state);
+  if (owner !== undefined) {
+    memoryFor(owner).set(workspaceKey(ctx), state);
+  }
   if (cache === undefined) {
     return;
   }

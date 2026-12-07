@@ -1,4 +1,5 @@
 import {
+  compareIds,
   matchesGraphStorageFilter,
   type GraphStorageListNodesQuery,
   type GraphStorageNeighborsQuery,
@@ -37,7 +38,7 @@ function pageSnapshotNodes(
   cursor: string | undefined,
   limit: number,
 ): GraphStoragePage<GraphNode> {
-  const sorted = [...items].sort((a, b) => a.id.localeCompare(b.id));
+  const sorted = [...items].sort((a, b) => compareIds(a.id, b.id));
   let start = 0;
   if (cursor !== undefined) {
     const index = sorted.findIndex((item) => item.id > cursor);
@@ -89,6 +90,9 @@ export function createSnapshotGraphQuerySource(
     },
     async getNode(id) {
       return index.nodesById.get(id);
+    },
+    async getNodes(ids) {
+      return ids.map((id) => index.nodesById.get(id));
     },
     async listNodes(query: GraphStorageListNodesQuery) {
       const matching = [...index.nodesById.values()].filter((node) =>

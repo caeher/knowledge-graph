@@ -112,7 +112,7 @@ export function createFluentGraphQuery(
     },
 
     explain() {
-      return { plan: planFluentQuery(definition, source) };
+      return { plan: planFluentQuery(definition) };
     },
 
     execute() {

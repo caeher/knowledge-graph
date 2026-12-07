@@ -3,47 +3,166 @@ import {
   KnowledgeGraphError,
   isKnowledgeGraphError,
 } from '@knowledge-graph/contracts';
-import type { ProcessingContext } from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
+import type {
+  ProcessingContext,
+  ProviderLogger,
+} from '@knowledge-graph/contracts';
 
-import { assertNotAborted, mapWithConcurrency } from './concurrency.js';
+import { mapWithConcurrency } from './concurrency.js';
 import { createExecutionId } from './execution-id.js';
 import { noopProviderLogger } from './noop-logger.js';
 import {
   activeStages,
   createPipelineDefinition,
 } from './pipeline-mutations.js';
-import {
-  stageExecutionLevels,
-  validatePipelineDefinition,
-} from './validate-pipeline.js';
 import { StageArtifactStore } from './stage-artifacts.js';
+import { createStageCacheSession } from './stage-cache-session.js';
 import {
-  buildStageResultCacheKey,
-  cacheTagsForItem,
   collectForcedRecomputeStageIds,
-  hashProvidersForStage,
-  hashStageCacheConfig,
   PIPELINE_STAGE_CACHE_NAMESPACE,
   pipelineDocumentCacheTag,
-  readCachedStageOutput,
-  stageAllowsCacheRead,
-  stageAllowsCacheWrite,
-  writeCachedStageOutput,
 } from './stage-cache.js';
 import type {
   AnyStageDefinition,
   PipelineDocument,
   PipelineExecutionReport,
+  PipelineItemError,
+  PipelineRunStatus,
   RunPipelineOptions,
-  StageErrorPolicy,
   StageExecutionStats,
-  StageInputBag,
   StageItemContext,
   StageRunContext,
 } from './types.js';
+import {
+  stageExecutionLevels,
+  validatePipelineDefinition,
+} from './validate-pipeline.js';
 
 const DEFAULT_CONCURRENCY = 4;
+
+interface StageProgress {
+  readonly stage: AnyStageDefinition;
+  startedAt: number | undefined;
+  finishedAt: number;
+  computed: number;
+  reused: number;
+  skipped: number;
+  failed: number;
+  degraded: number;
+}
+
+/** Unidad de trabajo: una etapa aplicada a un documento, un chunk o al conjunto. */
+interface WorkItem {
+  readonly progress: StageProgress;
+  readonly document: PipelineDocument | undefined;
+  readonly item: StageItemContext | undefined;
+}
+
+/** Error de una etapa con política `stop`; conserva el origen para el informe. */
+class StageStopped extends Error {
+  constructor(
+    readonly stageId: string,
+    override readonly cause: unknown,
+  ) {
+    super(`Stage "${stageId}" failed with stop policy.`);
+  }
+}
+
+function withLogFields(
+  logger: ProviderLogger,
+  fields: Readonly<Record<string, unknown>>,
+): ProviderLogger {
+  return {
+    debug: (message, context) => {
+      logger.debug(message, { ...fields, ...context });
+    },
+    info: (message, context) => {
+      logger.info(message, { ...fields, ...context });
+    },
+    warn: (message, context) => {
+      logger.warn(message, { ...fields, ...context });
+    },
+    error: (message, context) => {
+      logger.error(message, { ...fields, ...context });
+    },
+  };
+}
+
+function createWorkItems(
+  progress: StageProgress,
+  documents: readonly PipelineDocument[],
+): readonly WorkItem[] {
+  const { scope } = progress.stage;
+  switch (scope) {
+    case 'global':
+      return [{ progress, document: undefined, item: undefined }];
+    case 'document':
+      return documents.map((document) => ({
+        progress,
+        document,
+        item: { kind: 'document', documentId: document.id },
+      }));
+    case 'chunk':
+      return documents.flatMap((document) =>
+        (document.chunks ?? []).map((chunk) => ({
+          progress,
+          document,
+          item: {
+            kind: 'chunk' as const,
+            documentId: document.id,
+            chunkId: chunk.id,
+          },
+        })),
+      );
+    default: {
+      const _exhaustive: never = scope;
+      return _exhaustive;
+    }
+  }
+}
+
+function toStats(progress: StageProgress): StageExecutionStats {
+  const { stage, startedAt, finishedAt, ...counts } = progress;
+  return {
+    stageId: stage.id,
+    durationMs: startedAt === undefined ? 0 : finishedAt - startedAt,
+    ...counts,
+    processed: counts.computed + counts.reused,
+  };
+}
+
+function toItemError(work: WorkItem, error: unknown): PipelineItemError {
+  return {
+    stageId: work.progress.stage.id,
+    ...(work.item === undefined ? {} : { documentId: work.item.documentId }),
+    ...(work.item?.kind === 'chunk' ? { chunkId: work.item.chunkId } : {}),
+    policy: work.progress.stage.onError ?? 'stop',
+    ...(isKnowledgeGraphError(error) ? { code: error.code } : {}),
+    message: error instanceof Error ? error.message : String(error),
+  };
+}
+
+function toFailure(error: unknown, cancelled: boolean): KnowledgeGraphError {
+  const cause = error instanceof StageStopped ? error.cause : error;
+  if (cancelled) {
+    return isKnowledgeGraphError(cause) && cause.code === 'cancelled'
+      ? cause
+      : new KnowledgeGraphCancelledError('Pipeline execution was cancelled.');
+  }
+  if (isKnowledgeGraphError(cause)) {
+    return cause;
+  }
+  return new KnowledgeGraphError(
+    'provider',
+    cause instanceof Error ? cause.message : String(cause),
+    {
+      cause,
+      ...(error instanceof StageStopped
+        ? { context: { stageId: error.stageId } }
+        : {}),
+    },
+  );
+}
 
 export async function runPipeline(
   options: RunPipelineOptions,
@@ -53,614 +172,234 @@ export async function runPipeline(
     stages: options.stages,
   });
   validatePipelineDefinition(pipeline, { providers: options.providers });
-
-  const executionId = options.executionId ?? createExecutionId();
-  const signal = options.signal ?? new AbortController().signal;
-  const concurrency = options.concurrency ?? DEFAULT_CONCURRENCY;
   const stages = activeStages(pipeline);
-  const levels = stageExecutionLevels(stages);
-  const startedAt = Date.now();
-
-  emitLifecycle(options.events, 'pipeline:started', {
-    pipelineId: pipeline.id,
-    executionId,
-  });
-
-  const artifactStore = new StageArtifactStore();
-  const skippedDocuments = new Set<string>();
-  const failedDocuments = new Set<string>();
-  const stageStats: StageExecutionStats[] = [];
-  const cache = options.cache;
-  const cacheNamespace =
-    options.cacheNamespace ?? PIPELINE_STAGE_CACHE_NAMESPACE;
   const forcedRecompute = collectForcedRecomputeStageIds(
     stages,
     options.forceExecution,
   );
+
+  const { documents, events } = options;
+  const executionId = options.executionId ?? createExecutionId();
+  const startedAt = Date.now();
+  // Una etapa con política `stop` también interrumpe el trabajo en curso.
+  const stopController = new AbortController();
+  const signal =
+    options.signal === undefined
+      ? stopController.signal
+      : AbortSignal.any([options.signal, stopController.signal]);
+  const logger = withLogFields(options.logger ?? noopProviderLogger, {
+    executionId,
+    pipelineId: pipeline.id,
+  });
   const processingContext: ProcessingContext = {
     workspace: options.workspace,
-    logger: options.logger ?? noopProviderLogger,
+    logger,
     signal,
     executionId,
   };
 
-  if (cache && options.invalidateDocuments?.length) {
-    const tags = options.invalidateDocuments.map((documentId) =>
-      pipelineDocumentCacheTag(documentId),
-    );
-    await cache.invalidateByTags(
-      tags,
-      { namespace: cacheNamespace },
-      processingContext,
-    );
+  const artifacts = new StageArtifactStore();
+  const skippedDocuments = new Set<string>();
+  const failedDocuments = new Set<string>();
+  const errors: PipelineItemError[] = [];
+  const progressById = new Map<string, StageProgress>(
+    stages.map((stage) => [
+      stage.id,
+      {
+        stage,
+        startedAt: undefined,
+        finishedAt: 0,
+        computed: 0,
+        reused: 0,
+        skipped: 0,
+        failed: 0,
+        degraded: 0,
+      },
+    ]),
+  );
+  const levels = stageExecutionLevels(stages).map((level) =>
+    level.flatMap((stage) =>
+      createWorkItems(progressById.get(stage.id)!, documents),
+    ),
+  );
+  const pendingByDocument = new Map<string, number>();
+  for (const { document } of levels.flat()) {
+    if (document !== undefined) {
+      pendingByDocument.set(
+        document.id,
+        (pendingByDocument.get(document.id) ?? 0) + 1,
+      );
+    }
   }
 
-  const stagesById = new Map(stages.map((stage) => [stage.id, stage] as const));
-  const configHashesByStageId = cache
-    ? new Map(
-        await Promise.all(
-          stages.map(
-            async (stage) =>
-              [stage.id, await hashStageCacheConfig(stage)] as const,
-          ),
+  const buildReport = (status: PipelineRunStatus): PipelineExecutionReport => ({
+    pipelineId: pipeline.id,
+    executionId,
+    status,
+    durationMs: Date.now() - startedAt,
+    documents: {
+      total: documents.length,
+      // En una ejecución interrumpida solo cuentan los que terminaron todo.
+      processed: documents.filter(
+        ({ id }) =>
+          !skippedDocuments.has(id) &&
+          !failedDocuments.has(id) &&
+          (status === 'completed' || pendingByDocument.get(id) === 0),
+      ).length,
+      failed: failedDocuments.size,
+      skipped: skippedDocuments.size,
+    },
+    stages: levels
+      .flatMap((level) => [...new Set(level.map((work) => work.progress))])
+      .concat(
+        // Etapas sin elementos (p. ej. por chunk sin chunks).
+        [...progressById.values()].filter(
+          (progress) =>
+            !levels.some((level) =>
+              level.some((work) => work.progress === progress),
+            ),
         ),
       )
-    : undefined;
+      .map(toStats),
+    errors,
+  });
 
-  const stageCacheBinding =
-    cache && configHashesByStageId
-      ? {
-          provider: cache,
-          namespace: cacheNamespace,
-          pipelineId: pipeline.id,
-          forcedRecompute,
-          processingContext,
-          stagesById,
-          configHashesByStageId,
-        }
-      : undefined;
+  events.emit('pipeline:started', { pipelineId: pipeline.id, executionId });
 
   try {
-    assertNotAborted(signal);
-
-    for (const level of levels) {
-      assertNotAborted(signal);
-      await mapWithConcurrency(level, concurrency, signal, async (stage) => {
-        const stats = await executeStage({
-          stage,
-          documents: options.documents,
-          artifactStore,
-          skippedDocuments,
-          failedDocuments,
-          signal,
-          concurrency,
-          context: {
+    signal.throwIfAborted();
+    const cacheSession =
+      options.cache === undefined
+        ? undefined
+        : await createStageCacheSession({
+            provider: options.cache,
+            namespace: options.cacheNamespace ?? PIPELINE_STAGE_CACHE_NAMESPACE,
             pipelineId: pipeline.id,
-            executionId,
+            stages,
             providers: options.providers,
-            events: options.events,
-            workspace: options.workspace,
-            logger: options.logger ?? noopProviderLogger,
-            signal,
-          },
-          cache: stageCacheBinding,
-        });
-        stageStats.push(stats);
-        if (stats.failed > 0 && stage.onError === 'stop') {
-          throw new KnowledgeGraphError(
-            'provider',
-            `Stage "${stage.id}" failed with stop policy.`,
-            { context: { stageId: stage.id } },
+            forcedRecompute,
+          });
+    if (
+      options.cache !== undefined &&
+      options.invalidateDocuments !== undefined &&
+      options.invalidateDocuments.length > 0
+    ) {
+      await options.cache.invalidateByTags(
+        options.invalidateDocuments.map(pipelineDocumentCacheTag),
+        { namespace: options.cacheNamespace ?? PIPELINE_STAGE_CACHE_NAMESPACE },
+        processingContext,
+      );
+    }
+
+    const runWorkItem = async (work: WorkItem): Promise<void> => {
+      const { progress, document, item } = work;
+      const { stage } = progress;
+      if (document !== undefined && skippedDocuments.has(document.id)) {
+        progress.skipped += 1;
+        return;
+      }
+      progress.startedAt ??= Date.now();
+      const context: StageRunContext = {
+        ...processingContext,
+        logger: withLogFields(logger, { stageId: stage.id }),
+        pipelineId: pipeline.id,
+        stageId: stage.id,
+        providers: options.providers,
+        events,
+      };
+      const chunkId = item?.kind === 'chunk' ? item.chunkId : undefined;
+      try {
+        const input = {
+          ...document?.data,
+          ...artifacts.buildInput(
+            stage.dependsOn,
+            stage.scope,
+            document?.id,
+            chunkId,
+            documents.filter(({ id }) => !skippedDocuments.has(id)),
+          ),
+        };
+        const run = () => stage.run(context, input, item);
+        const result =
+          cacheSession === undefined
+            ? { output: await run(), reused: false }
+            : await cacheSession.resolve(
+                { stage, input, item, document, context },
+                run,
+              );
+        artifacts.set(stage, document?.id, chunkId, result.output);
+        progress[result.reused ? 'reused' : 'computed'] += 1;
+        if (document !== undefined) {
+          pendingByDocument.set(
+            document.id,
+            (pendingByDocument.get(document.id) ?? 0) - 1,
           );
         }
-      });
-    }
-
-    const durationMs = Date.now() - startedAt;
-    const report = buildReport({
-      pipelineId: pipeline.id,
-      executionId,
-      durationMs,
-      status: 'completed',
-      documents: options.documents,
-      skippedDocuments,
-      failedDocuments,
-      stageStats,
-    });
-
-    emitLifecycle(options.events, 'pipeline:completed', {
-      pipelineId: pipeline.id,
-      executionId,
-    });
-
-    return report;
-  } catch (error) {
-    const durationMs = Date.now() - startedAt;
-    const cancelled =
-      signal.aborted ||
-      (isKnowledgeGraphError(error) && error.code === 'cancelled');
-
-    const report = buildReport({
-      pipelineId: pipeline.id,
-      executionId,
-      durationMs,
-      status: cancelled ? 'cancelled' : 'failed',
-      documents: options.documents,
-      skippedDocuments,
-      failedDocuments,
-      stageStats,
-    });
-
-    const failureError = toPipelineFailureError(error, cancelled);
-    emitPipelineFailed(options.events, {
-      pipelineId: pipeline.id,
-      executionId,
-      error: failureError,
-      stageId: failureError.context?.['stageId'] as string | undefined,
-    });
-
-    return report;
-  }
-}
-
-interface StageResultCacheBinding {
-  readonly provider: NonNullable<RunPipelineOptions['cache']>;
-  readonly namespace: string;
-  readonly pipelineId: string;
-  readonly forcedRecompute: ReadonlySet<string>;
-  readonly processingContext: ProcessingContext;
-  readonly stagesById: ReadonlyMap<string, AnyStageDefinition>;
-  readonly configHashesByStageId: ReadonlyMap<string, string>;
-}
-
-interface ExecuteStageParams {
-  readonly stage: AnyStageDefinition;
-  readonly documents: readonly PipelineDocument[];
-  readonly artifactStore: StageArtifactStore;
-  readonly skippedDocuments: Set<string>;
-  readonly failedDocuments: Set<string>;
-  readonly signal: AbortSignal;
-  readonly concurrency: number;
-  readonly context: Omit<StageRunContext, 'stageId'>;
-  readonly cache: StageResultCacheBinding | undefined;
-}
-
-async function executeStage(
-  params: ExecuteStageParams,
-): Promise<StageExecutionStats> {
-  const startedAt = Date.now();
-  let computed = 0;
-  let reused = 0;
-  let skipped = 0;
-  let failed = 0;
-  let degraded = 0;
-
-  const policy = params.stage.onError ?? 'stop';
-
-  const runContext: StageRunContext = {
-    ...params.context,
-    stageId: params.stage.id,
-  };
-
-  const cacheHashes = params.cache
-    ? {
-        providersHash: await hashProvidersForStage(
-          params.stage,
-          params.context.providers,
-        ),
-        configHash: await hashStageCacheConfig(params.stage),
-      }
-    : undefined;
-
-  switch (params.stage.scope) {
-    case 'global': {
-      try {
-        assertNotAborted(params.signal);
-        const input = params.artifactStore.buildInput(
-          params.stage.dependsOn,
-          'global',
-        );
-        const resolved = await resolveStageItemOutput({
-          stage: params.stage,
-          runContext,
-          input,
-          item: undefined,
-          cache: params.cache,
-          cacheHashes,
-        });
-        params.artifactStore.setGlobal(params.stage.id, resolved.output);
-        if (resolved.reused) {
-          reused = 1;
-        } else {
-          computed = 1;
-        }
       } catch (error) {
-        if (isCancellation(error, params.signal)) {
+        if (
+          signal.aborted ||
+          (isKnowledgeGraphError(error) && error.code === 'cancelled')
+        ) {
           throw error;
         }
-        failed = 1;
-        if (policy === 'degrade') {
-          degraded = 1;
-          failed = 0;
-          params.artifactStore.setGlobal(params.stage.id, undefined);
-        } else if (policy !== 'stop') {
-          failed = 1;
-        }
-        if (policy === 'stop') {
-          throw error;
-        }
-      }
-      break;
-    }
-    case 'document': {
-      const work = params.documents.filter(
-        (document) => !params.skippedDocuments.has(document.id),
-      );
-      skipped = params.documents.length - work.length;
-
-      await mapWithConcurrency(
-        work,
-        params.concurrency,
-        params.signal,
-        async (document) => {
-          const item: StageItemContext = {
-            kind: 'document',
-            documentId: document.id,
-          };
-          try {
-            assertNotAborted(params.signal);
-            const input = params.artifactStore.buildInput(
-              params.stage.dependsOn,
-              'document',
-              document.id,
-            );
-            const resolved = await resolveStageItemOutput({
-              stage: params.stage,
-              runContext,
-              input,
-              item,
-              cache: params.cache,
-              cacheHashes,
-            });
-            params.artifactStore.setDocument(
-              params.stage.id,
-              document.id,
-              resolved.output,
-            );
-            if (resolved.reused) {
-              reused += 1;
+        errors.push(toItemError(work, error));
+        const policy = stage.onError ?? 'stop';
+        switch (policy) {
+          case 'degrade':
+            progress.degraded += 1;
+            artifacts.set(stage, document?.id, chunkId, undefined);
+            return;
+          case 'skip-document':
+            if (document === undefined) {
+              progress.failed += 1;
             } else {
-              computed += 1;
+              progress.skipped += 1;
+              skippedDocuments.add(document.id);
             }
-          } catch (error) {
-            if (isCancellation(error, params.signal)) {
-              throw error;
+            return;
+          case 'stop': {
+            progress.failed += 1;
+            if (document !== undefined) {
+              failedDocuments.add(document.id);
             }
-            await handleItemFailure({
-              policy,
-              documentId: document.id,
-              error,
-              skippedDocuments: params.skippedDocuments,
-              failedDocuments: params.failedDocuments,
-              onDegrade: () => {
-                degraded += 1;
-                params.artifactStore.setDocument(
-                  params.stage.id,
-                  document.id,
-                  undefined,
-                );
-              },
-              onSkip: () => {
-                skipped += 1;
-                params.skippedDocuments.add(document.id);
-              },
-              onFail: () => {
-                failed += 1;
-                params.failedDocuments.add(document.id);
-              },
-            });
-            if (policy === 'stop') {
-              throw error;
-            }
+            const stopped = new StageStopped(stage.id, error);
+            stopController.abort(stopped);
+            throw stopped;
           }
-        },
-      );
-      break;
-    }
-    case 'chunk': {
-      const chunkItems: { document: PipelineDocument; chunkId: string }[] = [];
-      for (const document of params.documents) {
-        if (params.skippedDocuments.has(document.id)) {
-          skipped += document.chunks?.length ?? 0;
-          continue;
+          default: {
+            const _exhaustive: never = policy;
+            return _exhaustive;
+          }
         }
-        for (const chunk of document.chunks ?? []) {
-          chunkItems.push({ document, chunkId: chunk.id });
-        }
+      } finally {
+        progress.finishedAt = Date.now();
       }
+    };
 
+    for (const level of levels) {
       await mapWithConcurrency(
-        chunkItems,
-        params.concurrency,
-        params.signal,
-        async ({ document, chunkId }) => {
-          const item: StageItemContext = {
-            kind: 'chunk',
-            documentId: document.id,
-            chunkId,
-          };
-          try {
-            assertNotAborted(params.signal);
-            const input = params.artifactStore.buildInput(
-              params.stage.dependsOn,
-              'chunk',
-              document.id,
-              chunkId,
-            );
-            const resolved = await resolveStageItemOutput({
-              stage: params.stage,
-              runContext,
-              input,
-              item,
-              cache: params.cache,
-              cacheHashes,
-            });
-            params.artifactStore.setChunk(
-              params.stage.id,
-              document.id,
-              chunkId,
-              resolved.output,
-            );
-            if (resolved.reused) {
-              reused += 1;
-            } else {
-              computed += 1;
-            }
-          } catch (error) {
-            if (isCancellation(error, params.signal)) {
-              throw error;
-            }
-            await handleItemFailure({
-              policy,
-              documentId: document.id,
-              error,
-              skippedDocuments: params.skippedDocuments,
-              failedDocuments: params.failedDocuments,
-              onDegrade: () => {
-                degraded += 1;
-                params.artifactStore.setChunk(
-                  params.stage.id,
-                  document.id,
-                  chunkId,
-                  undefined,
-                );
-              },
-              onSkip: () => {
-                skipped += 1;
-                params.skippedDocuments.add(document.id);
-              },
-              onFail: () => {
-                failed += 1;
-                params.failedDocuments.add(document.id);
-              },
-            });
-            if (policy === 'stop') {
-              throw error;
-            }
-          }
-        },
-      );
-      break;
-    }
-    default: {
-      const _exhaustive: never = params.stage.scope;
-      return _exhaustive;
-    }
-  }
-
-  return {
-    stageId: params.stage.id,
-    durationMs: Date.now() - startedAt,
-    computed,
-    reused,
-    processed: computed + reused,
-    skipped,
-    failed,
-    degraded,
-  };
-}
-
-interface StageCacheHashes {
-  readonly providersHash: string;
-  readonly configHash: string;
-}
-
-interface ResolveStageItemOutputParams {
-  readonly stage: AnyStageDefinition;
-  readonly runContext: StageRunContext;
-  readonly input: StageInputBag;
-  readonly item: StageItemContext | undefined;
-  readonly cache: StageResultCacheBinding | undefined;
-  readonly cacheHashes: StageCacheHashes | undefined;
-}
-
-async function resolveStageItemOutput(
-  params: ResolveStageItemOutputParams,
-): Promise<{ readonly output: unknown; readonly reused: boolean }> {
-  const { stage, runContext, input, item, cache, cacheHashes } = params;
-
-  if (
-    cache &&
-    cacheHashes &&
-    stageAllowsCacheRead(stage, cache.forcedRecompute)
-  ) {
-    const key = await buildStageResultCacheKey({
-      pipelineId: cache.pipelineId,
-      stage,
-      stageInput: input,
-      item,
-      providersHash: cacheHashes.providersHash,
-      configHash: cacheHashes.configHash,
-      stagesById: cache.stagesById,
-      configHashesByStageId: cache.configHashesByStageId,
-    });
-    const cached = await readCachedStageOutput(
-      cache.provider,
-      key,
-      cache.namespace,
-      runContext,
-    );
-    if (cached !== undefined) {
-      return { output: cached, reused: true };
-    }
-
-    const output = await stage.run(runContext, input, item);
-    if (stageAllowsCacheWrite(stage)) {
-      await writeCachedStageOutput(
-        cache.provider,
-        key,
-        output,
-        cache.namespace,
-        cacheTagsForItem(item),
-        runContext,
+        level,
+        options.concurrency ?? DEFAULT_CONCURRENCY,
+        signal,
+        runWorkItem,
       );
     }
-    return { output, reused: false };
-  }
-
-  const output = await stage.run(runContext, input, item);
-  if (cache && cacheHashes && stageAllowsCacheWrite(stage)) {
-    const key = await buildStageResultCacheKey({
-      pipelineId: cache.pipelineId,
-      stage,
-      stageInput: input,
-      item,
-      providersHash: cacheHashes.providersHash,
-      configHash: cacheHashes.configHash,
-      stagesById: cache.stagesById,
-      configHashesByStageId: cache.configHashesByStageId,
+  } catch (error) {
+    const stopped: unknown = stopController.signal.reason;
+    const cause = stopped instanceof StageStopped ? stopped : error;
+    const cancelled =
+      !(cause instanceof StageStopped) &&
+      (options.signal?.aborted === true ||
+        (isKnowledgeGraphError(error) && error.code === 'cancelled'));
+    events.emit('pipeline:failed', {
+      pipelineId: pipeline.id,
+      executionId,
+      error: toFailure(cause, cancelled),
+      ...(cause instanceof StageStopped ? { stageId: cause.stageId } : {}),
     });
-    await writeCachedStageOutput(
-      cache.provider,
-      key,
-      output,
-      cache.namespace,
-      cacheTagsForItem(item),
-      runContext,
-    );
+    return buildReport(cancelled ? 'cancelled' : 'failed');
   }
-  return { output, reused: false };
-}
 
-interface ItemFailureParams {
-  readonly policy: StageErrorPolicy;
-  readonly documentId: string;
-  readonly error: unknown;
-  readonly skippedDocuments: Set<string>;
-  readonly failedDocuments: Set<string>;
-  readonly onDegrade: () => void;
-  readonly onSkip: () => void;
-  readonly onFail: () => void;
-}
-
-async function handleItemFailure(params: ItemFailureParams): Promise<void> {
-  switch (params.policy) {
-    case 'degrade':
-      params.onDegrade();
-      return;
-    case 'skip-document':
-      params.onSkip();
-      params.skippedDocuments.add(params.documentId);
-      return;
-    case 'stop':
-      params.onFail();
-      params.failedDocuments.add(params.documentId);
-      return;
-    default: {
-      const _exhaustive: never = params.policy;
-      return _exhaustive;
-    }
-  }
-}
-
-function buildReport(input: {
-  readonly pipelineId: string;
-  readonly executionId: string;
-  readonly durationMs: number;
-  readonly status: PipelineExecutionReport['status'];
-  readonly documents: readonly PipelineDocument[];
-  readonly skippedDocuments: Set<string>;
-  readonly failedDocuments: Set<string>;
-  readonly stageStats: readonly StageExecutionStats[];
-}): PipelineExecutionReport {
-  const skipped = input.skippedDocuments.size;
-  const failed = input.failedDocuments.size;
-  const processed = Math.max(0, input.documents.length - skipped - failed);
-
-  return {
-    pipelineId: input.pipelineId,
-    executionId: input.executionId,
-    status: input.status,
-    durationMs: input.durationMs,
-    documents: {
-      total: input.documents.length,
-      processed,
-      failed,
-      skipped,
-    },
-    stages: input.stageStats,
-  };
-}
-
-function emitLifecycle(
-  events: EventBus,
-  type: 'pipeline:started' | 'pipeline:completed',
-  payload: { pipelineId: string; executionId: string },
-): void {
-  events.emit(type, payload);
-}
-
-function emitPipelineFailed(
-  events: EventBus,
-  payload: {
-    pipelineId: string;
-    executionId: string;
-    error: KnowledgeGraphError;
-    stageId?: string | undefined;
-  },
-): void {
-  const envelope = {
-    pipelineId: payload.pipelineId,
-    executionId: payload.executionId,
-    error: payload.error,
-    ...(payload.stageId === undefined ? {} : { stageId: payload.stageId }),
-  };
-  events.emit('pipeline:failed', envelope);
-}
-
-function isCancellation(error: unknown, signal: AbortSignal): boolean {
-  return (
-    signal.aborted ||
-    (isKnowledgeGraphError(error) && error.code === 'cancelled')
-  );
-}
-
-function toPipelineFailureError(
-  error: unknown,
-  cancelled: boolean,
-): KnowledgeGraphError {
-  if (isKnowledgeGraphError(error)) {
-    return error;
-  }
-  if (cancelled) {
-    return new KnowledgeGraphCancelledError(
-      'Pipeline execution was cancelled.',
-    );
-  }
-  if (error instanceof Error) {
-    return new KnowledgeGraphError('provider', error.message, {
-      context: { cause: error.message },
-    });
-  }
-  return new KnowledgeGraphError('provider', String(error));
+  events.emit('pipeline:completed', { pipelineId: pipeline.id, executionId });
+  return buildReport('completed');
 }

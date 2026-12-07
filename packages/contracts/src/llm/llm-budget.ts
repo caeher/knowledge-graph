@@ -60,18 +60,34 @@ export class LlmInvocationBudgetTracker {
     return true;
   }
 
-  recordCall(usage: LlmTokenUsage): void {
-    if (this.exhausted) {
-      return;
+  /**
+   * Reserva una llamada antes de hacerla. Así cuentan también las fallidas, y varias
+   * simultáneas no pueden superar el máximo.
+   */
+  tryReserveCall(): boolean {
+    if (!this.canInvoke()) {
+      return false;
     }
     this.callsUsed += 1;
-    this.tokensUsed += usage.totalTokens;
     if (
       this.limits.maxCalls !== undefined &&
       this.callsUsed >= this.limits.maxCalls
     ) {
       this.markExhausted('max_calls');
-    } else if (
+    }
+    return true;
+  }
+
+  /** Registra una llamada ya realizada que no se reservó. */
+  recordCall(usage: LlmTokenUsage): void {
+    this.tryReserveCall();
+    this.recordUsage(usage);
+  }
+
+  recordUsage(usage: LlmTokenUsage): void {
+    this.tokensUsed += usage.totalTokens;
+    if (
+      !this.exhausted &&
       this.limits.maxTotalTokens !== undefined &&
       this.tokensUsed >= this.limits.maxTotalTokens
     ) {

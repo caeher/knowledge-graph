@@ -50,7 +50,16 @@ export function wrapUntrustedDocumentContent(
   >,
   documentText: string,
 ): string {
-  return `${template.documentBeginMarker}\n${documentText}\n${template.documentEndMarker}`;
+  // Un marcador dentro del documento permitiría "cerrarlo" y hacerse pasar por
+  // instrucciones; se busca sin distinguir mayúsculas porque el modelo tampoco lo hace.
+  const markers = new RegExp(
+    [template.documentBeginMarker, template.documentEndMarker]
+      .map((marker) => marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('|'),
+    'gi',
+  );
+  const safeText = documentText.replace(markers, '[document marker removed]');
+  return `${template.documentBeginMarker}\n${safeText}\n${template.documentEndMarker}`;
 }
 
 export function renderDelimitedDocumentMessages(

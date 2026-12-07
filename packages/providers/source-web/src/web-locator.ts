@@ -1,18 +1,36 @@
+import { KnowledgeGraphValidationError } from '@knowledge-graph/contracts';
+
+/** Interpreta un localizador JSON y comprueba su forma. */
+export function decodeLocator<T>(
+  raw: string,
+  isValid: (value: Partial<T>) => boolean,
+): T {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = undefined;
+  }
+  if (
+    typeof parsed !== 'object' ||
+    parsed === null ||
+    !isValid(parsed as Partial<T>)
+  ) {
+    throw new KnowledgeGraphValidationError([
+      { path: 'locator', reason: 'Invalid source document locator.' },
+    ]);
+  }
+  return parsed as T;
+}
+
 export interface WebDocumentLocator {
   readonly kind: 'web';
   readonly url: string;
-  readonly etag?: string | undefined;
-  readonly lastModified?: string | undefined;
-}
-
-export function encodeWebLocator(locator: WebDocumentLocator): string {
-  return JSON.stringify(locator);
 }
 
 export function decodeWebLocator(raw: string): WebDocumentLocator {
-  const parsed = JSON.parse(raw) as WebDocumentLocator;
-  if (parsed.kind !== 'web' || typeof parsed.url !== 'string') {
-    throw new Error('Invalid web document locator.');
-  }
-  return parsed;
+  return decodeLocator<WebDocumentLocator>(
+    raw,
+    (value) => value.kind === 'web' && typeof value.url === 'string',
+  );
 }

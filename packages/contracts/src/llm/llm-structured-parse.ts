@@ -33,6 +33,19 @@ export function parseJsonFromModelText(text: string): unknown {
   }
 }
 
+/**
+ * Como {@link parseJsonFromModelText}, pero devuelve `undefined` si no es JSON. Los
+ * proveedores la usan para no perder el texto ni el consumo de una respuesta inválida,
+ * que quien llama puede pedir que se corrija.
+ */
+export function tryParseJsonFromModelText(text: string): unknown {
+  try {
+    return parseJsonFromModelText(text);
+  } catch {
+    return undefined;
+  }
+}
+
 export function validateStructuredModelValue<Input, Output>(
   schema: StandardSchema<Input, Output>,
   value: unknown,

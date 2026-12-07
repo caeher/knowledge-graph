@@ -1,56 +1,43 @@
 import type {
+  EventBus,
   KnowledgeGraphEventMap,
   KnowledgeGraphEventName,
 } from '@knowledge-graph/event-system';
-import type { EventBus } from '@knowledge-graph/event-system';
 
-export type BufferedGraphEvent = {
-  readonly [K in KnowledgeGraphEventName]: {
-    readonly type: K;
-    readonly payload: KnowledgeGraphEventMap[K];
-  };
-}[KnowledgeGraphEventName];
+type DeferredEffect = () => void | Promise<void>;
 
-/** Encola eventos del grafo hasta confirmar una transacción de almacenamiento. */
+/**
+ * Efectos (eventos y limpieza de vectores) pendientes de confirmar una transacción.
+ * Cada transacción tiene su propio buffer; una anidada entrega los suyos a la externa.
+ */
 export class GraphEventBuffer {
-  private buffer: BufferedGraphEvent[] = [];
-  private depth = 0;
-
-  enterDeferred(): void {
-    this.depth += 1;
-  }
-
-  leaveDeferred(): void {
-    if (this.depth > 0) {
-      this.depth -= 1;
-    }
-  }
-
-  get isDeferred(): boolean {
-    return this.depth > 0;
-  }
+  private effects: DeferredEffect[] = [];
 
   emit<K extends KnowledgeGraphEventName>(
     bus: EventBus,
     type: K,
     payload: KnowledgeGraphEventMap[K],
   ): void {
-    if (this.isDeferred) {
-      this.buffer.push({ type, payload } as BufferedGraphEvent);
-      return;
-    }
-    bus.emit(type, payload);
+    this.defer(() => {
+      bus.emit(type, payload);
+    });
   }
 
-  drain(bus: EventBus): void {
-    const pending = this.buffer;
-    this.buffer = [];
-    for (const event of pending) {
-      bus.emit(event.type, event.payload);
-    }
+  defer(effect: DeferredEffect): void {
+    this.effects.push(effect);
   }
 
-  clear(): void {
-    this.buffer = [];
+  /** Traspasa los efectos a la transacción externa, que decide si se aplican. */
+  moveTo(outer: GraphEventBuffer): void {
+    outer.effects.push(...this.effects);
+    this.effects = [];
+  }
+
+  async flush(): Promise<void> {
+    const pending = this.effects;
+    this.effects = [];
+    for (const effect of pending) {
+      await effect();
+    }
   }
 }

@@ -43,15 +43,19 @@ import {
   createManualGraphEdgesFacade,
   createManualGraphNodesFacade,
 } from './manual-graph/create-manual-graph-facades.js';
-import { GraphEventBuffer } from './manual-graph/graph-event-buffer.js';
+import type { GraphEventBuffer } from './manual-graph/graph-event-buffer.js';
 import { runGraphTransaction } from './manual-graph/run-graph-transaction.js';
+import { DEFAULT_NODE_VECTOR_COLLECTIONS } from './manual-graph/vector-cleanup.js';
 import { createNoopLogger } from './noop-logger.js';
 import { createProviderExecutor } from './provider-executor.js';
 import { createProviderRegistry } from './provider-registry.js';
 import type { ProviderRegistry } from './provider-registry-types.js';
 import { toProviderLogger } from './provider-logger.js';
 import { createGraphVectorsFacade } from './vectors/create-graph-vectors-facade.js';
-import type { VectorIndexServiceDeps } from './vectors/vector-index-service.js';
+import {
+  listIndexedVectorCollections,
+  type VectorIndexServiceDeps,
+} from './vectors/vector-index-service.js';
 
 interface KnowledgeGraphSharedState {
   readonly registry: ProviderRegistry;
@@ -60,7 +64,6 @@ interface KnowledgeGraphSharedState {
   readonly limits: ReturnType<typeof normalizeKnowledgeGraphLimits>;
   readonly pipeline: CreateKnowledgeGraphOptions['pipeline'];
   readonly types: GraphTypeRegistry;
-  readonly eventBuffer: GraphEventBuffer;
   readonly vectorIndexDeps: VectorIndexServiceDeps;
   lifecycle: KnowledgeGraphLifecycleState;
 }
@@ -114,8 +117,12 @@ function joinWorkspacePath(parent: string, child: string): string {
   return `${parent}/${child}`;
 }
 
+function isDisposed(state: KnowledgeGraphSharedState): boolean {
+  return state.lifecycle === 'disposed';
+}
+
 function assertNotDisposed(state: KnowledgeGraphSharedState): void {
-  if (state.lifecycle === 'disposed') {
+  if (isDisposed(state)) {
     throw new KnowledgeGraphConfigurationError(
       'KnowledgeGraph instance has been disposed.',
     );
@@ -144,6 +151,7 @@ function createWorkspaceAccessor(
 function createKnowledgeGraphView(
   shared: KnowledgeGraphSharedState,
   workspace: ProviderWorkspace,
+  eventBuffer?: GraphEventBuffer,
 ): KnowledgeGraph {
   const graphRef: { current: KnowledgeGraph | null } = { current: null };
 
@@ -166,8 +174,10 @@ function createKnowledgeGraphView(
     types: shared.types,
     limits: shared.limits,
     events: shared.events,
-    eventBuffer: shared.eventBuffer,
+    eventBuffer,
     vectorCollections: shared.pipeline?.vectorCollections ?? [],
+    indexedCollections: (ctx: ProcessingContext) =>
+      listIndexedVectorCollections(shared.vectorIndexDeps, ctx),
   };
 
   const nodes = createManualGraphNodesFacade(manualFacadeDeps);
@@ -200,6 +210,11 @@ function createKnowledgeGraphView(
       'serialization',
     ) as SerializationProvider,
     events: shared.events,
+    vectorCollections: async (ctx) => [
+      ...DEFAULT_NODE_VECTOR_COLLECTIONS,
+      ...(shared.pipeline?.vectorCollections ?? []),
+      ...(await listIndexedVectorCollections(shared.vectorIndexDeps, ctx)),
+    ],
     createContext: () => {
       if (graphRef.current === null) {
         throw new KnowledgeGraphConfigurationError(
@@ -276,15 +291,20 @@ function createKnowledgeGraphView(
 
     async initialize(): Promise<void> {
       assertNotDisposed(shared);
-      if (shared.lifecycle === 'ready' || shared.lifecycle === 'initializing') {
+      if (shared.lifecycle === 'ready') {
         return;
       }
       shared.lifecycle = 'initializing';
       try {
+        // Las llamadas simultáneas comparten la inicialización del registro.
         await shared.registry.initialize();
-        shared.lifecycle = 'ready';
+        if (!isDisposed(shared)) {
+          shared.lifecycle = 'ready';
+        }
       } catch (error) {
-        shared.lifecycle = 'created';
+        if (!isDisposed(shared)) {
+          shared.lifecycle = 'created';
+        }
         throw error;
       }
     },
@@ -299,8 +319,8 @@ function createKnowledgeGraphView(
       if (shared.lifecycle === 'disposed') {
         return;
       }
-      await shared.registry.dispose();
       shared.lifecycle = 'disposed';
+      await shared.registry.dispose();
     },
 
     requireProvider<K extends ProviderKind>(kind: K): Provider<K> {
@@ -319,11 +339,12 @@ function createKnowledgeGraphView(
       readonly executionId?: string | undefined;
     }): ProcessingContext {
       assertNotDisposed(shared);
+      const executionId = partial?.executionId ?? createExecutionId('kg');
       return {
         signal: partial?.signal ?? new AbortController().signal,
         workspace,
-        executionId: partial?.executionId ?? createExecutionId('kg'),
-        logger: toProviderLogger(shared.logger),
+        executionId,
+        logger: toProviderLogger(shared.logger.child({ executionId })),
       };
     },
 
@@ -337,8 +358,8 @@ function createKnowledgeGraphView(
       return runGraphTransaction(
         graph,
         storage,
-        shared.events,
-        shared.eventBuffer,
+        eventBuffer,
+        (buffer) => createKnowledgeGraphView(shared, workspace, buffer),
         fn,
       );
     },
@@ -371,7 +392,6 @@ export function createKnowledgeGraph(
     limits,
     pipeline: options.pipeline,
     types: resolveTypeRegistry(options.types),
-    eventBuffer: new GraphEventBuffer(),
     vectorIndexDeps: { registry, executor, limits },
     lifecycle: 'created',
   };

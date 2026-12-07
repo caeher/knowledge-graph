@@ -12,6 +12,7 @@ import { createEventBus } from '@knowledge-graph/event-system';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  activeStages,
   asAnyStageDefinition,
   createPipelineDefinition,
   defineStage,
@@ -140,7 +141,8 @@ describe('pipeline mutations', () => {
     pipeline = omitStage(pipeline, 'chunk');
     pipeline = reorderStages(pipeline, ['parse']);
 
-    expect(pipeline.stages.map((stage) => stage.id)).toEqual(['parse']);
+    expect(activeStages(pipeline).map((stage) => stage.id)).toEqual(['parse']);
+    expect(pipeline.stages.map((stage) => stage.id)).toContain('chunk');
     expect(pipeline.omittedStageIds).toContain('chunk');
   });
 });

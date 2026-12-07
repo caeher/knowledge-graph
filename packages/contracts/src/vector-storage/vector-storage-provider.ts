@@ -28,6 +28,11 @@ export interface VectorStorageProvider extends Provider<'vector-storage'> {
     ctx: ProcessingContext,
   ): Promise<void>;
 
+  /** Especificaciones de las colecciones del workspace; opcional para el motor. */
+  listCollections?(
+    ctx: ProcessingContext,
+  ): Promise<readonly VectorCollectionSpec[]>;
+
   dropCollection(collection: string, ctx: ProcessingContext): Promise<void>;
 
   upsert(

@@ -79,6 +79,7 @@ export interface LlmStructuredGenerateInput extends LlmGenerateInput {
 
 export interface LlmStructuredGenerateResult {
   readonly rawText: string;
+  /** `undefined` si el modelo no devolvió JSON; `rawText` conserva su respuesta. */
   readonly parsed: unknown;
   readonly usage: LlmTokenUsage;
   readonly finishReason: LlmFinishReason;

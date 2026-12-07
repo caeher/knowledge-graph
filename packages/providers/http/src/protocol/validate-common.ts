@@ -149,6 +149,42 @@ export function readRange(
   return { start, end };
 }
 
+/** Comprueba que el servicio responde sobre el elemento solicitado. */
+export function checkEcho(
+  key: string,
+  received: string | undefined,
+  expected: string,
+  issues: ValidationIssue[],
+): void {
+  if (received !== undefined && received !== expected) {
+    issues.push({
+      path: `response.${key}`,
+      reason: 'Does not match the request.',
+    });
+  }
+}
+
+/** Comprueba que el rango existe en el texto enviado y contiene `surface`. */
+export function checkEvidence(
+  source: string,
+  surface: string,
+  range: { readonly start: number; readonly end: number },
+  path: string,
+  issues: ValidationIssue[],
+): void {
+  if (
+    surface === '' ||
+    range.end > source.length ||
+    source.slice(range.start, range.end) !== surface
+  ) {
+    issues.push({
+      path: `${path}.range`,
+      reason:
+        'Range does not contain the reported text (offsets are UTF-16 units).',
+    });
+  }
+}
+
 export function throwIfIssues(issues: ValidationIssue[]): void {
   if (issues.length > 0) {
     throw new KnowledgeGraphValidationError(issues);

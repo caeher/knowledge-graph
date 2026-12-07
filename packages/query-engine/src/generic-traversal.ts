@@ -2,12 +2,13 @@ import type {
   GraphStorageTraversalQuery,
   GraphStorageTraversalStep,
 } from '@knowledge-graph/contracts';
-import type { GraphEdge } from '@knowledge-graph/graph-model';
+import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
 
 import { assertNotCancelled } from './assert-not-cancelled.js';
+import { loadNodes } from './load-nodes.js';
 import { fetchNeighborsBatch } from './neighbor-batch.js';
 import type { GraphQuerySource } from './graph-query-source.js';
-import { edgeDirectionMatches, oppositeNodeId } from './neighbor-utils.js';
+import { oppositeNodeId } from './neighbor-utils.js';
 import type { GraphTraversalOptions } from './types.js';
 
 interface QueueItem {
@@ -55,67 +56,35 @@ async function* traverseGenericBfs(
   const limits = resolveTraversalLimits(source, options);
   const visitedNodes = new Set<string>();
   const visitedEdges = new Set<string>();
-  const queue: QueueItem[] = options.startNodeIds.map((nodeId) => ({
-    nodeId,
-    depth: 0,
-  }));
+  let level: readonly string[] = options.startNodeIds;
   let steps = 0;
   let distinctNodes = 0;
 
-  while (queue.length > 0 && steps < limits.maxSteps) {
+  for (let depth = 0; level.length > 0; depth += 1) {
     assertNotCancelled(limits.signal);
-    const prefixDepth = queue[0]?.depth;
-    if (prefixDepth === undefined) {
-      break;
-    }
-    const batchNodeIds: string[] = [];
-    for (const item of queue) {
-      if (item.depth !== prefixDepth) {
-        break;
-      }
-      if (!batchNodeIds.includes(item.nodeId)) {
-        batchNodeIds.push(item.nodeId);
-      }
-    }
-    const neighborCache = new Map<string, readonly GraphEdge[]>();
-    if (batchNodeIds.length > 0 && prefixDepth < limits.maxDepth) {
-      const batch = await fetchNeighborsBatch(source, {
-        nodeIds: batchNodeIds,
-        direction: limits.direction,
-        edgeTypes: options.edgeTypes,
-        signal: limits.signal,
-      });
-      for (const nodeId of batchNodeIds) {
-        const edges = batch.edges.filter((edge) =>
-          edgeDirectionMatches(edge, nodeId, limits.direction),
-        );
-        neighborCache.set(nodeId, edges);
-      }
-    }
+    // Un nodo ya visitado se expandió a menor profundidad.
+    const pending = [...new Set(level)].filter((id) => !visitedNodes.has(id));
+    const nodes = await loadNodes(source, pending);
+    const { edgesByNodeId } = await fetchNeighborsBatch(source, {
+      nodeIds: depth < limits.maxDepth ? pending : [],
+      direction: limits.direction,
+      edgeTypes: options.edgeTypes,
+      signal: limits.signal,
+    });
 
-    while (queue.length > 0 && queue[0]?.depth === prefixDepth) {
-      const current = queue.shift();
-      if (current === undefined) {
-        break;
+    const next: string[] = [];
+    for (const nodeId of pending) {
+      if (steps >= limits.maxSteps || distinctNodes >= limits.maxVisitedNodes) {
+        return;
       }
-      if (
-        !visitedNodes.has(current.nodeId) &&
-        current.depth <= limits.maxDepth &&
-        distinctNodes < limits.maxVisitedNodes
-      ) {
-        visitedNodes.add(current.nodeId);
-        const node = await source.getNode(current.nodeId);
-        if (node !== undefined) {
-          yield { kind: 'node', node, depth: current.depth };
-          steps += 1;
-          distinctNodes += 1;
-        }
+      visitedNodes.add(nodeId);
+      const node = nodes.get(nodeId);
+      if (node !== undefined) {
+        yield { kind: 'node', node, depth };
+        steps += 1;
+        distinctNodes += 1;
       }
-      if (current.depth >= limits.maxDepth) {
-        continue;
-      }
-      const pendingEdges = neighborCache.get(current.nodeId) ?? [];
-      for (const edge of pendingEdges) {
+      for (const edge of edgesByNodeId.get(nodeId) ?? []) {
         if (visitedEdges.has(edge.id)) {
           continue;
         }
@@ -125,18 +94,17 @@ async function* traverseGenericBfs(
         ) {
           return;
         }
+        assertNotCancelled(limits.signal);
         visitedEdges.add(edge.id);
-        yield { kind: 'edge', edge, depth: current.depth + 1 };
+        yield { kind: 'edge', edge, depth: depth + 1 };
         steps += 1;
-        const nextNodeId = oppositeNodeId(edge, current.nodeId);
+        const nextNodeId = oppositeNodeId(edge, nodeId);
         if (nextNodeId !== undefined) {
-          queue.push({ nodeId: nextNodeId, depth: current.depth + 1 });
-        }
-        if (steps >= limits.maxSteps) {
-          return;
+          next.push(nextNodeId);
         }
       }
     }
+    level = next;
   }
 }
 
@@ -145,70 +113,83 @@ async function* traverseGenericDfs(
   options: GraphTraversalOptions,
 ): AsyncGenerator<GraphStorageTraversalStep> {
   const limits = resolveTraversalLimits(source, options);
-  const visitedNodes = new Set<string>();
+  const nodes = new Map<string, GraphNode>();
+  const edgesByNodeId = new Map<string, readonly GraphEdge[]>();
+  /** Menor profundidad a la que se ha expandido cada nodo. */
+  const expandedAt = new Map<string, number>();
   const visitedEdges = new Set<string>();
   const stack: QueueItem[] = [...options.startNodeIds]
     .reverse()
     .map((nodeId) => ({ nodeId, depth: 0 }));
   let steps = 0;
   let distinctNodes = 0;
-  const neighborCache = new Map<string, readonly GraphEdge[]>();
 
-  while (stack.length > 0 && steps < limits.maxSteps) {
-    assertNotCancelled(limits.signal);
-    const topDepth = stack[stack.length - 1]?.depth;
-    if (topDepth === undefined) {
-      break;
-    }
-    const batchNodeIds: string[] = [];
+  /** Carga juntos los hermanos que esperan en la cima de la pila. */
+  const prefetch = async (depth: number): Promise<void> => {
+    const ids = new Set<string>();
     for (let index = stack.length - 1; index >= 0; index -= 1) {
-      const item = stack[index];
-      if (item === undefined || item.depth !== topDepth) {
+      const item = stack[index]!;
+      if (item.depth !== depth) {
         break;
       }
-      if (!batchNodeIds.includes(item.nodeId)) {
-        batchNodeIds.push(item.nodeId);
-      }
+      ids.add(item.nodeId);
     }
-    const missing = batchNodeIds.filter((nodeId) => !neighborCache.has(nodeId));
-    if (missing.length > 0 && topDepth < limits.maxDepth) {
+    const unexpanded = [...ids].filter((id) => !expandedAt.has(id));
+    for (const [id, node] of await loadNodes(
+      source,
+      unexpanded.filter((id) => !nodes.has(id)),
+    )) {
+      nodes.set(id, node);
+    }
+    if (depth < limits.maxDepth) {
       const batch = await fetchNeighborsBatch(source, {
-        nodeIds: missing,
+        nodeIds: [...ids].filter((id) => !edgesByNodeId.has(id)),
         direction: limits.direction,
         edgeTypes: options.edgeTypes,
         signal: limits.signal,
       });
-      for (const nodeId of missing) {
-        const edges = batch.edges.filter((edge) =>
-          edgeDirectionMatches(edge, nodeId, limits.direction),
-        );
-        neighborCache.set(nodeId, edges);
+      for (const [id, edges] of batch.edgesByNodeId) {
+        edgesByNodeId.set(id, edges);
       }
     }
+  };
 
-    const current = stack.pop();
-    if (current === undefined) {
-      break;
+  while (stack.length > 0) {
+    assertNotCancelled(limits.signal);
+    if (steps >= limits.maxSteps || distinctNodes >= limits.maxVisitedNodes) {
+      return;
     }
-    if (
-      !visitedNodes.has(current.nodeId) &&
-      current.depth <= limits.maxDepth &&
-      distinctNodes < limits.maxVisitedNodes
-    ) {
-      visitedNodes.add(current.nodeId);
-      const node = await source.getNode(current.nodeId);
-      if (node !== undefined) {
-        yield { kind: 'node', node, depth: current.depth };
-        steps += 1;
-        distinctNodes += 1;
-      }
-    }
-    if (current.depth >= limits.maxDepth) {
+    const top = stack.at(-1)!;
+    const previousDepth = expandedAt.get(top.nodeId);
+    // Solo se vuelve a expandir si se llega por un camino más corto.
+    if (previousDepth !== undefined && previousDepth <= top.depth) {
+      stack.pop();
       continue;
     }
-    const pendingEdges = neighborCache.get(current.nodeId) ?? [];
-    const pushed: string[] = [];
-    for (const edge of pendingEdges) {
+    if (
+      (previousDepth === undefined && !nodes.has(top.nodeId)) ||
+      (top.depth < limits.maxDepth && !edgesByNodeId.has(top.nodeId))
+    ) {
+      await prefetch(top.depth);
+    }
+    stack.pop();
+    expandedAt.set(top.nodeId, top.depth);
+
+    const node = nodes.get(top.nodeId);
+    if (previousDepth === undefined && node !== undefined) {
+      yield { kind: 'node', node, depth: top.depth };
+      steps += 1;
+      distinctNodes += 1;
+    }
+    if (top.depth >= limits.maxDepth) {
+      continue;
+    }
+    const children: QueueItem[] = [];
+    for (const edge of edgesByNodeId.get(top.nodeId) ?? []) {
+      const nextNodeId = oppositeNodeId(edge, top.nodeId);
+      if (nextNodeId !== undefined) {
+        children.push({ nodeId: nextNodeId, depth: top.depth + 1 });
+      }
       if (visitedEdges.has(edge.id)) {
         continue;
       }
@@ -216,17 +197,10 @@ async function* traverseGenericDfs(
         return;
       }
       visitedEdges.add(edge.id);
-      yield { kind: 'edge', edge, depth: current.depth + 1 };
+      yield { kind: 'edge', edge, depth: top.depth + 1 };
       steps += 1;
-      const nextNodeId = oppositeNodeId(edge, current.nodeId);
-      if (nextNodeId !== undefined && !pushed.includes(nextNodeId)) {
-        stack.push({ nodeId: nextNodeId, depth: current.depth + 1 });
-        pushed.push(nextNodeId);
-      }
-      if (steps >= limits.maxSteps) {
-        return;
-      }
     }
+    stack.push(...children.reverse());
   }
 }
 

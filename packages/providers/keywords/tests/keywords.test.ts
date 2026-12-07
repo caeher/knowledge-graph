@@ -142,3 +142,72 @@ describe('KeywordProvider contract', () => {
     expect(result.keywords.length).toBeLessThanOrEqual(5);
   });
 });
+
+describe('calidad de la extracción', () => {
+  const extract = (source: string, language: string, options = {}) =>
+    extractKeywords(
+      { documentId: 'd', source, language },
+      { corpus: new TfidfCorpus(), defaultMethod: 'yake' },
+      options,
+    ).keywords.map((keyword) => keyword.canonical);
+
+  it('YAKE antepone los términos centrales a los incidentales', () => {
+    const terms = extract(
+      'Kubernetes schedules containers. A Kubernetes cluster runs many containers. ' +
+        'Operators extend Kubernetes. Yesterday somebody drank coffee near a window.',
+      'en',
+      { maxNgram: 1, minScore: 0 },
+    );
+    expect(terms[0]).toBe('kubernete');
+    expect(terms.indexOf('container')).toBeLessThan(terms.indexOf('window'));
+    expect(terms.indexOf('container')).toBeLessThan(terms.indexOf('coffee'));
+  });
+
+  it.each(['yake', 'tf-idf'])(
+    '%s no cruza oraciones ni bordes vacíos',
+    (method) => {
+      const terms = extract(
+        'This is the graph. Databases, 2024 and this model of data were there.',
+        'en',
+        { method, minScore: 0, maxKeywords: 100 },
+      );
+      expect(terms).toContain('model of data');
+      expect(terms).not.toContain('thi');
+      expect(terms).not.toContain('2024');
+      expect(terms).not.toContain('graph database');
+      for (const term of terms) {
+        expect(term).not.toMatch(
+          /^(the|thi|of|and|is)\b|\b(the|thi|of|and|is)$/,
+        );
+      }
+    },
+  );
+
+  it('agrupa plurales en español y respeta stopwords con acento', () => {
+    for (const [plural, singular] of [
+      ['relaciones', 'relación'],
+      ['entidades', 'entidad'],
+      ['nombres', 'nombre'],
+      ['clases', 'clase'],
+      ['árboles', 'árbol'],
+      ['veces', 'vez'],
+    ] as const) {
+      expect(canonicalizeTerm(plural, 'es')).toBe(
+        canonicalizeTerm(singular, 'es'),
+      );
+    }
+    expect(
+      extract('También está el nodo.', 'es', {
+        minScore: 0,
+        stopwordsByLanguage: { es: ['nodos'] },
+      }),
+    ).toEqual([]);
+  });
+
+  it('TF-IDF funciona con el primer documento y acota el resultado', () => {
+    expect(
+      extract('graph databases store nodes', 'en', { method: 'tf-idf' }).length,
+    ).toBeGreaterThan(0);
+    expect(() => extract('x', 'en', { maxKeywords: Infinity })).toThrow();
+  });
+});

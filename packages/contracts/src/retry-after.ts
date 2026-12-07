@@ -6,9 +6,13 @@ const RETRY_AFTER_MS_KEY = 'retryAfterMs';
 const RETRY_AFTER_SECONDS_KEY = 'retryAfterSeconds';
 const RETRY_AFTER_HEADER_KEY = 'retryAfterHeader';
 
-function parsePositiveMs(value: unknown): number | undefined {
+/**
+ * Interpreta un número en la unidad indicada; las fechas HTTP se convierten
+ * siempre al tiempo restante en milisegundos.
+ */
+function parseDelayMs(value: unknown, unitMs = 1): number | undefined {
   if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
-    return Math.ceil(value);
+    return Math.ceil(value * unitMs);
   }
   if (typeof value === 'string') {
     const trimmed = value.trim();
@@ -17,7 +21,10 @@ function parsePositiveMs(value: unknown): number | undefined {
     }
     const asNumber = Number(trimmed);
     if (Number.isFinite(asNumber) && asNumber > 0) {
-      return Math.ceil(asNumber);
+      return Math.ceil(asNumber * unitMs);
+    }
+    if (Number.isFinite(asNumber)) {
+      return undefined;
     }
     const asDate = Date.parse(trimmed);
     if (Number.isFinite(asDate)) {
@@ -38,26 +45,26 @@ export function readRetryAfterMs(
     return undefined;
   }
 
-  const directMs = parsePositiveMs(context[RETRY_AFTER_MS_KEY]);
+  const directMs = parseDelayMs(context[RETRY_AFTER_MS_KEY]);
   if (directMs !== undefined) {
     return directMs;
   }
 
-  const seconds = parsePositiveMs(context[RETRY_AFTER_SECONDS_KEY]);
+  const seconds = parseDelayMs(context[RETRY_AFTER_SECONDS_KEY], 1_000);
   if (seconds !== undefined) {
-    return Math.ceil(seconds * 1_000);
+    return seconds;
   }
 
-  const header = context[RETRY_AFTER_HEADER_KEY];
-  const fromHeader = parsePositiveMs(header);
+  // La cabecera Retry-After expresa segundos o una fecha HTTP.
+  const fromHeader = parseDelayMs(context[RETRY_AFTER_HEADER_KEY], 1_000);
   if (fromHeader !== undefined) {
     return fromHeader;
   }
 
   if (context['httpStatus'] === 429) {
-    const generic = parsePositiveMs(context['retryAfter']);
+    const generic = parseDelayMs(context['retryAfter'], 1_000);
     if (generic !== undefined) {
-      return generic < 86_400 ? Math.ceil(generic * 1_000) : generic;
+      return generic;
     }
   }
 

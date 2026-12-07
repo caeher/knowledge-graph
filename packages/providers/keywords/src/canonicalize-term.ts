@@ -36,45 +36,30 @@ function singularizeToken(token: string, language: string): string {
 }
 
 function singularizeEnglish(token: string): string {
-  if (token.length <= 3) {
+  // `analysis` o `status` no son plurales.
+  if (token.length <= 3 || /(?:ss|is|us)$/.test(token)) {
     return token;
   }
   if (token.endsWith('ies') && token.length > 4) {
     return `${token.slice(0, -3)}y`;
   }
-  if (token.endsWith('es') && token.length > 4) {
-    const stem = token.slice(0, -2);
-    if (stem.endsWith('s') || stem.endsWith('x') || stem.endsWith('z')) {
-      return stem;
-    }
+  if (/(?:ss|x|zz|ch|sh)es$/.test(token)) {
+    return token.slice(0, -2);
   }
-  if (token.endsWith('s') && !token.endsWith('ss')) {
-    return token.slice(0, -1);
-  }
-  return token;
+  return token.endsWith('s') ? token.slice(0, -1) : token;
 }
 
 function singularizeSpanish(token: string): string {
-  if (token.length <= 3) {
+  if (token.length <= 3 || !token.endsWith('s') || token.endsWith('ss')) {
     return token;
   }
   if (token.endsWith('ces') && token.length > 4) {
     return `${token.slice(0, -3)}z`;
   }
-  if (token.endsWith('es') && token.length > 4) {
-    const stem = token.slice(0, -2);
-    if (
-      stem.endsWith('a') ||
-      stem.endsWith('e') ||
-      stem.endsWith('i') ||
-      stem.endsWith('o') ||
-      stem.endsWith('u')
-    ) {
-      return stem;
-    }
+  // `entidades` → `entidad`, pero `nombres` → `nombre`: en español ninguna palabra
+  // termina en un grupo de consonantes como `br`.
+  if (token.length > 5 && /[aeiou][dlnry]es$/.test(token)) {
+    return token.slice(0, -2);
   }
-  if (token.endsWith('s') && !token.endsWith('ss')) {
-    return token.slice(0, -1);
-  }
-  return token;
+  return token.slice(0, -1);
 }

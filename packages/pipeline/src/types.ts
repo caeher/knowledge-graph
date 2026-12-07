@@ -21,6 +21,13 @@ export interface StageProviderRequirement {
 /** Entrada mínima de un documento en una ejecución del pipeline. */
 export interface PipelineDocument {
   readonly id: string;
+  /** Entrada propia del documento, disponible en sus etapas junto a las dependencias. */
+  readonly data?: StageInputBag | undefined;
+  /**
+   * Hash del contenido. Forma parte de la clave de caché; si se omite, se calcula a
+   * partir de `data`. Es necesario cuando una etapa lee el contenido por otra vía.
+   */
+  readonly contentHash?: string | undefined;
   readonly chunks?: readonly PipelineChunk[] | undefined;
 }
 
@@ -37,6 +44,10 @@ export type StageItemContext =
       readonly chunkId: string;
     };
 
+/**
+ * Salidas de las dependencias por id de etapa. Si la dependencia tiene un ámbito más
+ * fino, llegan agrupadas: `{ [documentId]: salida }` o `{ [chunkId]: salida }`.
+ */
 export type StageInputBag = Readonly<Record<string, unknown>>;
 
 export interface StageRunContext extends ProcessingContext {
@@ -88,6 +99,16 @@ export type PipelineForceExecution = boolean | { readonly fromStageId: string };
 
 export type PipelineRunStatus = 'completed' | 'failed' | 'cancelled';
 
+/** Fallo de un elemento, también cuando la política permitió continuar. */
+export interface PipelineItemError {
+  readonly stageId: string;
+  readonly documentId?: string | undefined;
+  readonly chunkId?: string | undefined;
+  readonly policy: StageErrorPolicy;
+  readonly code?: string | undefined;
+  readonly message: string;
+}
+
 export interface PipelineExecutionReport {
   readonly pipelineId: string;
   readonly executionId: string;
@@ -100,6 +121,7 @@ export interface PipelineExecutionReport {
     readonly skipped: number;
   };
   readonly stages: readonly StageExecutionStats[];
+  readonly errors: readonly PipelineItemError[];
 }
 
 export interface RunPipelineOptions {
@@ -111,7 +133,7 @@ export interface RunPipelineOptions {
   readonly workspace: ProcessingContext['workspace'];
   readonly logger?: ProcessingContext['logger'] | undefined;
   readonly signal?: AbortSignal | undefined;
-  /** Máximo de etapas o elementos documento/chunk ejecutándose a la vez. */
+  /** Máximo de elementos en ejecución a la vez, sumando todas las etapas. */
   readonly concurrency?: number | undefined;
   readonly executionId?: string | undefined;
   readonly cache?: CacheProvider | undefined;

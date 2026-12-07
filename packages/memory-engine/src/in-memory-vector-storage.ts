@@ -3,6 +3,8 @@ import {
   assertVectorDimensions,
   assertVectorStorageFilterSupported,
   assertVectorStorageMetricSupported,
+  KnowledgeGraphConfigurationError,
+  KnowledgeGraphNotFoundError,
   matchesVectorStorageFilter,
   type ProcessingContext,
   type VectorCollectionSpec,
@@ -30,6 +32,7 @@ import {
 } from './vector-top-k-heap.js';
 
 export interface InMemoryVectorStorageOptions {
+  readonly name?: string | undefined;
   readonly capabilities?: VectorStorageProvider['capabilities'];
   readonly maxDimensions?: number | undefined;
 }
@@ -65,7 +68,7 @@ function workspaceKey(ctx: ProcessingContext): string {
 }
 
 function cloneMetadata(metadata: JsonObject | undefined): JsonObject {
-  return metadata === undefined ? {} : { ...metadata };
+  return metadata === undefined ? {} : structuredClone(metadata);
 }
 
 export function createInMemoryVectorStorage(
@@ -91,8 +94,9 @@ export function createInMemoryVectorStorage(
   ): CollectionState {
     const collection = getWorkspace(ctx).collections.get(collectionName);
     if (collection === undefined) {
-      throw new Error(
+      throw new KnowledgeGraphNotFoundError(
         `Vector collection "${collectionName}" does not exist in workspace "${workspaceKey(ctx)}".`,
+        { context: { collection: collectionName } },
       );
     }
     return collection;
@@ -103,7 +107,7 @@ export function createInMemoryVectorStorage(
   }
 
   const provider: VectorStorageProvider = {
-    name: 'in-memory-vector-storage',
+    name: options.name ?? 'in-memory-vector-storage',
     version: '0.0.0',
     kind: 'vector-storage',
     execution: 'local',
@@ -123,8 +127,15 @@ export function createInMemoryVectorStorage(
         maxDimensions !== undefined &&
         spec.vectorSpace.dimensions > maxDimensions
       ) {
-        throw new Error(
+        throw new KnowledgeGraphConfigurationError(
           `Vector dimension ${String(spec.vectorSpace.dimensions)} exceeds provider max ${String(maxDimensions)}.`,
+          {
+            context: {
+              collection: spec.name,
+              dimensions: spec.vectorSpace.dimensions,
+              maxDimensions,
+            },
+          },
         );
       }
 
@@ -142,6 +153,15 @@ export function createInMemoryVectorStorage(
         existing.spec,
         spec.vectorSpace,
       );
+    },
+
+    async listCollections(
+      ctx: ProcessingContext,
+    ): Promise<readonly VectorCollectionSpec[]> {
+      return [...getWorkspace(ctx).collections].map(([name, { spec }]) => ({
+        name,
+        vectorSpace: { ...spec },
+      }));
     },
 
     async dropCollection(
@@ -163,6 +183,8 @@ export function createInMemoryVectorStorage(
           record.vector,
           `${collection}[${String(index)}].vector`,
         );
+      }
+      for (const record of records) {
         state.buffer.upsert(
           record.id,
           record.vector,
@@ -186,7 +208,7 @@ export function createInMemoryVectorStorage(
         return {
           id: stored.id,
           vector: state.buffer.readVector(stored.slot),
-          metadata: { ...stored.metadata },
+          metadata: cloneMetadata(stored.metadata),
         };
       });
     },
@@ -260,13 +282,13 @@ export function createInMemoryVectorStorage(
             ? {
                 id: entry.id,
                 score: entry.score,
-                metadata: { ...stored.metadata },
+                metadata: cloneMetadata(stored.metadata),
                 vector: state.buffer.readVector(stored.slot),
               }
             : {
                 id: entry.id,
                 score: entry.score,
-                metadata: { ...stored.metadata },
+                metadata: cloneMetadata(stored.metadata),
               };
         return match;
       });
@@ -313,7 +335,7 @@ export function createInMemoryVectorStorage(
           return {
             id: record.id,
             vector: state.buffer.readVector(record.slot),
-            metadata: { ...record.metadata },
+            metadata: cloneMetadata(record.metadata),
           };
         }),
         query.cursor,

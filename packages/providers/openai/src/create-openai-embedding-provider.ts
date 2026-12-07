@@ -3,6 +3,7 @@ import {
   KnowledgeGraphProviderError,
   KnowledgeGraphValidationError,
   resolveEmbeddingProviderLimits,
+  withEmbedSignal,
   type EmbeddingEmbedInput,
   type EmbeddingEmbedOptions,
   type EmbeddingEmbedResult,
@@ -24,6 +25,8 @@ import type {
 } from './openai-embedding-types.js';
 import { joinBaseUrl, resolveFetch } from './openai-http.js';
 
+/** Máximo de textos que admite la API en una petición. */
+const MAX_API_BATCH_SIZE = 2048;
 const DEFAULT_BASE_URL = 'https://api.openai.com/v1';
 
 function chunkArray<T>(
@@ -116,7 +119,11 @@ export function createOpenAiCompatibleEmbeddingProvider(
       headers,
       body: JSON.stringify({
         ...body,
-        dimensions: requestDimensions,
+        // Los modelos de dimensión fija rechazan este parámetro.
+        ...(options.requestDimensions !== undefined ||
+        body.model.startsWith('text-embedding-3')
+          ? { dimensions: requestDimensions }
+          : {}),
         encoding_format: 'float',
       }),
       signal: ctx.signal,
@@ -183,23 +190,25 @@ export function createOpenAiCompatibleEmbeddingProvider(
       ctx: ProcessingContext,
       embedOptions?: EmbeddingEmbedOptions | undefined,
     ): Promise<EmbeddingEmbedResult> {
-      if (embedOptions?.signal?.aborted === true) {
-        throwIfEmbeddingAborted(embedOptions.signal);
-      }
+      const callContext = withEmbedSignal(ctx, embedOptions);
+      throwIfEmbeddingAborted(callContext.signal);
       const model = resolveModelId(input, options.defaultModel, space.model);
       const prepared = input.items.map((item) =>
         prepareEmbeddingText(item.text, item.kind, options),
       );
       const { maxBatchSize } = resolveEmbeddingProviderLimits(
         options,
-        prepared.length || 1,
+        MAX_API_BATCH_SIZE,
       );
       const batches = chunkArray(prepared, maxBatchSize);
       const vectors: (readonly number[])[] = [];
       let responseModel = model;
 
       for (const batch of batches) {
-        const payload = await postEmbeddings({ model, input: batch }, ctx);
+        const payload = await postEmbeddings(
+          { model, input: batch },
+          callContext,
+        );
         responseModel = payload.model ?? responseModel;
         const rows = [...(payload.data ?? [])].sort(
           (left, right) => (left.index ?? 0) - (right.index ?? 0),

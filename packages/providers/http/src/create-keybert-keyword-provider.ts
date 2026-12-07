@@ -1,9 +1,11 @@
-import type {
-  ProcessingContext,
-  ProviderContext,
-  ProviderHealthCheckResult,
+import {
+  KnowledgeGraphConfigurationError,
+  type ProcessingContext,
 } from '@knowledge-graph/contracts';
 import {
+  applyKeywordFilters,
+  canonicalizeTerm,
+  resolveKeywordFilters,
   TfidfCorpus,
   type ExtractKeywordsInput,
   type ExtractKeywordsOptions,
@@ -21,6 +23,7 @@ export interface KeyBERTKeywordProviderOptions extends KgeTransportOptions {
   readonly model?: string | undefined;
   readonly defaultMethod?: 'yake' | 'tf-idf' | undefined;
   readonly corpus?: TfidfCorpus | undefined;
+  /** Pospone la negociación con el servicio a la primera llamada. */
   readonly skipInitialize?: boolean | undefined;
 }
 
@@ -45,65 +48,82 @@ export function createKeyBERTKeywordProvider(
     capabilities: ['yake'],
     corpus,
 
-    async initialize(context: ProviderContext): Promise<void> {
-      context.logger.debug('keybert keyword provider initialize');
-      if (options.skipInitialize === true) {
-        return;
-      }
-      const signal = new AbortController().signal;
-      await client.loadDescriptor(signal);
-    },
-
-    async healthCheck(
-      context: ProviderContext,
-    ): Promise<ProviderHealthCheckResult> {
-      context.logger.debug('keybert keyword provider health check');
-      try {
-        const signal = new AbortController().signal;
-        await client.loadDescriptor(signal);
-        return { ok: true };
-      } catch (error) {
-        return {
-          ok: false,
-          message: error instanceof Error ? error.message : String(error),
-        };
+    async initialize(): Promise<void> {
+      if (options.skipInitialize !== true) {
+        await client.requireOperation(
+          'keywords.extract',
+          new AbortController().signal,
+        );
       }
     },
 
-    extract(
+    healthCheck: () => client.checkHealth('keywords.extract'),
+
+    async extract(
       input: ExtractKeywordsInput,
       ctx: ProcessingContext,
-      callOptions?: ExtractKeywordsOptions | undefined,
+      callOptions: ExtractKeywordsOptions = {},
     ): Promise<ExtractKeywordsResult> {
       throwIfKgeAborted(ctx.signal, 'Keyword extraction aborted before send.');
-      const method = callOptions?.method ?? defaultMethod;
-      return client
-        .extractKeywords(
-          {
-            documentId: input.documentId,
-            source: input.source,
-            ...(input.language !== undefined
-              ? { language: input.language }
-              : {}),
-            ...(options.model !== undefined ? { model: options.model } : {}),
-            options: {
-              ...(callOptions?.maxKeywords !== undefined
-                ? { maxKeywords: callOptions.maxKeywords }
-                : {}),
-              ...(callOptions?.minScore !== undefined
-                ? { minScore: callOptions.minScore }
-                : {}),
-              method,
-            },
+      const method = callOptions.method ?? defaultMethod;
+      const { keyword } = await client.requireOperation(
+        'keywords.extract',
+        ctx.signal,
+      );
+      if (keyword !== undefined && !keyword.methods.includes(method)) {
+        throw new KnowledgeGraphConfigurationError(
+          `Remote service does not support keyword method ${method}.`,
+          { context: { methods: keyword.methods } },
+        );
+      }
+      const language = callOptions.language ?? input.language;
+      const filters = resolveKeywordFilters(callOptions);
+      const stopwordsFor = (code: string) => [
+        ...(callOptions.additionalStopwords ?? []),
+        ...(callOptions.stopwordsByLanguage?.[code.slice(0, 2)] ?? []),
+      ];
+      // `undefined` no se envía: el servicio no conoce el corpus.
+      const wireFilters = {
+        ...filters,
+        maxCorpusDocumentFrequencyRatio: undefined,
+      };
+      const response = await client.extractKeywords(
+        {
+          documentId: input.documentId,
+          source: input.source,
+          language,
+          model: options.model,
+          options: {
+            ...wireFilters,
+            additionalStopwords: stopwordsFor(language ?? ''),
+            method,
           },
-          ctx.signal,
-        )
-        .then((wire) => ({
-          documentId: wire.documentId,
-          language: wire.language,
-          method: wire.method,
-          keywords: wire.keywords,
-        }));
+        },
+        ctx.signal,
+      );
+      // El servicio puede no admitir todos los filtros: se garantizan aquí.
+      const stopwords = new Set(
+        stopwordsFor(response.language).map((word) =>
+          canonicalizeTerm(word, response.language),
+        ),
+      );
+      return {
+        ...response,
+        keywords: applyKeywordFilters(
+          response.keywords
+            .filter(
+              ({ canonical }) =>
+                !stopwords.has(canonicalizeTerm(canonical, response.language)),
+            )
+            .map((item) => ({
+              keyword: item,
+              frequency: item.appearances.length,
+            })),
+          filters,
+          undefined,
+          false,
+        ),
+      };
     },
 
     registerDocument(

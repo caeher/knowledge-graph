@@ -49,22 +49,7 @@ function mergeAbortSignals(
   const active = signals.filter(
     (signal): signal is AbortSignal => signal !== undefined,
   );
-  const controller = new AbortController();
-  const abortFrom = (source: AbortSignal): void => {
-    if (!controller.signal.aborted) {
-      controller.abort(source.reason);
-    }
-  };
-
-  for (const signal of active) {
-    if (signal.aborted) {
-      abortFrom(signal);
-      return controller.signal;
-    }
-    signal.addEventListener('abort', () => abortFrom(signal), { once: true });
-  }
-
-  return controller.signal;
+  return AbortSignal.any(active);
 }
 
 function assertNotAborted(signal: AbortSignal): void {
@@ -155,8 +140,10 @@ async function withCallTimeout<T>(
 
   const timeoutPromise = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      timeoutController.abort(new KnowledgeGraphTimeoutError(timeoutMessage));
-      reject(new KnowledgeGraphTimeoutError(timeoutMessage));
+      // Rechazar antes de abortar: si no, la cancelación del provider ganaría la carrera.
+      const timeoutError = new KnowledgeGraphTimeoutError(timeoutMessage);
+      reject(timeoutError);
+      timeoutController.abort(timeoutError);
     }, timeoutMs);
   });
 
@@ -267,15 +254,17 @@ class ProviderLane {
         continue;
       }
 
+      // Reservar el hueco antes de esperar; otro drain() podría superar el máximo.
+      this.active += 1;
       try {
         await this.awaitRateLimits(task.tokens, task.signal);
       } catch (error) {
+        this.active -= 1;
         task.signal.removeEventListener('abort', task.onAbort);
         task.reject(error);
         continue;
       }
 
-      this.active += 1;
       void task
         .run()
         .catch(() => undefined)
@@ -303,11 +292,14 @@ class ProviderLane {
   }
 
   private async awaitRateLimits(
-    tokens: number,
+    requestedTokens: number,
     signal: AbortSignal,
   ): Promise<void> {
     const rpm = this.limits.requestsPerMinute;
     const tpm = this.limits.tokensPerMinute;
+    // Una llamada mayor que la cuota consume la ventana completa en vez de esperar siempre.
+    const tokens =
+      tpm === undefined ? requestedTokens : Math.min(requestedTokens, tpm);
 
     if (rpm === undefined && tpm === undefined) {
       return;

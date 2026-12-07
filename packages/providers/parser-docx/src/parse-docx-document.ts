@@ -1,93 +1,84 @@
-import type {
-  ParseDocumentInput,
-  ParseDocumentResult,
-  ParseWarning,
+import {
+  ExtractedDocumentBuilder,
+  KnowledgeGraphError,
+  type ParseDocumentInput,
+  type ParseDocumentResult,
 } from '@knowledge-graph/contracts';
 
-import { buildSectionsFromHeadings } from './build-sections.js';
 import { throwDocxParseError } from './docx-errors.js';
 import { readDocxZipParts } from './inspect-docx-zip.js';
-import { readBinaryDocumentBytes } from './latin1-bytes.js';
-import { ooxmlDocumentToBlocks } from './ooxml-to-blocks.js';
+import { latin1StringToBytes } from './latin1-bytes.js';
+import { OoxmlConverter } from './ooxml-to-blocks.js';
+import { ParagraphStyles } from './paragraph-styles.js';
 import { parseCorePropertiesXml } from './parse-core-properties.js';
 import { parseDocumentRelationshipsXml } from './parse-document-rels.js';
-import type {
-  ParseDocxDocumentConfig,
-  ResolvedDocxParserLimits,
-} from './parser-docx-types.js';
-import { withProcessingTimeout } from './with-processing-timeout.js';
+import type { ParseDocxDocumentConfig } from './parser-docx-types.js';
+import {
+  ProcessingTimeoutError,
+  withProcessingTimeout,
+} from './with-processing-timeout.js';
+import { find, parseXml } from './xml.js';
 
 export async function parseDocxDocument(
   input: ParseDocumentInput,
-  config: ParseDocxDocumentConfig,
+  { limits }: ParseDocxDocumentConfig,
+  signal: AbortSignal,
 ): Promise<ParseDocumentResult> {
-  const bytes = readBinaryDocumentBytes(input);
-  const warnings: ParseWarning[] = [];
-
-  const limits: ResolvedDocxParserLimits = config.limits;
-
+  const bytes = latin1StringToBytes(input.content);
   try {
-    return await withProcessingTimeout(limits.maxProcessingMs, async () => {
-      const parts = await readDocxZipParts(bytes, limits);
-      const relationships = parseDocumentRelationshipsXml(
-        parts.documentRelsXml,
-      );
-      const core = parseCorePropertiesXml(parts.coreXml);
-      const { blocks, headings, links, sourceLength } = ooxmlDocumentToBlocks(
-        parts.documentXml,
-        relationships,
-      );
-      const sections = buildSectionsFromHeadings(headings, sourceLength);
+    return await withProcessingTimeout(
+      limits.maxProcessingMs,
+      signal,
+      async (operationSignal) => {
+        const parts = await readDocxZipParts(bytes, limits, operationSignal);
+        const body = find(
+          parseXml(parts.documentXml, 'word/document.xml'),
+          'document',
+          'body',
+        );
+        if (body === undefined) {
+          throwDocxParseError('corrupt', 'DOCX document has no body.');
+        }
+        const builder = new ExtractedDocumentBuilder();
+        const blocks = new OoxmlConverter(
+          builder,
+          new ParagraphStyles(parts.stylesXml, parts.numberingXml),
+          parseDocumentRelationshipsXml(parts.relsXml),
+        ).convert(body);
+        if (blocks.length === 0) {
+          throwDocxParseError('no_text', 'DOCX contains no extractable text.');
+        }
 
-      const title = input.title ?? core.title;
-
-      return {
-        document: {
-          sourceLength,
-          metadata: {
-            title,
-            mimeType:
-              input.mimeType ??
-              'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            encoding: input.encoding,
-            frontmatter: {
-              docx: {
-                ...(core.creator !== undefined
-                  ? { creator: core.creator }
-                  : {}),
-                ...(core.subject !== undefined
-                  ? { subject: core.subject }
-                  : {}),
-                ...(core.description !== undefined
-                  ? { description: core.description }
-                  : {}),
-                ...(core.keywords !== undefined
-                  ? { keywords: core.keywords }
-                  : {}),
-                ...(core.created !== undefined
-                  ? { created: core.created }
-                  : {}),
-                ...(core.modified !== undefined
-                  ? { modified: core.modified }
-                  : {}),
-              },
+        const { title, ...properties } = parseCorePropertiesXml(parts.coreXml);
+        return {
+          document: {
+            ...builder.finish(),
+            metadata: {
+              title: input.title ?? title,
+              mimeType:
+                input.mimeType ??
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+              encoding: input.encoding,
+              frontmatter: { docx: properties },
             },
+            blocks,
+            tags: [],
           },
-          blocks,
-          sections,
-          links,
-          tags: [],
-        },
-        warnings,
-      };
-    });
+          warnings: [],
+        };
+      },
+    );
   } catch (error) {
-    if (error instanceof Error && error.message === 'processing_timeout') {
+    if (error instanceof ProcessingTimeoutError) {
       throwDocxParseError(
         'processing_timeout',
-        `DOCX processing exceeded maxProcessingMs (${String(config.limits.maxProcessingMs)}).`,
+        `DOCX processing exceeded maxProcessingMs (${String(limits.maxProcessingMs)}).`,
       );
     }
-    throw error;
+    if (error instanceof KnowledgeGraphError) {
+      throw error;
+    }
+    // El resto procede de datos que no se pueden descomprimir o interpretar.
+    throwDocxParseError('corrupt', 'DOCX contents could not be read.');
   }
 }

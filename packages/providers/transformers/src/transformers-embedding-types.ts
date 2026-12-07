@@ -1,6 +1,9 @@
 import type { EmbeddingVectorSpace } from '@knowledge-graph/contracts';
 
-import type { PrepareEmbeddingTextOptions } from './embedding-text.js';
+import type {
+  EmbeddingTextLengthPolicy,
+  PrepareEmbeddingTextOptions,
+} from './embedding-text.js';
 
 export interface TransformersEmbedRuntimeInput {
   readonly model: string;
@@ -36,4 +39,8 @@ export interface TransformersEmbeddingOptions extends PrepareEmbeddingTextOption
 export interface CreateTransformersJsEmbeddingRuntimeOptions {
   readonly model: string;
   readonly allowModelDownload: boolean;
+  /** Normaliza cada vector a longitud 1 (por defecto, `true`). */
+  readonly normalize?: boolean | undefined;
+  /** Qué hacer si un texto supera los tokens del modelo (por defecto, fallar). */
+  readonly lengthPolicy?: EmbeddingTextLengthPolicy | undefined;
 }

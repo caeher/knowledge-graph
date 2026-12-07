@@ -33,6 +33,10 @@ const report = await graph.ingest({ source: 'filesystem' });
   ingesta los reporta como `skipped` sin cargar su contenido.
 - El listado es **perezoso**: `list()` recorre el árbol de forma incremental.
 
+- Cada `.gitignore` se aplica a su directorio, como en Git, y la carpeta `.git` se omite.
+- Los directorios o archivos ilegibles se informan como `skipped` sin detener el resto.
+- Los formatos binarios (PDF, DOCX…) se entregan con `encoding: 'binary'`: un carácter por byte.
+
 ## Entorno
 
 Solo **Node.js** (`execution: 'local'`). No usar en navegador.

@@ -1,10 +1,16 @@
 import type { ParseWarning } from '@knowledge-graph/contracts';
-import type { JsonObject } from '@knowledge-graph/graph-model';
-import matter from 'gray-matter';
+import type { JsonObject, JsonValue } from '@knowledge-graph/graph-model';
+import { CORE_SCHEMA, load } from 'js-yaml';
 
-function isJsonObject(value: unknown): value is JsonObject {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+/**
+ * Solo YAML delimitado por `---`. No se admiten otros lenguajes (`---js`): interpretarlos
+ * ejecutaría código incluido en el documento.
+ */
+const FRONTMATTER =
+  /^---[ \t]*(?:\r\n|\n)([\s\S]*?)(?<=\n)---[ \t]*(?:\r\n|\n|$)/;
+
+/** Los alias de YAML pueden multiplicar un documento pequeño hasta agotar la memoria. */
+const MAX_VALUES = 10_000;
 
 export interface SplitFrontmatterResult {
   readonly frontmatter: JsonObject | undefined;
@@ -13,33 +19,64 @@ export interface SplitFrontmatterResult {
   readonly warnings: readonly ParseWarning[];
 }
 
-export function splitFrontmatter(content: string): SplitFrontmatterResult {
-  try {
-    const parsed = matter(content);
-    const body = parsed.content;
-    const bodyOffset = content.length - body.length;
-    const frontmatter = isJsonObject(parsed.data) ? parsed.data : undefined;
-    return {
-      frontmatter,
-      body,
-      bodyOffset,
-      warnings: [],
-    };
-  } catch {
-    return {
-      frontmatter: undefined,
-      body: content,
-      bodyOffset: 0,
-      warnings: [
-        {
-          code: 'invalid_frontmatter',
-          message:
-            'No se pudo interpretar el frontmatter; se procesó el documento completo.',
-          range: { start: 0, end: Math.min(content.length, 512) },
-        },
-      ],
-    };
+function toJsonValue(value: unknown, budget: { remaining: number }): JsonValue {
+  budget.remaining -= 1;
+  if (budget.remaining < 0) {
+    throw new RangeError('Frontmatter is too large.');
   }
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (typeof value === 'string' || typeof value === 'boolean') {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => toJsonValue(item, budget));
+  }
+  if (typeof value === 'object' && value !== null) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        toJsonValue(item, budget),
+      ]),
+    );
+  }
+  return null;
+}
+
+export function splitFrontmatter(content: string): SplitFrontmatterResult {
+  const bomLength = content.startsWith('\uFEFF') ? 1 : 0;
+  const match = FRONTMATTER.exec(content.slice(bomLength));
+  const bodyOffset = bomLength + (match?.[0].length ?? 0);
+  const body = content.slice(bodyOffset);
+  if (match === null) {
+    return { frontmatter: undefined, body, bodyOffset, warnings: [] };
+  }
+  let reason = 'Expected a mapping.';
+  try {
+    // Sin el tipo fecha de YAML: las fechas se conservan como texto.
+    const data = load(match[1]!, { schema: CORE_SCHEMA }) ?? {};
+    if (typeof data === 'object' && !Array.isArray(data)) {
+      const frontmatter = toJsonValue(data, {
+        remaining: MAX_VALUES,
+      }) as JsonObject;
+      return { frontmatter, body, bodyOffset, warnings: [] };
+    }
+  } catch (error) {
+    reason = error instanceof Error ? error.message.split('\n', 1)[0]! : reason;
+  }
+  return {
+    frontmatter: undefined,
+    body,
+    bodyOffset,
+    warnings: [
+      {
+        code: 'invalid_frontmatter',
+        message: `Frontmatter was ignored: ${reason}`,
+        range: { start: bomLength, end: bodyOffset },
+      },
+    ],
+  };
 }
 
 export function readAliases(

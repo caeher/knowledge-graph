@@ -5,7 +5,12 @@ import type {
 } from '@knowledge-graph/contracts';
 
 export type StructuredLlmOutcome =
-  'success' | 'validation_exhausted' | 'budget_exhausted' | 'cancelled';
+  | 'success'
+  | 'validation_exhausted'
+  | 'budget_exhausted'
+  /** El proveedor rechazó el contenido; repetir la petición no lo cambiaría. */
+  | 'content_filtered'
+  | 'cancelled';
 
 export interface StructuredLlmInvocationReport {
   readonly outcome: StructuredLlmOutcome;

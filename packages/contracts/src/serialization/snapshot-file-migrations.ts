@@ -1,6 +1,7 @@
 import type { JsonObject } from '@knowledge-graph/graph-model';
 
 import { KnowledgeGraphValidationError } from '../errors.js';
+import { normalizeSnapshotPayload } from './snapshot-payload.js';
 import {
   KNOWLEDGE_GRAPH_SNAPSHOT_FILE_VERSION,
   type KnowledgeGraphSnapshotFileVersion,
@@ -17,14 +18,22 @@ export interface SnapshotFileMigrationStep {
 export const SNAPSHOT_FILE_MIGRATION_CHAIN: readonly SnapshotFileMigrationStep[] =
   [];
 
-function readFileVersion(raw: JsonObject): number {
-  const value = raw['fileVersion'];
+/** Devuelve la versión si esta biblioteca puede leerla; rechaza las futuras. */
+export function assertSupportedSnapshotFileVersion(value: unknown): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
     throw new KnowledgeGraphValidationError([
       {
         path: 'fileVersion',
         reason:
           'Snapshot file must declare a positive integer fileVersion field.',
+      },
+    ]);
+  }
+  if (value > KNOWLEDGE_GRAPH_SNAPSHOT_FILE_VERSION) {
+    throw new KnowledgeGraphValidationError([
+      {
+        path: 'fileVersion',
+        reason: `Snapshot file version ${String(value)} is newer than the supported version ${String(KNOWLEDGE_GRAPH_SNAPSHOT_FILE_VERSION)}. Upgrade the library before importing this file.`,
       },
     ]);
   }
@@ -72,16 +81,7 @@ export function parseVersionedSnapshotFile(
   }
 
   let document: JsonObject = { ...(raw as JsonObject) };
-  let version = readFileVersion(document);
-
-  if (version > KNOWLEDGE_GRAPH_SNAPSHOT_FILE_VERSION) {
-    throw new KnowledgeGraphValidationError([
-      {
-        path: 'fileVersion',
-        reason: `Snapshot file version ${String(version)} is newer than the supported version ${String(KNOWLEDGE_GRAPH_SNAPSHOT_FILE_VERSION)}. Upgrade the library before importing this file.`,
-      },
-    ]);
-  }
+  let version = assertSupportedSnapshotFileVersion(document['fileVersion']);
 
   while (version < KNOWLEDGE_GRAPH_SNAPSHOT_FILE_VERSION) {
     const step = SNAPSHOT_FILE_MIGRATION_CHAIN.find(
@@ -117,6 +117,6 @@ export function parseVersionedSnapshotFile(
       typeof document.exportedAt === 'string'
         ? document.exportedAt
         : new Date(0).toISOString(),
-    payload: document.payload as VersionedSnapshotFileV1['payload'],
+    payload: normalizeSnapshotPayload(document.payload),
   };
 }

@@ -1,39 +1,28 @@
-import {
-  normalizeGraphSnapshotInput,
-  type Community,
-  type GraphEdge,
-  type GraphNode,
-} from '@knowledge-graph/graph-model';
+import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
 
-import { KnowledgeGraphValidationError } from '../errors.js';
-import type { SerializationImportSource } from './serialization-provider.js';
-import { parseVersionedSnapshotFile } from './snapshot-file-migrations.js';
 import type {
   GraphSnapshotExportPayload,
   GraphSnapshotIncludeOptions,
-  GraphSnapshotVectorRecord,
   SerializationExportResult,
   SerializationFormat,
   SerializationFormatDescriptor,
-  SerializationImportResult,
 } from './serialization-types.js';
-import {
-  BUILTIN_SERIALIZATION_FORMATS,
-  KNOWLEDGE_GRAPH_SNAPSHOT_FILE_VERSION,
-} from './serialization-types.js';
+import { KNOWLEDGE_GRAPH_SNAPSHOT_FILE_VERSION } from './serialization-types.js';
 
 export const JSON_SNAPSHOT_FORMAT_DESCRIPTOR = {
   format: 'json',
   mediaType: 'application/vnd.knowledge-graph.snapshot+json',
   supportsStreaming: false,
-  lostOnRoundTrip: ['streaming-metadata'],
+  // Las métricas se exportan como referencia; el motor las recalcula al importar.
+  lostOnRoundTrip: ['metrics'],
 } as const satisfies SerializationFormatDescriptor;
 
 export const JSONL_SNAPSHOT_FORMAT_DESCRIPTOR = {
   format: 'jsonl',
   mediaType: 'application/x-ndjson',
   supportsStreaming: true,
-  lostOnRoundTrip: ['streaming-metadata'],
+  // Las métricas se exportan como referencia; el motor las recalcula al importar.
+  lostOnRoundTrip: ['metrics'],
 } as const satisfies SerializationFormatDescriptor;
 
 function applyIncludeOptions(
@@ -62,7 +51,13 @@ function applyIncludeOptions(
     payload = { ...payload, metrics: snapshot.metrics };
   }
   if (include?.vectors === true && snapshot.vectors !== undefined) {
-    payload = { ...payload, vectors: [...snapshot.vectors] };
+    payload = {
+      ...payload,
+      ...(snapshot.vectorCollections === undefined
+        ? {}
+        : { vectorCollections: [...snapshot.vectorCollections] }),
+      vectors: [...snapshot.vectors],
+    };
   }
   return payload;
 }
@@ -112,6 +107,7 @@ async function* exportSnapshotToJsonlLines(
     format: 'jsonl',
     exportedAt,
     graphSchemaVersion: snapshot.metadata.schemaVersion,
+    metadata: snapshot.metadata,
   })}\n`;
 
   for (const node of snapshot.nodes) {
@@ -126,6 +122,9 @@ async function* exportSnapshotToJsonlLines(
   if (snapshot.metrics !== undefined) {
     yield `${JSON.stringify({ record: 'metrics', value: snapshot.metrics })}\n`;
   }
+  for (const collection of snapshot.vectorCollections ?? []) {
+    yield `${JSON.stringify({ record: 'vector-collection', value: collection })}\n`;
+  }
   if (snapshot.vectors !== undefined) {
     for (const vector of snapshot.vectors) {
       yield `${JSON.stringify({ record: 'vector', value: vector })}\n`;
@@ -136,6 +135,7 @@ async function* exportSnapshotToJsonlLines(
     nodeCount: snapshot.nodes.length,
     edgeCount: snapshot.edges.length,
     communityCount: snapshot.communities.length,
+    vectorCount: snapshot.vectors?.length ?? 0,
   })}\n`;
 }
 
@@ -152,207 +152,6 @@ export function exportSnapshotToJsonl(
     format: 'jsonl',
     snapshot: payload,
     body: exportSnapshotToJsonlLines(payload, exportedAt),
-  };
-}
-
-function parseJsonImportSource(source: string): unknown {
-  try {
-    return JSON.parse(source) as unknown;
-  } catch {
-    throw new KnowledgeGraphValidationError([
-      { path: '', reason: 'Snapshot JSON is not valid JSON.' },
-    ]);
-  }
-}
-
-async function readJsonlLines(
-  source: SerializationImportSource,
-): Promise<string[]> {
-  if (typeof source === 'string') {
-    return source
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0);
-  }
-  if (Array.isArray(source)) {
-    return source.map((line) => line.trim()).filter((line) => line.length > 0);
-  }
-  const lines: string[] = [];
-  for await (const chunk of source) {
-    const trimmed = chunk.trim();
-    if (trimmed.length > 0) {
-      lines.push(trimmed);
-    }
-  }
-  return lines;
-}
-
-interface JsonlSnapshotHeader {
-  readonly fileVersion?: number;
-  readonly exportedAt?: string;
-  readonly graphSchemaVersion?: string;
-}
-
-function importSnapshotFromJsonlLines(
-  lines: readonly string[],
-): GraphSnapshotExportPayload {
-  if (lines.length === 0) {
-    throw new KnowledgeGraphValidationError([
-      { path: '', reason: 'JSON Lines snapshot is empty.' },
-    ]);
-  }
-
-  let header: JsonlSnapshotHeader | undefined;
-  const nodes: GraphNode[] = [];
-  const edges: GraphEdge[] = [];
-  const communities: Community[] = [];
-  let metrics: GraphSnapshotExportPayload['metrics'];
-  const vectors: GraphSnapshotVectorRecord[] = [];
-
-  for (const [index, line] of lines.entries()) {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(line) as unknown;
-    } catch {
-      throw new KnowledgeGraphValidationError([
-        {
-          path: `line:${String(index + 1)}`,
-          reason: 'JSON Lines snapshot contains invalid JSON.',
-        },
-      ]);
-    }
-    if (
-      parsed === null ||
-      typeof parsed !== 'object' ||
-      Array.isArray(parsed)
-    ) {
-      throw new KnowledgeGraphValidationError([
-        {
-          path: `line:${String(index + 1)}`,
-          reason: 'Each JSON Lines record must be an object.',
-        },
-      ]);
-    }
-    const record = parsed as { record?: string; value?: unknown };
-    switch (record.record) {
-      case 'header':
-        header = parsed as JsonlSnapshotHeader;
-        break;
-      case 'node':
-        nodes.push(record.value as GraphNode);
-        break;
-      case 'edge':
-        edges.push(record.value as GraphEdge);
-        break;
-      case 'community':
-        communities.push(record.value as Community);
-        break;
-      case 'metrics':
-        metrics = record.value as GraphSnapshotExportPayload['metrics'];
-        break;
-      case 'vector':
-        vectors.push(record.value as GraphSnapshotVectorRecord);
-        break;
-      case 'footer':
-        break;
-      default:
-        throw new KnowledgeGraphValidationError([
-          {
-            path: `line:${String(index + 1)}`,
-            reason: 'Unknown JSON Lines snapshot record type.',
-          },
-        ]);
-    }
-  }
-
-  if (header === undefined || header.fileVersion === undefined) {
-    throw new KnowledgeGraphValidationError([
-      {
-        path: 'header',
-        reason: 'JSON Lines snapshot must start with a header record.',
-      },
-    ]);
-  }
-  if (header.fileVersion > KNOWLEDGE_GRAPH_SNAPSHOT_FILE_VERSION) {
-    throw new KnowledgeGraphValidationError([
-      {
-        path: 'fileVersion',
-        reason: `Snapshot file version ${String(header.fileVersion)} is newer than the supported version ${String(KNOWLEDGE_GRAPH_SNAPSHOT_FILE_VERSION)}. Upgrade the library before importing this file.`,
-      },
-    ]);
-  }
-
-  const metadata: {
-    schemaVersion?: string;
-    createdAt?: string;
-    updatedAt?: string;
-  } = {};
-  if (header.graphSchemaVersion !== undefined) {
-    metadata.schemaVersion = header.graphSchemaVersion;
-  }
-  if (header.exportedAt !== undefined) {
-    metadata.createdAt = header.exportedAt;
-    metadata.updatedAt = header.exportedAt;
-  }
-
-  const normalized = normalizeGraphSnapshotInput({
-    metadata,
-    nodes,
-    edges,
-    communities,
-  });
-
-  const payload: GraphSnapshotExportPayload = {
-    metadata: normalized.metadata,
-    nodes: normalized.nodes,
-    edges: normalized.edges,
-    communities: normalized.communities,
-  };
-  if (metrics !== undefined) {
-    return { ...payload, metrics };
-  }
-  if (vectors.length > 0) {
-    return { ...payload, vectors };
-  }
-  return payload;
-}
-
-export async function importSnapshotFromSource(
-  source: SerializationImportSource,
-  format?: SerializationFormat,
-): Promise<SerializationImportResult> {
-  const detected =
-    format ??
-    (typeof source === 'string' && source.trimStart().startsWith('{')
-      ? 'json'
-      : 'jsonl');
-
-  if (!BUILTIN_SERIALIZATION_FORMATS.includes(detected)) {
-    throw new KnowledgeGraphValidationError([
-      { path: 'format', reason: 'Unsupported snapshot import format.' },
-    ]);
-  }
-
-  if (detected === 'json') {
-    if (typeof source !== 'string') {
-      throw new KnowledgeGraphValidationError([
-        {
-          path: 'source',
-          reason: 'JSON snapshot import requires a string body.',
-        },
-      ]);
-    }
-    const parsed = parseVersionedSnapshotFile(parseJsonImportSource(source));
-    return {
-      snapshot: parsed.payload,
-      detectedFormat: 'json',
-    };
-  }
-
-  const lines = await readJsonlLines(source);
-  return {
-    snapshot: importSnapshotFromJsonlLines(lines),
-    detectedFormat: 'jsonl',
   };
 }
 

@@ -5,44 +5,48 @@ import type {
   VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 
-import { EntityAliasRegistry } from './entity-alias-registry.js';
 import {
   createEntityResolutionProvider,
+  resolveScoringOptions,
   type CreateEntityResolutionProviderOptions,
 } from './create-entity-resolution-provider.js';
 import {
-  generateMentionBlockingCandidatePairs,
-  mentionPairStableKey,
-  uniqueMentionFromInput,
+  blockingCandidatePairs,
+  dedupeMentions,
+  pairStableKey,
   type UniqueEntityResolutionMention,
-} from './entity-resolution-mention-blocking.js';
+} from './entity-resolution-blocking.js';
 import type { EntityResolutionProvider } from './entity-resolution-provider.js';
 import type {
-  EntityResolutionDecision,
   EntityResolutionMention,
-  EntityResolutionPairDecision,
   EntityResolutionResult,
-  EntityResolutionScoredPair,
   EntityResolutionSignalWeights,
 } from './entity-resolution-types.js';
-import { EntityResolutionThresholdResolver } from './entity-resolution-thresholds.js';
 import {
-  buildNeverMergeKey,
-  type FuzzyMergeGuardOptions,
-} from './fuzzy-merge-guards.js';
-import { resolveSemanticEntityClusters } from './resolve-semantic-entity-clusters.js';
-import { scoreEntityResolutionSemanticPair } from './score-entity-resolution-semantic-pair.js';
-import type { SemanticEntityResolutionGuardOptions } from './semantic-entity-resolution-guards.js';
+  buildClusters,
+  clusterItems,
+  pendingReviews,
+  type DecidedPair,
+} from './resolve-entity-clusters.js';
+import { scoreEntityResolutionSemanticPair } from './score-entity-resolution-pair.js';
+import {
+  resolveEntityResolutionSignalWeights,
+  resolveSemanticEntityResolutionGuards,
+  type SemanticEntityResolutionGuardOptions,
+} from './semantic-entity-resolution-guards.js';
 import {
   embedEntityResolutionMentions,
-  generateVectorNeighborCandidatePairs,
-  lookupMentionVectors,
+  findNeighborPairs,
 } from './semantic-entity-resolution-vectors.js';
 import { verifyEntityResolutionWithLlm } from './verify-entity-resolution-llm.js';
+
+const DEFAULT_MAX_LLM_PAIRS = 100;
 
 export interface SemanticEntityResolutionLlmVerificationOptions {
   readonly enabled: boolean;
   readonly model?: string | undefined;
+  /** Máximo de consultas por resolución; el resto queda para revisión (100). */
+  readonly maxPairs?: number | undefined;
 }
 
 export interface CreateSemanticEntityResolutionProviderOptions extends CreateEntityResolutionProviderOptions {
@@ -68,217 +72,98 @@ export interface SemanticEntityResolutionProvider extends EntityResolutionProvid
   ): Promise<EntityResolutionResult>;
 }
 
-function mergeCandidatePairs(
-  mentions: readonly EntityResolutionMention[],
-  neighborPairs: readonly {
-    readonly left: EntityResolutionMention;
-    readonly right: EntityResolutionMention;
-  }[],
-): readonly {
-  readonly left: EntityResolutionMention;
-  readonly right: EntityResolutionMention;
-}[] {
-  const blockingPairs = generateMentionBlockingCandidatePairs(mentions);
-  const pairs = new Map<
-    string,
-    {
-      readonly left: EntityResolutionMention;
-      readonly right: EntityResolutionMention;
-    }
-  >();
-
-  for (const pair of [...blockingPairs, ...neighborPairs]) {
-    const key = mentionPairStableKey(
-      uniqueMentionFromInput(pair.left),
-      uniqueMentionFromInput(pair.right),
-    );
-    if (!pairs.has(key)) {
-      pairs.set(key, pair);
-    }
-  }
-
-  return [...pairs.values()].sort((left, right) => {
-    const leftKey = mentionPairStableKey(
-      uniqueMentionFromInput(left.left),
-      uniqueMentionFromInput(left.right),
-    );
-    const rightKey = mentionPairStableKey(
-      uniqueMentionFromInput(right.left),
-      uniqueMentionFromInput(right.right),
-    );
-    return leftKey.localeCompare(rightKey);
-  });
-}
-
-function buildSemanticResolverContext(
-  options: CreateSemanticEntityResolutionProviderOptions,
-) {
-  const registry = EntityAliasRegistry.fromDictionary(options.dictionary ?? []);
-  const neverMerge = new Set<string>();
-  for (const pair of options.neverMergePairs ?? []) {
-    neverMerge.add(buildNeverMergeKey(pair.left, pair.right));
-  }
-  const fuzzyGuard: FuzzyMergeGuardOptions = {
-    shortAcronymMaxLength: options.shortAcronymMaxLength ?? 3,
-  };
-  const characterNgramSize = options.characterNgramSize ?? 2;
-  const thresholdResolver = new EntityResolutionThresholdResolver(
-    options.thresholds,
-  );
-
-  return {
-    registry,
-    neverMerge,
-    fuzzyGuard,
-    characterNgramSize,
-    thresholdResolver,
-    signalWeights: options.signalWeights,
-    semanticGuards: options.semanticGuards,
-  };
-}
-
 export function createSemanticEntityResolutionProvider(
   options: CreateSemanticEntityResolutionProviderOptions,
 ): SemanticEntityResolutionProvider {
   const base = createEntityResolutionProvider(options);
-  const context = buildSemanticResolverContext(options);
+  const scoring = {
+    ...resolveScoringOptions(options),
+    weights: resolveEntityResolutionSignalWeights(options.signalWeights),
+    guards: resolveSemanticEntityResolutionGuards(options.semanticGuards),
+  };
+  const llm =
+    options.llmVerification?.enabled === true ? options.llm : undefined;
 
-  function decideSemantic(
-    scored: EntityResolutionScoredPair,
-    forcedMerges?: ReadonlySet<string>,
-  ): EntityResolutionDecision {
-    const left = uniqueMentionFromInput(scored.left as EntityResolutionMention);
-    const right = uniqueMentionFromInput(
-      scored.right as EntityResolutionMention,
+  async function decidePairs(
+    mentions: readonly UniqueEntityResolutionMention[],
+    ctx: ProcessingContext,
+  ): Promise<DecidedPair<UniqueEntityResolutionMention>[]> {
+    const vectors = await embedEntityResolutionMentions(
+      mentions,
+      options.embedding,
+      ctx,
     );
-    const pairKey = mentionPairStableKey(left, right);
-    if (forcedMerges?.has(pairKey) === true) {
-      return 'merge';
-    }
-    if (scored.aliasMatch || scored.exactMatch) {
-      return 'merge';
-    }
-    if (scored.homonymBlocked || scored.fuzzyBlocked) {
-      return 'separate';
-    }
-    const thresholds = context.thresholdResolver.thresholdsFor(
-      scored.left.type,
+    const neighbors = await findNeighborPairs({
+      mentions,
+      vectors,
+      embedding: options.embedding,
+      vectorStorage: options.vectorStorage,
+      ctx,
+      collectionName: options.collectionName,
+      neighborLimit: options.neighborLimit,
+    });
+    const candidates = new Map(
+      [...blockingCandidatePairs(mentions), ...neighbors].map((pair) => [
+        pairStableKey(pair),
+        pair,
+      ]),
     );
-    if (scored.score >= thresholds.merge) {
-      return 'merge';
-    }
-    if (scored.score >= thresholds.review) {
-      return 'review';
-    }
-    return 'separate';
-  }
-
-  function scoreMentionPair(
-    left: UniqueEntityResolutionMention,
-    right: UniqueEntityResolutionMention,
-    vectorsByMentionId: ReadonlyMap<string, readonly number[]>,
-  ): EntityResolutionScoredPair {
-    const vectors = lookupMentionVectors(left, right, vectorsByMentionId);
-    if (vectors === undefined) {
-      throw new Error(
-        `Missing embedding vectors for mention pair ${left.mentionId} / ${right.mentionId}.`,
+    return [...candidates.values()].map(({ left, right }) => {
+      const scored = scoreEntityResolutionSemanticPair(
+        left,
+        right,
+        {
+          left: vectors.get(left.mentionId)!,
+          right: vectors.get(right.mentionId)!,
+        },
+        scoring,
       );
-    }
-    return scoreEntityResolutionSemanticPair({
-      left,
-      right,
-      leftVector: vectors.leftVector,
-      rightVector: vectors.rightVector,
-      registry: context.registry,
-      neverMerge: context.neverMerge,
-      fuzzyGuard: context.fuzzyGuard,
-      characterNgramSize: context.characterNgramSize,
-      signalWeights: context.signalWeights,
-      semanticGuards: context.semanticGuards,
+      return { left, right, scored, decision: base.decide(scored) };
     });
   }
 
-  const llmEnabled =
-    options.llm !== undefined && options.llmVerification?.enabled === true;
-  const capabilities: EntityResolutionProvider['capabilities'] = llmEnabled
-    ? ['semantic', 'llm-verify']
-    : ['semantic'];
-
   return {
     ...base,
-    capabilities,
+    capabilities: llm === undefined ? ['semantic'] : ['semantic', 'llm-verify'],
 
-    async resolveMentions(
-      mentions: readonly EntityResolutionMention[],
-      processingCtx: ProcessingContext,
-    ): Promise<EntityResolutionResult> {
-      const { collection, vectorsByMentionId } =
-        await embedEntityResolutionMentions({
-          mentions,
-          embedding: options.embedding,
-          vectorStorage: options.vectorStorage,
-          ctx: processingCtx,
-          collectionName: options.collectionName,
-        });
+    async resolveMentions(input, ctx) {
+      const mentions = dedupeMentions(input);
+      const pairs = await decidePairs(mentions, ctx);
+      const clusters = clusterItems(mentions, pairs, scoring);
 
-      const neighborPairs = await generateVectorNeighborCandidatePairs({
-        mentions,
-        vectorsByMentionId,
-        vectorStorage: options.vectorStorage,
-        collection,
-        ctx: processingCtx,
-        neighborLimit: options.neighborLimit,
-      });
-
-      const mentionPairs = mergeCandidatePairs(mentions, neighborPairs);
-      const forcedMerges = new Set<string>();
-
-      let result = resolveSemanticEntityClusters(mentions, {
-        registry: context.registry,
-        pairs: mentionPairs,
-        decide: (scored) => decideSemantic(scored),
-        scorePair: (left, right) =>
-          scoreMentionPair(left, right, vectorsByMentionId),
-      });
-
-      if (llmEnabled && result.pendingReview.length > 0) {
-        const stillPending: EntityResolutionPairDecision[] = [];
-        for (const pending of result.pendingReview) {
-          const llmDecision = await verifyEntityResolutionWithLlm(
-            pending.scored,
-            { llm: options.llm!, model: options.llmVerification?.model },
-            processingCtx,
-          );
-          if (llmDecision === 'merge') {
-            forcedMerges.add(
-              mentionPairStableKey(
-                uniqueMentionFromInput(
-                  pending.scored.left as EntityResolutionMention,
-                ),
-                uniqueMentionFromInput(
-                  pending.scored.right as EntityResolutionMention,
-                ),
-              ),
-            );
+      if (llm !== undefined) {
+        const doubtful = pendingReviews(clusters, pairs).slice(
+          0,
+          options.llmVerification?.maxPairs ?? DEFAULT_MAX_LLM_PAIRS,
+        );
+        for (const { left, right } of doubtful) {
+          // Una respuesta anterior puede haber resuelto ya este par.
+          if (
+            clusters.find(left.stableKey) === clusters.find(right.stableKey) ||
+            !clusters.canJoin(left.stableKey, right.stableKey)
+          ) {
             continue;
           }
-          stillPending.push({ scored: pending.scored, decision: llmDecision });
+          const decision = await verifyEntityResolutionWithLlm(
+            left,
+            right,
+            { llm, model: options.llmVerification?.model },
+            ctx,
+          );
+          if (decision === 'merge') {
+            clusters.join(left.stableKey, right.stableKey);
+          } else if (decision === 'separate') {
+            clusters.separate(left.stableKey, right.stableKey);
+          }
         }
-
-        if (forcedMerges.size > 0) {
-          result = resolveSemanticEntityClusters(mentions, {
-            registry: context.registry,
-            pairs: mentionPairs,
-            decide: (scored) => decideSemantic(scored, forcedMerges),
-            scorePair: (left, right) =>
-              scoreMentionPair(left, right, vectorsByMentionId),
-          });
-        }
-
-        result = { clusters: result.clusters, pendingReview: stillPending };
       }
 
-      return result;
+      return {
+        clusters: buildClusters(mentions, clusters, scoring.registry),
+        pendingReview: pendingReviews(clusters, pairs).map(
+          ({ scored, decision }) => ({ scored, decision }),
+        ),
+      };
     },
   };
 }

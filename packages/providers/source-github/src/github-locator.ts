@@ -1,28 +1,21 @@
-export type GithubDocumentKind = 'file' | 'issue' | 'discussion';
+import { decodeLocator } from '@knowledge-graph/provider-source-web';
 
-export interface GithubDocumentLocator {
-  readonly kind: GithubDocumentKind;
-  readonly owner: string;
-  readonly repo: string;
-  readonly ref: string;
-  readonly path: string;
-  readonly sha?: string | undefined;
-  readonly etag?: string | undefined;
-  readonly lastModified?: string | undefined;
-}
-
-export function encodeGithubLocator(locator: GithubDocumentLocator): string {
-  return JSON.stringify(locator);
-}
+/** El repositorio lo fija el provider: un localizador no puede apuntar a otro. */
+export type GithubDocumentLocator =
+  | {
+      readonly kind: 'file';
+      readonly path: string;
+      readonly sha?: string | undefined;
+    }
+  | { readonly kind: 'issue' | 'discussion'; readonly number: number };
 
 export function decodeGithubLocator(raw: string): GithubDocumentLocator {
-  const parsed = JSON.parse(raw) as GithubDocumentLocator;
-  if (
-    parsed.kind !== 'file' &&
-    parsed.kind !== 'issue' &&
-    parsed.kind !== 'discussion'
-  ) {
-    throw new Error('Invalid GitHub document locator.');
-  }
-  return parsed;
+  return decodeLocator<{ kind: string; path: string; number: number }>(
+    raw,
+    (value) =>
+      value.kind === 'file'
+        ? typeof value.path === 'string'
+        : (value.kind === 'issue' || value.kind === 'discussion') &&
+          Number.isSafeInteger(value.number),
+  ) as GithubDocumentLocator;
 }

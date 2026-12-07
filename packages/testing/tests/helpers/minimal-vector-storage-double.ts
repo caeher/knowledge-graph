@@ -1,4 +1,5 @@
 import {
+  compareIds,
   assertVectorCollectionSpacesCompatible,
   assertVectorDimensions,
   assertVectorStorageFilterSupported,
@@ -94,7 +95,7 @@ function cloneMetadata(metadata: JsonObject | undefined): JsonObject {
 }
 
 function sortIds(ids: Iterable<string>): string[] {
-  return [...ids].sort((a, b) => a.localeCompare(b));
+  return [...ids].sort(compareIds);
 }
 
 function pageIds(
@@ -103,9 +104,7 @@ function pageIds(
   limit: number,
 ): { readonly pageIds: readonly string[]; readonly nextCursor?: string } {
   const startIndex =
-    cursor === undefined
-      ? 0
-      : ids.findIndex((id) => id.localeCompare(cursor) > 0);
+    cursor === undefined ? 0 : ids.findIndex((id) => id > cursor);
   const from = startIndex === -1 ? ids.length : startIndex;
   const slice = ids.slice(from, from + limit);
   const last = slice.at(-1);
@@ -311,7 +310,7 @@ export function createMinimalVectorStorageDouble(
         if (right.score !== left.score) {
           return right.score - left.score;
         }
-        return left.id.localeCompare(right.id);
+        return compareIds(left.id, right.id);
       });
       return candidates.slice(0, query.limit);
     },

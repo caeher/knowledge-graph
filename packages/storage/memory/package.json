@@ -17,9 +17,10 @@
   },
   "dependencies": {
     "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/graph-model": "workspace:*"
+    "@knowledge-graph/memory-engine": "workspace:*"
   },
   "devDependencies": {
+    "@knowledge-graph/graph-model": "workspace:*",
     "@knowledge-graph/testing": "workspace:*",
     "typescript": "~5.9.3",
     "vitest": "^4.0.14"

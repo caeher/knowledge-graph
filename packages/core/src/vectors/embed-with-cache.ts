@@ -1,7 +1,7 @@
 import {
   assertCapability,
   buildEmbeddingResultCacheKey,
-  cacheGetOrCompute,
+  KnowledgeGraphProviderError,
   hashEmbeddingTextForCache,
   resolveEmbeddingProviderLimits,
   type CacheProvider,
@@ -37,6 +37,46 @@ function sliceBatches<T>(items: readonly T[], batchSize: number): T[][] {
   return batches;
 }
 
+// La caché solo ahorra llamadas: si falla, el vector se calcula igualmente.
+async function readCachedVector(
+  cache: CacheProvider | undefined,
+  key: string,
+  ctx: ProcessingContext,
+): Promise<readonly number[] | undefined> {
+  try {
+    const cached = await cache?.get(
+      key,
+      { namespace: 'embedding-results' },
+      ctx,
+    );
+    return Array.isArray(cached) &&
+      cached.every((value) => typeof value === 'number')
+      ? (cached as readonly number[])
+      : undefined;
+  } catch (error) {
+    ctx.logger.warn('Failed to read an embedding from cache.', { error });
+    return undefined;
+  }
+}
+
+async function writeCachedVector(
+  cache: CacheProvider | undefined,
+  key: string,
+  vector: readonly number[],
+  ctx: ProcessingContext,
+): Promise<void> {
+  try {
+    await cache?.set(
+      key,
+      [...vector],
+      { namespace: 'embedding-results', tags: ['kind:embedding'] },
+      ctx,
+    );
+  } catch (error) {
+    ctx.logger.warn('Failed to write an embedding to cache.', { error });
+  }
+}
+
 export async function embedTextsWithCache(
   embedding: EmbeddingProvider,
   texts: readonly { readonly text: string; readonly kind: EmbeddingTextKind }[],
@@ -68,21 +108,17 @@ export async function embedTextsWithCache(
       providerName: embedding.name,
       providerVersion: embedding.version,
       model,
+      dimensions: embedding.embeddingVectorSpace.dimensions,
+      normalization: embedding.embeddingVectorSpace.normalization,
       textKind: entry.kind,
       textContentHash: textHash,
     });
 
     let vector: readonly number[] | undefined;
-    if (deps.cache !== undefined) {
-      const cached = await deps.cache.get(
-        cacheKey,
-        { namespace: 'embedding-results' },
-        ctx,
-      );
-      if (Array.isArray(cached)) {
-        vector = cached.map((value) => Number(value));
-        cacheHits += 1;
-      }
+    const cached = await readCachedVector(deps.cache, cacheKey, ctx);
+    if (cached?.length === embedding.embeddingVectorSpace.dimensions) {
+      vector = cached;
+      cacheHits += 1;
     }
 
     if (vector !== undefined) {
@@ -122,7 +158,7 @@ export async function embedTextsWithCache(
     );
     embeddingCalls += 1;
     if (batchResult.vectors.length !== batch.length) {
-      throw new Error(
+      throw new KnowledgeGraphProviderError(
         `Embedding provider returned ${String(batchResult.vectors.length)} vectors for ${String(batch.length)} items.`,
       );
     }
@@ -131,20 +167,7 @@ export async function embedTextsWithCache(
       const vector = batchResult.vectors[index]!;
       const dedupeKey = `${request.kind}\0${request.text}`;
       embeddedByKey.set(dedupeKey, vector);
-      if (deps.cache !== undefined) {
-        await cacheGetOrCompute(
-          deps.cache,
-          request.cacheKey,
-          async () => [...vector],
-          {
-            set: {
-              namespace: 'embedding-results',
-              tags: ['kind:embedding'],
-            },
-          },
-          ctx,
-        );
-      }
+      await writeCachedVector(deps.cache, request.cacheKey, vector, ctx);
     }
   }
 
@@ -152,7 +175,9 @@ export async function embedTextsWithCache(
     const dedupeKey = `${miss.kind}\0${miss.text}`;
     const vector = embeddedByKey.get(dedupeKey);
     if (vector === undefined) {
-      throw new Error('Missing embedding vector for deduplicated text.');
+      throw new KnowledgeGraphProviderError(
+        'Missing embedding vector for deduplicated text.',
+      );
     }
     vectors[miss.requestIndex] = vector;
   }

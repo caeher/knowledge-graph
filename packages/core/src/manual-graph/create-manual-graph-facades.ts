@@ -1,6 +1,7 @@
 import type {
   GraphStorageProvider,
   KnowledgeGraphLimits,
+  ProcessingContext,
   VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 import type { EventBus } from '@knowledge-graph/event-system';
@@ -43,8 +44,11 @@ export interface ManualGraphFacadeDeps {
   readonly types: GraphTypeRegistry;
   readonly limits: KnowledgeGraphLimits;
   readonly events: EventBus;
-  readonly eventBuffer: GraphEventBuffer;
+  readonly eventBuffer: GraphEventBuffer | undefined;
   readonly vectorCollections: readonly string[];
+  readonly indexedCollections: (
+    ctx: ProcessingContext,
+  ) => Promise<readonly string[]>;
 }
 
 function buildServiceContext(
@@ -58,6 +62,7 @@ function buildServiceContext(
     events: deps.events,
     eventBuffer: deps.eventBuffer,
     vectorCollections: deps.vectorCollections,
+    indexedCollections: deps.indexedCollections,
     processingContext: deps.graph.createProcessingContext(),
   };
 }

@@ -1,4 +1,5 @@
-import { defineStage } from '@knowledge-graph/pipeline';
+import { KnowledgeGraphConfigurationError } from '@knowledge-graph/contracts';
+import { defineStage, flattenStageInput } from '@knowledge-graph/pipeline';
 import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
 
 import type { VectorIndexServiceDeps } from './vector-index-service.js';
@@ -20,7 +21,8 @@ export interface VectorIndexNamedItem {
 }
 
 export interface VectorIndexStageInput extends StageInputBag {
-  readonly documentId: string;
+  /** Por defecto, el documento que procesa el pipeline. */
+  readonly documentId?: string | undefined;
   readonly chunking?:
     { readonly chunks: readonly VectorIndexChunkRef[] } | undefined;
   readonly entities?: readonly VectorIndexNamedItem[] | undefined;
@@ -31,9 +33,11 @@ export interface VectorIndexStageOutput extends StageInputBag {
   readonly vectorIndex: VectorIndexReport;
 }
 
-function toItems(input: VectorIndexStageInput): VectorIndexItem[] {
+function toItems(
+  input: VectorIndexStageInput,
+  documentId: string,
+): VectorIndexItem[] {
   const items: VectorIndexItem[] = [];
-  const documentId = input.documentId;
 
   for (const chunk of input.chunking?.chunks ?? []) {
     items.push({
@@ -73,8 +77,15 @@ export function createVectorIndexStage(
     dependsOn: ['chunk'],
     requiresProviders: [{ kind: 'embedding' }, { kind: 'vector-storage' }],
     storable: false,
-    run: async (ctx, input) => {
-      const items = toItems(input);
+    run: async (ctx, bag, item) => {
+      const input = flattenStageInput(bag, 'chunk');
+      const documentId = input.documentId ?? item?.documentId;
+      if (documentId === undefined) {
+        throw new KnowledgeGraphConfigurationError(
+          'Vector index stage requires a document id.',
+        );
+      }
+      const items = toItems(input, documentId);
       const report = await indexVectorItems(deps, items, ctx, undefined);
       return { vectorIndex: report };
     },

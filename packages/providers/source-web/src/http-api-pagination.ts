@@ -1,30 +1,33 @@
-import type { HttpApiPagination } from './web-source-types.js';
-import { safeFetch, type SafeFetchOptions } from './safe-fetch.js';
+import { KnowledgeGraphValidationError } from '@knowledge-graph/contracts';
 
-export interface PagedFetchResult {
+import type { ConditionalFetcher } from './conditional-fetcher.js';
+import {
+  assertSuccessfulResponse,
+  headersForOtherOrigin,
+  parseJsonResponse,
+  type SafeFetchResult,
+} from './safe-fetch.js';
+import type { HttpApiSourceOptions } from './web-source-types.js';
+
+export interface HttpApiPage {
   readonly url: string;
   readonly page: number;
-  readonly status: number;
-  readonly body: string;
-  readonly etag?: string | undefined;
-  readonly lastModified?: string | undefined;
-  readonly headers: Headers;
+  readonly payload: unknown;
+  readonly response: SafeFetchResult;
 }
 
-function parseLinkHeaderNext(headers: Headers): string | undefined {
-  const link = headers.get('link');
-  if (link === null) {
-    return undefined;
-  }
-  const parts = link.split(',');
-  for (const part of parts) {
-    const section = part.trim();
-    if (!section.includes('rel="next"') && !section.includes("rel='next'")) {
-      continue;
-    }
-    const match = /<([^>]+)>/.exec(section);
-    if (match?.[1] !== undefined) {
-      return match[1];
+/** URL con `rel="next"` de una cabecera `Link` (RFC 8288). */
+export function parseLinkHeaderNext(headers: Headers): string | undefined {
+  const links = (headers.get('link') ?? '').matchAll(
+    /<([^>]*)>((?:\s*;\s*[\w*-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"',;]+))*)/g,
+  );
+  for (const [, target, parameters] of links) {
+    const rel = /;\s*rel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"',;]+))/i.exec(
+      parameters!,
+    );
+    const relations = (rel?.[1] ?? rel?.[2] ?? rel?.[3] ?? '').toLowerCase();
+    if (relations.split(/\s+/).includes('next')) {
+      return target;
     }
   }
   return undefined;
@@ -46,88 +49,81 @@ function readJsonPointer(payload: unknown, pointer: string): unknown {
   return current;
 }
 
+export async function fetchHttpApiPage(
+  options: HttpApiSourceOptions,
+  url: string,
+  fetcher: ConditionalFetcher,
+  signal: AbortSignal,
+): Promise<{ readonly payload: unknown; readonly response: SafeFetchResult }> {
+  const sameOrigin = new URL(url).origin === new URL(options.url).origin;
+  const response = await fetcher.fetch(
+    {
+      url,
+      method: options.method,
+      // La URL siguiente la elige el servidor: no debe llevarse credenciales.
+      headers: sameOrigin
+        ? options.headers
+        : headersForOtherOrigin(options.headers),
+      body: options.body,
+    },
+    signal,
+  );
+  assertSuccessfulResponse(response, 'HTTP API page');
+  return { payload: parseJsonResponse(response, 'HTTP API page'), response };
+}
+
 export async function* iterateHttpApiPages(
-  startUrl: string,
-  pagination: HttpApiPagination | undefined,
-  request: {
-    readonly method?: string | undefined;
-    readonly headers?: Readonly<Record<string, string>> | undefined;
-    readonly body?: string | undefined;
-  },
-  fetchOptions: SafeFetchOptions,
-): AsyncGenerator<PagedFetchResult> {
-  let page =
-    pagination?.startPage ??
-    (pagination?.type === 'query' ? (pagination.startPage ?? 1) : 1);
-  let url = startUrl;
-  let pagesFetched = 0;
+  options: HttpApiSourceOptions,
+  fetcher: ConditionalFetcher,
+  signal: AbortSignal,
+): AsyncGenerator<HttpApiPage> {
+  const { pagination } = options;
   const maxPages = pagination?.maxPages ?? 1;
-
-  while (pagesFetched < maxPages) {
-    let requestUrl = url;
-    if (pagination?.type === 'query') {
-      const param = pagination.param ?? 'page';
-      const parsed = new URL(url);
-      parsed.searchParams.set(param, String(page));
-      requestUrl = parsed.toString();
-    }
-
-    const response = await safeFetch(
+  if (!Number.isSafeInteger(maxPages) || maxPages < 0) {
+    throw new KnowledgeGraphValidationError([
       {
-        url: requestUrl,
-        method: request.method,
-        headers: request.headers,
-        body: request.body,
+        path: 'pagination.maxPages',
+        reason: 'Expected a non-negative integer.',
       },
-      fetchOptions,
-    );
+    ]);
+  }
+  const firstPage = pagination?.startPage ?? 1;
+  const visited = new Set<string>();
+  let url = options.url;
 
-    yield {
-      url: requestUrl,
-      page,
-      status: response.status,
-      body: response.body,
-      headers: response.headers,
-      ...(response.etag !== undefined ? { etag: response.etag } : {}),
-      ...(response.lastModified !== undefined
-        ? { lastModified: response.lastModified }
-        : {}),
-    };
-
-    pagesFetched += 1;
-    if (pagesFetched >= maxPages) {
-      break;
+  for (let count = 0; count < maxPages; count += 1) {
+    const page = firstPage + count;
+    if (pagination?.type === 'query') {
+      const pageUrl = new URL(options.url);
+      pageUrl.searchParams.set(pagination.param ?? 'page', String(page));
+      url = pageUrl.toString();
     }
+    if (visited.has(url)) {
+      return;
+    }
+    visited.add(url);
+
+    const { payload, response } = await fetchHttpApiPage(
+      options,
+      url,
+      fetcher,
+      signal,
+    );
+    yield { url, page, payload, response };
 
     if (pagination === undefined) {
-      break;
+      return;
     }
-
-    let nextUrl: string | undefined;
-    switch (pagination.type) {
-      case 'link-header':
-        nextUrl = parseLinkHeaderNext(response.headers);
-        break;
-      case 'query':
-        page += 1;
-        continue;
-      case 'json-pointer': {
-        const field = pagination.nextUrlField ?? '/next';
-        const json = JSON.parse(response.body) as unknown;
-        const value = readJsonPointer(json, field);
-        nextUrl = typeof value === 'string' ? value : undefined;
-        break;
-      }
-      default: {
-        const _exhaustive: never = pagination.type;
-        return _exhaustive;
-      }
+    if (pagination.type === 'query') {
+      continue;
     }
-
-    if (nextUrl === undefined || nextUrl === '') {
-      break;
+    const next =
+      pagination.type === 'link-header'
+        ? parseLinkHeaderNext(response.headers)
+        : readJsonPointer(payload, pagination.nextUrlField ?? '/next');
+    if (typeof next !== 'string' || next === '' || !URL.canParse(next, url)) {
+      return;
     }
-    url = new URL(nextUrl, requestUrl).toString();
-    page += 1;
+    url = new URL(next, url).toString();
   }
 }

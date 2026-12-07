@@ -25,7 +25,9 @@ export function buildEntityDictionaryIndex(
       continue;
     }
     const uniqueTerms = new Set(entry.terms.filter((term) => term.length > 0));
-    uniqueTerms.add(entry.canonical);
+    if (entry.canonical.length > 0) {
+      uniqueTerms.add(entry.canonical);
+    }
     for (const term of uniqueTerms) {
       indexed.push({ needle: term, entryIndex });
     }

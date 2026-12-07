@@ -51,6 +51,9 @@ export interface ExtractKeywordsOptions extends KeywordFilterOptions {
   readonly language?: string | undefined;
   /** Stopwords adicionales por proyecto (formas canónicas). */
   readonly additionalStopwords?: readonly string[] | undefined;
+  /** Stopwords adicionales por código de idioma de dos letras. */
+  readonly stopwordsByLanguage?:
+    Readonly<Record<string, readonly string[]>> | undefined;
   /**
    * Si es `true` y el método es TF-IDF, el documento se incorpora al corpus
    * antes de calcular puntuaciones.

@@ -1,122 +1,100 @@
+import { expandsNeighbors, resolveNodeTypes } from './fluent-query-execute.js';
 import type {
+  GraphFluentPlanStep,
   GraphFluentQueryDefinition,
   GraphFluentQueryPlan,
-  GraphFluentPlanStep,
 } from './fluent-query-types.js';
 import { parseFluentWhereClauses } from './fluent-where.js';
-import type { GraphQuerySource } from './graph-query-source.js';
 
-function hasDelegableListNodes(source: GraphQuerySource): boolean {
-  return typeof source.listNodes === 'function';
-}
-
+/** Describe los pasos que realiza `execute()` y dónde se resuelve cada uno. */
 export function planFluentQuery(
   definition: GraphFluentQueryDefinition,
-  source: GraphQuerySource,
 ): GraphFluentQueryPlan {
   const steps: GraphFluentPlanStep[] = [];
-  const parsedWhere = parseFluentWhereClauses(definition.where);
-  const hasWhere =
-    definition.where !== undefined && definition.where.length > 0;
-  const hasNeighbors =
-    definition.neighbors !== undefined && (definition.neighbors.depth ?? 1) > 0;
-  const hasEdgeThresholds =
-    definition.minConfidence !== undefined ||
-    definition.minWeight !== undefined;
-  const hasRelationships =
-    definition.relationshipTypes !== undefined &&
-    definition.relationshipTypes.length > 0;
+  const where = parseFluentWhereClauses(definition.where);
+  const hasWhere = (definition.where?.length ?? 0) > 0;
+  const hasTypes = resolveNodeTypes(definition) !== undefined;
 
-  if (definition.nodes !== undefined) {
-    if (hasDelegableListNodes(source)) {
+  if (definition.nodes?.ids !== undefined) {
+    steps.push({
+      id: 'get-nodes',
+      description: 'Obtener por lotes los nodos indicados por identificador.',
+      target: 'storage',
+    });
+    if (hasTypes) {
       steps.push({
-        id: 'list-nodes',
-        description: 'Listar nodos candidatos por tipo o identificadores.',
+        id: 'filter-types-memory',
+        description: 'Filtrar por tipo los nodos obtenidos.',
+        target: 'memory',
+      });
+    }
+    if (hasWhere) {
+      steps.push({
+        id: 'filter-where-memory',
+        description: 'Aplicar el where completo a los nodos obtenidos.',
+        target: 'memory',
+      });
+    }
+  } else {
+    steps.push({
+      id: hasTypes ? 'list-nodes' : 'list-all-nodes',
+      description: hasTypes
+        ? 'Listar nodos filtrando por tipo.'
+        : 'Listar todos los nodos.',
+      target: 'storage',
+    });
+    if (where.storageFilter !== undefined) {
+      steps.push({
+        id: 'filter-where-storage',
+        description: 'Aplicar al listar las condiciones sobre propiedades.',
         target: 'storage',
       });
-    } else {
+    }
+    if (hasWhere && !where.fullyDelegated) {
       steps.push({
-        id: 'list-nodes',
-        description: 'Recorrer el índice en memoria para seleccionar nodos.',
+        id: 'filter-where-memory',
+        description:
+          'Aplicar condiciones sobre campos raíz y lógica no delegable.',
         target: 'memory',
       });
     }
   }
 
-  if (hasWhere) {
-    if (
-      parsedWhere.storageFilter !== undefined &&
-      hasDelegableListNodes(source)
-    ) {
-      steps.push({
-        id: 'filter-where-storage',
-        description:
-          'Aplicar predicados delegables del where en el almacenamiento.',
-        target: 'storage',
-      });
-    }
-    steps.push({
-      id: 'filter-where-memory',
-      description:
-        'Aplicar predicados de campos raíz y lógica no delegable en memoria.',
-      target: 'memory',
-    });
-  }
-
-  if (hasNeighbors) {
+  if (expandsNeighbors(definition)) {
     steps.push({
       id: 'expand-neighbors',
       description:
-        'Expandir vecindario por niveles usando getNeighbors del almacenamiento.',
+        (definition.relationshipTypes?.length ?? 0) > 0
+          ? 'Expandir por niveles filtrando por tipo de relación.'
+          : 'Expandir el vecindario por niveles.',
       target: 'storage',
     });
-  }
-
-  if (hasRelationships || hasEdgeThresholds) {
-    steps.push({
-      id: 'filter-edges-memory',
-      description:
-        'Filtrar aristas por tipo, peso mínimo o confianza mínima en memoria.',
-      target: 'memory',
-    });
-  }
-
-  if (definition.orderBy !== undefined && definition.orderBy.length > 0) {
-    steps.push({
-      id: 'order-results',
-      description: 'Ordenar resultados en memoria.',
-      target: 'memory',
-    });
-  }
-
-  if (definition.limit !== undefined || definition.after !== undefined) {
-    if (hasNeighbors || definition.orderBy !== undefined || hasEdgeThresholds) {
+    if (
+      definition.minConfidence !== undefined ||
+      definition.minWeight !== undefined
+    ) {
       steps.push({
-        id: 'paginate-memory',
+        id: 'filter-edges-memory',
         description:
-          'Paginar por cursor sobre el conjunto materializado en memoria.',
-        target: 'memory',
-      });
-    } else if (hasDelegableListNodes(source)) {
-      steps.push({
-        id: 'paginate-storage',
-        description: 'Delegar límite y cursor al listado del almacenamiento.',
-        target: 'storage',
-      });
-    } else {
-      steps.push({
-        id: 'paginate-memory',
-        description: 'Paginar por cursor sobre el conjunto en memoria.',
+          'Descartar en cada nivel relaciones bajo el peso o confianza mínimos.',
         target: 'memory',
       });
     }
   }
 
-  if (steps.length === 0) {
+  steps.push({
+    id: 'order-results',
+    description:
+      (definition.orderBy?.length ?? 0) > 0
+        ? 'Ordenar los resultados por los campos indicados.'
+        : 'Ordenar los resultados por identificador.',
+    target: 'memory',
+  });
+  if (definition.limit !== undefined || definition.after !== undefined) {
     steps.push({
-      id: 'list-all-nodes',
-      description: 'Listar nodos sin filtros explícitos.',
-      target: hasDelegableListNodes(source) ? 'storage' : 'memory',
+      id: 'paginate-memory',
+      description: 'Aplicar límite y cursor sobre los resultados ordenados.',
+      target: 'memory',
     });
   }
 

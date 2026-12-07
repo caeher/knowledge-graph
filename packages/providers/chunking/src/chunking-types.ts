@@ -38,6 +38,7 @@ export interface ChunkDocumentInput {
 export interface ChunkDocumentOptions {
   readonly strategy?: ChunkingStrategy | undefined;
   readonly maxTokens?: number | undefined;
+  /** Tokens repetidos del chunk anterior, como máximo la mitad de `maxTokens`. */
   readonly overlapTokens?: number | undefined;
   readonly semantic?: SemanticChunkingOptions | undefined;
 }

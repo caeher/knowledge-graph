@@ -47,7 +47,7 @@ export async function startGeminiConformanceServer(): Promise<TestHttpServer> {
 
     let parsed: {
       generationConfig?: {
-        responseSchema?: unknown;
+        responseJsonSchema?: unknown;
         responseMimeType?: string;
       };
       systemInstruction?: { parts?: readonly { text?: string }[] };
@@ -61,11 +61,11 @@ export async function startGeminiConformanceServer(): Promise<TestHttpServer> {
 
     const isStream = url.includes('streamGenerateContent');
     const isStructured =
-      parsed.generationConfig?.responseSchema !== undefined ||
+      parsed.generationConfig?.responseJsonSchema !== undefined ||
       parsed.generationConfig?.responseMimeType === 'application/json';
     const isInstructions =
       parsed.generationConfig?.responseMimeType === 'application/json' &&
-      parsed.generationConfig.responseSchema === undefined &&
+      parsed.generationConfig.responseJsonSchema === undefined &&
       (parsed.systemInstruction?.parts?.[0]?.text ?? '').includes(
         'Respond with a single JSON object',
       );

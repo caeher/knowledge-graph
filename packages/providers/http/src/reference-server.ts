@@ -14,7 +14,6 @@ import {
   KGE_EMBEDDING_EMBED_PATH,
   KGE_ENTITY_EXTRACT_PATH,
   KGE_KEYWORD_EXTRACT_PATH,
-  KGE_OPERATIONS,
   KGE_PROTOCOL_ID,
   KGE_PROTOCOL_VERSION,
   KGE_RELATIONSHIP_EXTRACT_PATH,
@@ -34,6 +33,11 @@ export interface KgeReferenceServer {
   close(): Promise<void>;
 }
 
+const IMPLEMENTED_OPERATIONS: readonly KgeOperation[] = [
+  'entities.extract',
+  'keywords.extract',
+  'embeddings.embed',
+];
 const DEFAULT_EMBEDDING_DIMENSIONS = 8;
 const DEFAULT_EMBEDDING_MODEL = 'sentence-transformers/reference';
 
@@ -107,43 +111,63 @@ function extractReferenceEntities(text: string): {
   return mentions;
 }
 
+interface ReferenceKeyword {
+  readonly canonical: string;
+  readonly score: number;
+  readonly method: 'yake';
+  readonly appearances: {
+    readonly surface: string;
+    readonly range: { readonly start: number; readonly end: number };
+  }[];
+}
+
+/** Puntúa por frecuencia y longitud: basta para probar el protocolo. */
 function extractReferenceKeywords(
   source: string,
   maxKeywords: number,
-): {
-  canonical: string;
-  score: number;
-  method: 'yake';
-  appearances: {
-    surface: string;
-    range: { start: number; end: number };
-  }[];
-}[] {
-  const tokens = source.match(/\b[\p{L}]{4,}\b/giu) ?? [];
-  const counts = new Map<
-    string,
-    { surface: string; range: { start: number; end: number } }
-  >();
-  for (const token of tokens) {
-    const lower = token.toLowerCase();
-    const index = source.toLowerCase().indexOf(lower);
-    if (index < 0) {
-      continue;
-    }
-    counts.set(lower, {
-      surface: token,
-      range: { start: index, end: index + token.length },
+  minScore: number,
+): ReferenceKeyword[] {
+  const terms = new Map<string, ReferenceKeyword['appearances']>();
+  for (const match of source.matchAll(/[\p{L}\p{M}]{4,}/gu)) {
+    const canonical = match[0].toLowerCase();
+    const appearances = terms.get(canonical) ?? [];
+    appearances.push({
+      surface: match[0],
+      range: { start: match.index, end: match.index + match[0].length },
     });
+    terms.set(canonical, appearances);
   }
-  const ranked = [...counts.entries()]
-    .sort((left, right) => right[0].length - left[0].length)
+  return [...terms]
+    .sort(
+      ([left, leftItems], [right, rightItems]) =>
+        rightItems.length - leftItems.length || right.length - left.length,
+    )
+    .map(([canonical, appearances], index) => ({
+      canonical,
+      score: Math.max(0.1, 1 - index * 0.08),
+      method: 'yake' as const,
+      appearances,
+    }))
+    .filter((keyword) => keyword.score >= minScore)
     .slice(0, maxKeywords);
-  return ranked.map(([canonical, appearance], index) => ({
-    canonical,
-    score: Math.max(0.1, 1 - index * 0.08),
-    method: 'yake' as const,
-    appearances: [appearance],
-  }));
+}
+
+/** Campos obligatorios que faltan o no son del tipo esperado. */
+function missingFields(
+  body: unknown,
+  required: Readonly<Record<string, 'string' | 'array'>>,
+): { readonly path: string; readonly reason: string }[] {
+  const record =
+    typeof body === 'object' && body !== null
+      ? (body as Record<string, unknown>)
+      : {};
+  return Object.entries(required)
+    .filter(([key, type]) =>
+      type === 'array'
+        ? !Array.isArray(record[key])
+        : typeof record[key] !== 'string',
+    )
+    .map(([path, type]) => ({ path, reason: `Expected ${type}.` }));
 }
 
 export function startKgeReferenceServer(
@@ -151,7 +175,7 @@ export function startKgeReferenceServer(
 ): Promise<KgeReferenceServer> {
   const protocolVersion = options.protocolVersion ?? KGE_PROTOCOL_VERSION;
   const serviceVersion = options.serviceVersion ?? '0.1.0-reference';
-  const operations = options.operations ?? KGE_OPERATIONS;
+  const operations = options.operations ?? IMPLEMENTED_OPERATIONS;
   const embeddingDimensions =
     options.embeddingDimensions ?? DEFAULT_EMBEDDING_DIMENSIONS;
   const embeddingModel = options.embeddingModel ?? DEFAULT_EMBEDDING_MODEL;
@@ -166,7 +190,7 @@ export function startKgeReferenceServer(
       allowedTypes: ENTITY_EXTRACTION_TYPES,
     },
     keyword: {
-      methods: ['yake', 'tf-idf'],
+      methods: ['yake'],
       maxKeywords: 64,
     },
     embedding: {
@@ -239,6 +263,21 @@ export function startKgeReferenceServer(
           });
           return;
         }
+        const fields = missingFields(parsed, {
+          documentId: 'string',
+          chunkId: 'string',
+          text: 'string',
+        });
+        if (fields.length > 0) {
+          writeJson(response, 400, {
+            error: {
+              code: 'validation_error',
+              message: 'Invalid request.',
+              fields,
+            },
+          });
+          return;
+        }
         const text = parsed.text ?? '';
         const allowed = parsed.schema?.allowedTypes;
         let mentions = extractReferenceEntities(text);
@@ -265,7 +304,7 @@ export function startKgeReferenceServer(
           documentId?: string;
           source?: string;
           language?: string;
-          options?: { maxKeywords?: number; method?: string };
+          options?: { maxKeywords?: number; minScore?: number };
         };
         try {
           parsed = readJsonBody(bodyBuffer, contentEncoding) as typeof parsed;
@@ -275,15 +314,30 @@ export function startKgeReferenceServer(
           });
           return;
         }
+        const fields = missingFields(parsed, {
+          documentId: 'string',
+          source: 'string',
+        });
+        if (fields.length > 0) {
+          writeJson(response, 400, {
+            error: {
+              code: 'validation_error',
+              message: 'Invalid request.',
+              fields,
+            },
+          });
+          return;
+        }
         const maxKeywords = Math.min(parsed.options?.maxKeywords ?? 16, 64);
         const keywords = extractReferenceKeywords(
           parsed.source ?? '',
           maxKeywords,
+          parsed.options?.minScore ?? 0,
         );
         writeJson(response, 200, {
           documentId: parsed.documentId ?? 'unknown',
           language: parsed.language ?? 'und',
-          method: parsed.options?.method === 'tf-idf' ? 'tf-idf' : 'yake',
+          method: 'yake',
           keywords,
         });
         return;
@@ -302,6 +356,17 @@ export function startKgeReferenceServer(
         } catch {
           writeJson(response, 400, {
             error: { code: 'validation_error', message: 'Invalid JSON body.' },
+          });
+          return;
+        }
+        const fields = missingFields(parsed, { items: 'array' });
+        if (fields.length > 0) {
+          writeJson(response, 400, {
+            error: {
+              code: 'validation_error',
+              message: 'Invalid request.',
+              fields,
+            },
           });
           return;
         }

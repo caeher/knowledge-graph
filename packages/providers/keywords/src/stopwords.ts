@@ -1,26 +1,27 @@
+import { canonicalizeTerm } from './canonicalize-term.js';
 import { ENGLISH_STOPWORDS } from './stopwords-en.js';
 import { SPANISH_STOPWORDS } from './stopwords-es.js';
-import { canonicalizeTerm } from './canonicalize-term.js';
 
-const LANGUAGE_STOPWORDS: Readonly<Record<string, ReadonlySet<string>>> = {
-  en: ENGLISH_STOPWORDS,
-  es: SPANISH_STOPWORDS,
-};
+const LANGUAGE_STOPWORDS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ['en', canonicalSet(ENGLISH_STOPWORDS, 'en')],
+  ['es', canonicalSet(SPANISH_STOPWORDS, 'es')],
+]);
+
+/** Los términos se comparan en forma canónica: `this` se busca como `thi`. */
+function canonicalSet(
+  words: Iterable<string>,
+  language: string,
+): ReadonlySet<string> {
+  return new Set(Array.from(words, (word) => canonicalizeTerm(word, language)));
+}
 
 export function resolveStopwords(
   language: string,
   additional: readonly string[] = [],
 ): ReadonlySet<string> {
   const base =
-    LANGUAGE_STOPWORDS[language] ??
-    LANGUAGE_STOPWORDS[language.slice(0, 2)] ??
-    new Set<string>();
-  if (additional.length === 0) {
-    return base;
-  }
-  const merged = new Set(base);
-  for (const word of additional) {
-    merged.add(canonicalizeTerm(word, language));
-  }
-  return merged;
+    LANGUAGE_STOPWORDS.get(language.slice(0, 2).toLowerCase()) ?? new Set();
+  return additional.length === 0
+    ? base
+    : new Set([...base, ...canonicalSet(additional, language)]);
 }

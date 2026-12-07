@@ -1,3 +1,5 @@
+import { KnowledgeGraphProviderError } from '@knowledge-graph/contracts';
+
 import type { KgeEmbeddingEmbedResponse } from './types.js';
 import {
   readRecord,
@@ -32,6 +34,7 @@ function parseVector(
 
 export function parseKgeEmbeddingEmbedResponse(
   payload: unknown,
+  expectedCount: number,
   expectedDimensions?: number | undefined,
 ): KgeEmbeddingEmbedResponse {
   const issues: ValidationIssue[] = [];
@@ -70,6 +73,15 @@ export function parseKgeEmbeddingEmbedResponse(
   }
 
   throwIfIssues(issues);
+  if (vectors.length !== expectedCount) {
+    throw new KnowledgeGraphProviderError(
+      'Embedding response row count mismatch.',
+      {
+        context: { expected: expectedCount, received: vectors.length },
+        retryable: false,
+      },
+    );
+  }
   if (model === undefined) {
     throwIfIssues([
       { path: 'response', reason: 'Incomplete embedding response.' },

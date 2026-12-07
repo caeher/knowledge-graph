@@ -29,6 +29,9 @@ export function createStorageGraphQuerySource(
         const [node] = await storage.getNodes([id], ctx);
         return node;
       },
+      getNodes(ids) {
+        return storage.getNodes(ids, ctx);
+      },
       listNodes(query) {
         return storage.listNodes(query, ctx);
       },
@@ -46,6 +49,9 @@ export function createStorageGraphQuerySource(
     async getNode(id) {
       const [node] = await storage.getNodes([id], ctx);
       return node;
+    },
+    getNodes(ids) {
+      return storage.getNodes(ids, ctx);
     },
     listNodes(query) {
       return storage.listNodes(query, ctx);

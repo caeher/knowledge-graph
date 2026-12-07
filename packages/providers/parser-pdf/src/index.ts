@@ -1,6 +1,7 @@
 export { createPdfDocumentParserProvider } from './create-pdf-document-parser-provider.js';
 export {
   readBlockProvenancePage,
+  readPagesInRange,
   PARSED_BLOCK_PROVENANCE_KEY,
   type BlockProvenanceEntry,
   type BlockProvenanceMap,

@@ -39,7 +39,7 @@ function registrationKey(kind: ProviderKind, name: string): string {
   return `${kind}\0${name}`;
 }
 
-function assertProviderMatchesRegistration<K extends ProviderKind>(
+function assertProviderKindMatches<K extends ProviderKind>(
   kind: K,
   name: string,
   provider: Provider<K>,
@@ -52,6 +52,14 @@ function assertProviderMatchesRegistration<K extends ProviderKind>(
       },
     );
   }
+}
+
+function assertProviderMatchesRegistration<K extends ProviderKind>(
+  kind: K,
+  name: string,
+  provider: Provider<K>,
+): void {
+  assertProviderKindMatches(kind, name, provider);
   if (provider.name !== name) {
     throw new KnowledgeGraphConfigurationError(
       `Provider name "${provider.name}" does not match registration name "${name}".`,
@@ -94,6 +102,9 @@ export function createProviderRegistry(
   const defaultNames = new Map<ProviderKind, string>();
   const fallbackChains = new Map<ProviderKind, readonly string[]>();
   const compositions = new Map<ProviderKind, ProviderCompositionConfig>();
+  /** Providers inicializados que se retiraron del registro y aún deben liberarse. */
+  const retired: Provider[] = [];
+  let initializing: Promise<void> | undefined;
 
   const resolver: ProviderResolver = {
     resolve(kind, name) {
@@ -138,13 +149,96 @@ export function createProviderRegistry(
       );
     }
     const created = await entry.factory();
-    assertProviderMatchesRegistration(entry.kind, entry.name, created);
+    // El nombre de una factoría es el del registro; el provider puede llamarse de otro modo.
+    assertProviderKindMatches(entry.kind, entry.name, created);
     entry.provider = created;
     if (!entry.registrationEmitted) {
       events?.emit('provider:registered', { provider: created });
       entry.registrationEmitted = true;
     }
     return created;
+  }
+
+  const usable = new Map<RegistryEntry, Promise<void>>();
+
+  /** Materializa e inicializa un provider que todavía no pasó por `initialize()`. */
+  async function ensureUsable<K extends ProviderKind>(
+    entry: RegistryEntry<K>,
+  ): Promise<Provider<K>> {
+    const key = entry as unknown as RegistryEntry;
+    let pending = usable.get(key);
+    if (pending === undefined) {
+      pending = (async () => {
+        const provider = await materializeEntry(entry);
+        if (entry.state !== 'registered' && entry.state !== 'failed') {
+          return;
+        }
+        try {
+          entry.state = 'initializing';
+          await provider.initialize?.(context);
+          entry.state = 'ready';
+        } catch (error) {
+          entry.state = 'failed';
+          throw error;
+        }
+        emitProviderInitialized(provider);
+      })();
+      usable.set(key, pending);
+    }
+    try {
+      await pending;
+    } finally {
+      usable.delete(key);
+    }
+    return entry.provider as Provider<K>;
+  }
+
+  async function disposeProvider(
+    provider: Provider,
+    errors: Error[],
+  ): Promise<void> {
+    try {
+      await provider.dispose?.(context);
+    } catch (error) {
+      const normalized = toProviderError(error, provider);
+      emitProviderError(provider, normalized);
+      errors.push(normalized);
+    }
+  }
+
+  function createEntry<K extends ProviderKind>(
+    registration: ProviderRegistration<K>,
+  ): RegistryEntry<K> {
+    const { kind, name } = registration;
+    const entry: RegistryEntry<K> = {
+      kind,
+      name,
+      enabled: true,
+      state: 'registered',
+      registrationEmitted: false,
+    };
+    if (isFactoryRegistration(registration)) {
+      entry.factory = registration.factory;
+    } else {
+      assertProviderMatchesRegistration(kind, name, registration.provider);
+      entry.provider = registration.provider;
+    }
+    return entry;
+  }
+
+  function storeEntry(entry: RegistryEntry): void {
+    entries.set(registrationKey(entry.kind, entry.name), entry);
+    if (entry.provider !== undefined) {
+      entry.registrationEmitted = true;
+      events?.emit('provider:registered', { provider: entry.provider });
+    }
+  }
+
+  function retire(entry: RegistryEntry): void {
+    if (entry.state === 'ready' && entry.provider !== undefined) {
+      retired.push(entry.provider);
+    }
+    entry.state = 'disposed';
   }
 
   function assertEnabled(entry: RegistryEntry): void {
@@ -191,6 +285,7 @@ export function createProviderRegistry(
   function assertFallbackChainCompatible(
     kind: ProviderKind,
     names: readonly string[],
+    replacement?: RegistryEntry,
   ): void {
     if (names.length < 2 || kind !== 'embedding') {
       return;
@@ -198,8 +293,8 @@ export function createProviderRegistry(
 
     const providers: Provider<'embedding'>[] = [];
     for (const name of names) {
-      const entry = getEntry(kind, name);
-      assertEnabled(entry);
+      const entry =
+        replacement?.name === name ? replacement : getEntry(kind, name);
       const provider = entry.provider;
       if (provider === undefined) {
         throw new KnowledgeGraphConfigurationError(
@@ -219,6 +314,74 @@ export function createProviderRegistry(
     }
   }
 
+  async function initializePending(): Promise<void> {
+    const pending = [...entries.values()].filter(
+      (entry) =>
+        entry.enabled &&
+        (entry.state === 'registered' || entry.state === 'failed'),
+    );
+    if (pending.length === 0) {
+      return;
+    }
+
+    const initializedInPass: RegistryEntry[] = [];
+
+    try {
+      for (const entry of pending) {
+        entry.state = 'initializing';
+        const provider = await materializeEntry(entry);
+
+        if (provider.initialize !== undefined) {
+          await provider.initialize(context);
+        }
+
+        entry.state = 'ready';
+        initializedInPass.push(entry);
+        emitProviderInitialized(provider);
+      }
+    } catch (error) {
+      const failedEntry = pending.find(
+        (entry) => entry.state === 'initializing',
+      );
+      if (failedEntry?.provider !== undefined) {
+        emitProviderError(
+          failedEntry.provider,
+          toProviderError(error, failedEntry.provider),
+        );
+      }
+
+      for (const entry of [...initializedInPass].reverse()) {
+        const provider = entry.provider;
+        if (provider?.dispose !== undefined) {
+          try {
+            await provider.dispose(context);
+          } catch (disposeError) {
+            if (provider !== undefined) {
+              emitProviderError(
+                provider,
+                toProviderError(disposeError, provider),
+              );
+            }
+          }
+        }
+        entry.state = 'failed';
+      }
+
+      for (const entry of pending) {
+        if (entry.state === 'initializing') {
+          entry.state = 'failed';
+        }
+      }
+
+      if (error instanceof Error) {
+        throw error;
+      }
+      throw new KnowledgeGraphProviderError('Provider initialization failed.', {
+        cause: error,
+      });
+    }
+  }
+
   const registry: ProviderRegistry = {
     register<K extends ProviderKind>(
       registration: ProviderRegistration<K>,
@@ -232,26 +395,7 @@ export function createProviderRegistry(
         );
       }
 
-      const entry: RegistryEntry<K> = {
-        kind,
-        name,
-        enabled: true,
-        state: 'registered',
-        registrationEmitted: false,
-      };
-
-      if (isFactoryRegistration(registration)) {
-        entry.factory = registration.factory;
-      } else {
-        assertProviderMatchesRegistration(kind, name, registration.provider);
-        entry.provider = registration.provider;
-        entry.registrationEmitted = true;
-        events?.emit('provider:registered', {
-          provider: registration.provider,
-        });
-      }
-
-      entries.set(key, entry as RegistryEntry);
+      storeEntry(createEntry(registration) as unknown as RegistryEntry);
 
       if (!defaultNames.has(kind)) {
         defaultNames.set(kind, name);
@@ -315,8 +459,24 @@ export function createProviderRegistry(
           },
         );
       }
-      registry.unregister(kind, name);
-      registry.register(registration);
+      const previous = entries.get(registrationKey(kind, name));
+      if (previous === undefined) {
+        registry.register(registration);
+        return;
+      }
+
+      const next = createEntry(registration) as unknown as RegistryEntry;
+      const chain = fallbackChains.get(kind);
+      if (chain?.includes(name) === true) {
+        // Validar antes de sustituir: un fallo deja el registro intacto.
+        assertFallbackChainCompatible(kind, chain, next);
+      }
+      next.enabled = previous.enabled;
+      // La misma clave conserva el orden, el predeterminado, el fallback y la composición.
+      storeEntry(next);
+      if (previous.provider !== next.provider) {
+        retire(previous);
+      }
     },
 
     unregister(kind: ProviderKind, name: string): void {
@@ -341,7 +501,7 @@ export function createProviderRegistry(
       if (composition !== undefined && composition.names.includes(name)) {
         compositions.delete(kind);
       }
-      entry.state = 'disposed';
+      retire(entry);
     },
 
     list(kind: ProviderKind): readonly string[] {
@@ -380,19 +540,37 @@ export function createProviderRegistry(
         );
       }
 
+      const candidates = chain
+        .map((name) => getEntry(kind, name) as unknown as RegistryEntry<K>)
+        .filter((entry) => entry.enabled);
+      if (candidates.length === 0) {
+        throw new KnowledgeGraphConfigurationError(
+          `Every provider in the fallback chain for kind "${String(kind)}" is disabled.`,
+          { context: { kind, names: [...chain] } },
+        );
+      }
+      if (kind === 'embedding' && candidates.length > 1) {
+        for (const entry of candidates) {
+          await materializeEntry(entry);
+        }
+        assertFallbackChainCompatible(
+          kind,
+          candidates.map((entry) => entry.name),
+        );
+      }
+
       const errors: Error[] = [];
-      for (let index = 0; index < chain.length; index++) {
-        const name = chain[index]!;
-        const entry = getEntry(kind, name) as RegistryEntry<K>;
-        assertEnabled(entry);
+      for (let index = 0; index < candidates.length; index++) {
+        const entry = candidates[index]!;
         const provider = await materializeEntry(entry);
         try {
+          await ensureUsable(entry);
           return await run(provider);
         } catch (error) {
           const normalized = toProviderError(error, provider);
           emitProviderError(provider, normalized);
           errors.push(normalized);
-          const hasNext = index < chain.length - 1;
+          const hasNext = index < candidates.length - 1;
           if (!hasNext || !isFallbackEligible(normalized)) {
             throw normalized;
           }
@@ -435,8 +613,7 @@ export function createProviderRegistry(
             config.names.map(async (name) => {
               const entry = getEntry(kind, name) as RegistryEntry<K>;
               assertEnabled(entry);
-              const provider = await materializeEntry(entry);
-              return run(provider);
+              return run(await ensureUsable(entry));
             }),
           );
           return merge(results);
@@ -448,85 +625,37 @@ export function createProviderRegistry(
       }
     },
 
-    async initialize(): Promise<void> {
-      const pending = [...entries.values()].filter(
-        (entry) => entry.enabled && entry.state === 'registered',
-      );
-      if (pending.length === 0) {
-        return;
-      }
-
-      const initializedInPass: RegistryEntry[] = [];
-
-      try {
-        for (const entry of pending) {
-          entry.state = 'initializing';
-          const provider = await materializeEntry(entry);
-
-          if (provider.initialize !== undefined) {
-            await provider.initialize(context);
-          }
-
-          entry.state = 'ready';
-          initializedInPass.push(entry);
-          emitProviderInitialized(provider);
-        }
-      } catch (error) {
-        const failedEntry = pending.find(
-          (entry) => entry.state === 'initializing',
-        );
-        if (failedEntry?.provider !== undefined) {
-          emitProviderError(
-            failedEntry.provider,
-            toProviderError(error, failedEntry.provider),
-          );
-        }
-
-        for (const entry of [...initializedInPass].reverse()) {
-          const provider = entry.provider;
-          if (provider?.dispose !== undefined) {
-            try {
-              await provider.dispose(context);
-            } catch (disposeError) {
-              if (provider !== undefined) {
-                emitProviderError(
-                  provider,
-                  toProviderError(disposeError, provider),
-                );
-              }
-            }
-          }
-          entry.state = 'failed';
-        }
-
-        for (const entry of pending) {
-          if (entry.state === 'initializing') {
-            entry.state = 'failed';
-          }
-        }
-
-        if (error instanceof Error) {
-          throw error;
-        }
-        throw new KnowledgeGraphProviderError(
-          'Provider initialization failed.',
-          {
-            cause: error,
-          },
-        );
-      }
+    initialize(): Promise<void> {
+      // Las llamadas simultáneas comparten la misma inicialización.
+      initializing ??= initializePending().finally(() => {
+        initializing = undefined;
+      });
+      return initializing;
     },
 
     async dispose(): Promise<void> {
       const ready = [...entries.values()]
         .filter((entry) => entry.state === 'ready')
         .reverse();
+      const errors: Error[] = [];
+      for (const provider of retired.splice(0).reverse()) {
+        await disposeProvider(provider, errors);
+      }
       for (const entry of ready) {
-        const provider = entry.provider;
-        if (provider?.dispose !== undefined) {
-          await provider.dispose(context);
+        if (entry.provider !== undefined) {
+          await disposeProvider(entry.provider, errors);
         }
         entry.state = 'disposed';
+      }
+      // Un fallo no impide liberar el resto, pero tampoco se oculta.
+      if (errors.length === 1) {
+        throw errors[0]!;
+      }
+      if (errors.length > 1) {
+        throw new KnowledgeGraphProviderError(
+          `${String(errors.length)} providers failed to dispose.`,
+          { cause: new AggregateError(errors) },
+        );
       }
     },
 
@@ -542,7 +671,14 @@ export function createProviderRegistry(
         }
         let result: ProviderHealthCheckResult = { ok: true };
         if (provider.healthCheck !== undefined) {
-          result = await provider.healthCheck(context);
+          try {
+            result = await provider.healthCheck(context);
+          } catch (error) {
+            result = {
+              ok: false,
+              message: toProviderError(error, provider).message,
+            };
+          }
         }
         results.push({
           kind: entry.kind,

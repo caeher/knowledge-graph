@@ -1,4 +1,7 @@
-import type { EntityProvider } from '@knowledge-graph/contracts';
+import {
+  KnowledgeGraphConfigurationError,
+  type EntityProvider,
+} from '@knowledge-graph/contracts';
 
 import type { CompositeEntityProviderOptions } from './create-composite-entity-provider.js';
 import { createCompositeEntityProvider } from './create-composite-entity-provider.js';
@@ -36,7 +39,7 @@ export function createEntityProvider(
   }
 
   if (members.length === 0) {
-    throw new Error(
+    throw new KnowledgeGraphConfigurationError(
       'createEntityProvider requires at least one of dictionary, rules, or llm.',
     );
   }
@@ -44,7 +47,9 @@ export function createEntityProvider(
   if (members.length === 1) {
     const sole = members[0];
     if (sole === undefined) {
-      throw new Error('createEntityProvider internal error: empty member.');
+      throw new KnowledgeGraphConfigurationError(
+        'createEntityProvider internal error: empty member.',
+      );
     }
     return sole;
   }

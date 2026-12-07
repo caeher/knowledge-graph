@@ -27,6 +27,7 @@ export {
   buildInstructionModeStructuredPreamble,
   parseAndValidateStructuredOutput,
   parseJsonFromModelText,
+  tryParseJsonFromModelText,
   validateStructuredModelValue,
 } from './llm-structured-parse.js';
 export {
@@ -56,3 +57,4 @@ export {
   type CreateRecordedLlmProviderOptions,
   type RecordedLlmQueueEntry,
 } from './recorded-llm-provider.js';
+export { readSseData, readStreamLines } from './llm-stream-lines.js';

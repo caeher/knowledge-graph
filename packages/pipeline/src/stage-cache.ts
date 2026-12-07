@@ -1,7 +1,6 @@
 import {
+  compareIds,
   estimateCacheValueSizeBytes,
-  serializeForJson,
-  stringifyForJson,
   type CacheProvider,
   type CacheSetOptions,
   type JsonValue,
@@ -9,12 +8,14 @@ import {
   type ProviderResolver,
 } from '@knowledge-graph/contracts';
 
-import { sha256Hex } from './digest.js';
+import { canonicalHash } from './strict-json.js';
 import type {
   AnyStageDefinition,
   StageItemContext,
   StageInputBag,
 } from './types.js';
+import { topologicalStageOrder } from './validate-pipeline.js';
+import { throwPipelineValidation } from './validation-issues.js';
 
 export const PIPELINE_STAGE_CACHE_NAMESPACE = 'pipeline-stage' as const;
 
@@ -38,6 +39,13 @@ export function collectForcedRecomputeStageIds(
     typeof forceExecution !== 'object'
   ) {
     return new Set();
+  }
+
+  if (!stages.some((stage) => stage.id === forceExecution.fromStageId)) {
+    throwPipelineValidation(
+      `Cannot force execution from unknown stage "${forceExecution.fromStageId}".`,
+      'forceExecution.fromStageId',
+    );
   }
 
   const dependents = new Map<string, string[]>();
@@ -71,31 +79,63 @@ export async function hashProvidersForStage(
 ): Promise<string> {
   const requirements = [...(stage.requiresProviders ?? [])].sort(
     (left, right) => {
-      const kind = left.kind.localeCompare(right.kind);
+      const kind = compareIds(left.kind, right.kind);
       if (kind !== 0) {
         return kind;
       }
-      return (left.name ?? '').localeCompare(right.name ?? '');
+      return compareIds(left.name ?? '', right.name ?? '');
     },
   );
 
-  const entries: JsonValue[] = requirements.map((requirement) => {
+  const entries = requirements.map((requirement) => {
     const provider = providers.resolve(requirement.kind, requirement.name);
+    // El modelo no cambia la versión del provider, pero sí sus resultados.
+    const { defaultModel, embeddingVectorSpace } = provider as {
+      readonly defaultModel?: unknown;
+      readonly embeddingVectorSpace?: unknown;
+    };
     return {
       kind: requirement.kind,
       requestedName: requirement.name ?? null,
       providerName: provider.name,
       providerVersion: provider.version,
+      defaultModel,
+      embeddingVectorSpace,
     };
   });
 
-  return sha256Hex(stringifyForJson(entries));
+  return canonicalHash(entries);
 }
 
 export async function hashStageCacheConfig(
   stage: AnyStageDefinition,
 ): Promise<string> {
-  return sha256Hex(stringifyForJson(stage.cacheConfig ?? null));
+  return canonicalHash(stage.cacheConfig ?? null);
+}
+
+/**
+ * Hash de configuración de cada etapa junto con la de sus antecesoras, para que un
+ * cambio invalide a todas las dependientes aunque la salida intermedia coincida.
+ */
+export async function hashStageLineages(
+  stages: readonly AnyStageDefinition[],
+): Promise<ReadonlyMap<string, string>> {
+  const lineages = new Map<string, string>();
+  for (const stage of topologicalStageOrder(stages)) {
+    const configHash = await hashStageCacheConfig(stage);
+    const dependencies = (stage.dependsOn ?? []).map((id) => ({
+      id,
+      version: stages.find((candidate) => candidate.id === id)?.version,
+      lineage: lineages.get(id),
+    }));
+    lineages.set(
+      stage.id,
+      dependencies.length === 0
+        ? configHash
+        : await canonicalHash({ configHash, dependencies }),
+    );
+  }
+  return lineages;
 }
 
 function itemCacheSuffix(item: StageItemContext | undefined): string {
@@ -126,10 +166,10 @@ export async function hashStageDependencyInputs(
       stageId: dependencyId,
       stageVersion: dependency?.version ?? '',
       configHash: configHashesByStageId.get(dependencyId) ?? '',
-      output: stageInput[dependencyId] ?? null,
+      output: stageInput[dependencyId],
     };
   });
-  return sha256Hex(stringifyForJson(parts));
+  return canonicalHash(parts);
 }
 
 export async function buildStageResultCacheKey(input: {
@@ -139,6 +179,7 @@ export async function buildStageResultCacheKey(input: {
   readonly item: StageItemContext | undefined;
   readonly providersHash: string;
   readonly configHash: string;
+  readonly contentHash?: string | undefined;
   readonly stagesById: ReadonlyMap<string, AnyStageDefinition>;
   readonly configHashesByStageId: ReadonlyMap<string, string>;
 }): Promise<string> {
@@ -156,8 +197,9 @@ export async function buildStageResultCacheKey(input: {
     inputHash,
     providersHash: input.providersHash,
     configHash: input.configHash,
+    contentHash: input.contentHash,
   };
-  return sha256Hex(stringifyForJson(payload));
+  return canonicalHash(payload);
 }
 
 export function cacheTagsForItem(
@@ -169,25 +211,43 @@ export function cacheTagsForItem(
   return [pipelineDocumentCacheTag(item.documentId)];
 }
 
+/** Distingue un resultado `undefined` guardado de la ausencia de entrada. */
+export async function lookupCachedStageOutput(
+  provider: CacheProvider,
+  key: string,
+  namespace: string,
+  ctx: ProcessingContext,
+): Promise<{ readonly output: unknown } | undefined> {
+  const cached = await provider.get(key, { namespace }, ctx);
+  if (
+    cached === undefined ||
+    cached === null ||
+    typeof cached !== 'object' ||
+    Array.isArray(cached)
+  ) {
+    return undefined;
+  }
+  return { output: (cached as { readonly output?: unknown }).output };
+}
+
 export async function readCachedStageOutput(
   provider: CacheProvider,
   key: string,
   namespace: string,
   ctx: ProcessingContext,
-): Promise<unknown | undefined> {
-  const cached = await provider.get(key, { namespace }, ctx);
-  return cached;
+): Promise<unknown> {
+  return (await lookupCachedStageOutput(provider, key, namespace, ctx))?.output;
 }
 
 export async function writeCachedStageOutput(
   provider: CacheProvider,
   key: string,
-  value: unknown,
+  value: JsonValue | undefined,
   namespace: string,
   tags: readonly string[],
   ctx: ProcessingContext,
 ): Promise<void> {
-  const serialized = serializeForJson(value);
+  const serialized = value === undefined ? {} : { output: value };
   const setOptions: CacheSetOptions = {
     namespace,
     tags,

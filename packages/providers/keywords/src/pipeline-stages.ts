@@ -1,14 +1,19 @@
-import { defineStage } from '@knowledge-graph/pipeline';
+import {
+  KnowledgeGraphConfigurationError,
+  type JsonValue,
+} from '@knowledge-graph/contracts';
+import { defineStage, flattenStageInput } from '@knowledge-graph/pipeline';
 import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
 import type { NormalizedSource } from '@knowledge-graph/provider-chunking';
 
 import { extractKeywords } from './extract-keywords.js';
-import type { ExtractKeywordsResult } from './keyword-types.js';
 import type { KeywordProviderOptions } from './keyword-provider.js';
+import type { ExtractKeywordsResult } from './keyword-types.js';
 import { TfidfCorpus } from './tfidf-corpus.js';
 
 export interface KeywordStageInput extends StageInputBag {
-  readonly documentId: string;
+  /** Por defecto, el documento que procesa el pipeline. */
+  readonly documentId?: string | undefined;
   readonly source: string;
   readonly normalized?: NormalizedSource | undefined;
 }
@@ -17,43 +22,43 @@ export interface KeywordStageOutput extends StageInputBag {
   readonly keywords: ExtractKeywordsResult;
 }
 
-const sharedCorpus = new TfidfCorpus();
-
 export function createKeywordStage(
   options: KeywordProviderOptions = {},
 ): StageDefinition<KeywordStageInput, KeywordStageOutput> {
-  const corpus = options.corpus ?? sharedCorpus;
-  const defaultMethod = options.defaultMethod ?? 'yake';
+  const {
+    corpus = new TfidfCorpus(),
+    defaultMethod = 'yake',
+    ...filters
+  } = options;
 
   return defineStage({
     id: 'keywords',
-    version: '1',
+    version: '2',
     scope: 'document',
     dependsOn: ['normalize'],
+    // TF-IDF depende del resto del corpus y además lo actualiza: no es reutilizable.
+    storable: defaultMethod !== 'tf-idf',
     cacheConfig: {
       defaultMethod,
-      ...(options.maxKeywords !== undefined
-        ? { maxKeywords: options.maxKeywords }
-        : {}),
-      ...(options.minScore !== undefined ? { minScore: options.minScore } : {}),
+      // Descarta las opciones sin valor.
+      filters: JSON.parse(JSON.stringify(filters)) as JsonValue,
     },
-    run: async (_ctx, input) => {
-      const language = input.normalized?.detectedLanguage;
+    run: async (_ctx, bag, item) => {
+      const input = flattenStageInput(bag, 'normalize');
+      const documentId = input.documentId ?? item?.documentId;
+      if (documentId === undefined) {
+        throw new KnowledgeGraphConfigurationError(
+          'Keyword stage requires a document id.',
+        );
+      }
       const keywords = extractKeywords(
         {
-          documentId: input.documentId,
+          documentId,
           source: input.source,
-          ...(language !== undefined ? { language } : {}),
+          language: input.normalized?.detectedLanguage,
         },
         { corpus, defaultMethod },
-        {
-          ...(options.maxKeywords !== undefined
-            ? { maxKeywords: options.maxKeywords }
-            : {}),
-          ...(options.minScore !== undefined
-            ? { minScore: options.minScore }
-            : {}),
-        },
+        filters,
       );
       return { keywords };
     },

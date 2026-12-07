@@ -90,3 +90,49 @@ export function assertBatchSizeWithinLimit(
     ]);
   }
 }
+
+function collectLongStrings(
+  value: unknown,
+  path: string,
+  maxLength: number,
+  issues: ValidationIssue[],
+): void {
+  if (typeof value === 'string') {
+    if (value.length > maxLength) {
+      issues.push({
+        path,
+        reason: `Property length ${String(value.length)} exceeds maxPropertyLength (${String(maxLength)}).`,
+      });
+    }
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const [index, item] of value.entries()) {
+      collectLongStrings(item, `${path}[${String(index)}]`, maxLength, issues);
+    }
+    return;
+  }
+  if (value !== null && typeof value === 'object') {
+    for (const [key, item] of Object.entries(value)) {
+      collectLongStrings(item, `${path}.${key}`, maxLength, issues);
+    }
+  }
+}
+
+/**
+ * Comprueba los textos de una entidad, también los anidados. `content` queda fuera:
+ * es texto documental y lo acota `maxDocumentBytes`.
+ */
+export function assertEntityWithinLimits(
+  entity: object,
+  limits: KnowledgeGraphLimits = DEFAULT_KNOWLEDGE_GRAPH_LIMITS,
+): void {
+  const issues: ValidationIssue[] = [];
+  const fields = entity as Readonly<Record<string, unknown>>;
+  for (const field of ['label', 'aliases', 'properties', 'metadata']) {
+    collectLongStrings(fields[field], field, limits.maxPropertyLength, issues);
+  }
+  if (issues.length > 0) {
+    throw new KnowledgeGraphValidationError(issues);
+  }
+}

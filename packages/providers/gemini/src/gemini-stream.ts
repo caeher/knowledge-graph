@@ -1,98 +1,85 @@
-import type {
-  LlmFinishReason,
-  LlmStreamEvent,
-  LlmTokenUsage,
+import {
+  KnowledgeGraphProviderError,
+  readSseData,
+  type LlmFinishReason,
+  type LlmStreamEvent,
+  type LlmTokenUsage,
 } from '@knowledge-graph/contracts';
-import { EMPTY_LLM_TOKEN_USAGE } from '@knowledge-graph/contracts';
 
 import type { GeminiGenerateResponse } from './gemini-types.js';
 
-function mapFinishReason(value: string | undefined): LlmFinishReason {
-  switch (value) {
-    case 'STOP':
-      return 'stop';
-    case 'MAX_TOKENS':
-      return 'length';
-    case 'SAFETY':
-    case 'RECITATION':
-      return 'content_filter';
-    default:
-      return 'stop';
+const FILTERED_REASONS: ReadonlySet<string> = new Set([
+  'SAFETY',
+  'RECITATION',
+  'BLOCKLIST',
+  'PROHIBITED_CONTENT',
+  'SPII',
+  'LANGUAGE',
+]);
+
+/** Si se bloquea la petición no hay candidatos, solo `promptFeedback`. */
+export function mapFinishReason(
+  response: GeminiGenerateResponse,
+): LlmFinishReason {
+  const reason = response.candidates?.[0]?.finishReason;
+  if (
+    response.promptFeedback?.blockReason !== undefined ||
+    FILTERED_REASONS.has(reason ?? '')
+  ) {
+    return 'content_filter';
   }
+  return reason === 'MAX_TOKENS' ? 'length' : 'stop';
 }
 
-function mapUsage(
+export function mapTokenUsage(
   metadata: GeminiGenerateResponse['usageMetadata'],
 ): LlmTokenUsage {
-  if (metadata === undefined) {
-    return EMPTY_LLM_TOKEN_USAGE;
-  }
-  const promptTokens = metadata.promptTokenCount ?? 0;
-  const completionTokens = metadata.candidatesTokenCount ?? 0;
+  const promptTokens = metadata?.promptTokenCount ?? 0;
+  const completionTokens = metadata?.candidatesTokenCount ?? 0;
   const totalTokens =
-    metadata.totalTokenCount ?? promptTokens + completionTokens;
+    metadata?.totalTokenCount ?? promptTokens + completionTokens;
   return { promptTokens, completionTokens, totalTokens };
 }
 
-function extractCandidateText(response: GeminiGenerateResponse): string {
+/** Texto de la respuesta, sin resúmenes de razonamiento ni partes no textuales. */
+export function extractText(response: GeminiGenerateResponse): string {
   const parts = response.candidates?.[0]?.content?.parts ?? [];
-  return parts.map((part) => part.text).join('');
+  return parts
+    .map((part) => (part.thought === true ? '' : (part.text ?? '')))
+    .join('');
 }
 
 export async function* parseGeminiSseStream(
   body: ReadableStream<Uint8Array>,
-): AsyncIterable<LlmStreamEvent> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
+): AsyncGenerator<LlmStreamEvent> {
   let finishReason: LlmFinishReason = 'stop';
 
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) {
-        break;
-      }
-      buffer += decoder.decode(value, { stream: true });
-      let lineBreak = buffer.indexOf('\n');
-      while (lineBreak >= 0) {
-        const line = buffer.slice(0, lineBreak).trim();
-        buffer = buffer.slice(lineBreak + 1);
-        lineBreak = buffer.indexOf('\n');
-
-        if (!line.startsWith('data:')) {
-          continue;
-        }
-        const payload = line.slice('data:'.length).trim();
-        if (payload.length === 0 || payload === '[DONE]') {
-          continue;
-        }
-
-        let chunk: GeminiGenerateResponse;
-        try {
-          chunk = JSON.parse(payload) as GeminiGenerateResponse;
-        } catch {
-          continue;
-        }
-
-        const text = extractCandidateText(chunk);
-        if (text.length > 0) {
-          yield { kind: 'text_delta', delta: text };
-        }
-
-        const candidateFinish = chunk.candidates?.[0]?.finishReason;
-        if (candidateFinish !== undefined) {
-          finishReason = mapFinishReason(candidateFinish);
-        }
-
-        const usage = mapUsage(chunk.usageMetadata);
-        if (usage.totalTokens > 0) {
-          yield { kind: 'usage', usage };
-        }
-      }
+  for await (const payload of readSseData(body)) {
+    let chunk: GeminiGenerateResponse;
+    try {
+      chunk = JSON.parse(payload) as GeminiGenerateResponse;
+    } catch {
+      continue;
     }
-  } finally {
-    reader.releaseLock();
+    if (chunk.error !== undefined) {
+      throw new KnowledgeGraphProviderError(
+        'Gemini stream reported an error.',
+        { context: { body: JSON.stringify(chunk.error) }, retryable: true },
+      );
+    }
+
+    const text = extractText(chunk);
+    if (text !== '') {
+      yield { kind: 'text_delta', delta: text };
+    }
+    const reason = mapFinishReason(chunk);
+    if (reason !== 'stop') {
+      finishReason = reason;
+    }
+    const usage = mapTokenUsage(chunk.usageMetadata);
+    if (usage.totalTokens > 0) {
+      yield { kind: 'usage', usage };
+    }
   }
 
   yield { kind: 'done', finishReason };

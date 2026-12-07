@@ -5,10 +5,13 @@ import {
 } from '@knowledge-graph/contracts';
 
 import type {
+  KgeEntityExtractRequest,
   KgeEntityExtractResponse,
   KgeEntityMentionWire,
 } from './types.js';
 import {
+  checkEcho,
+  checkEvidence,
   readNumber,
   readRange,
   readRecord,
@@ -40,6 +43,12 @@ function parseMention(
   const text = readRequiredString(record, 'text', path, issues);
   const typeRaw = readRequiredString(record, 'type', path, issues);
   const confidence = readNumber(record, 'confidence', path, issues);
+  if (record.confidence === undefined) {
+    issues.push({
+      path: `${path}.confidence`,
+      reason: 'Required number is missing.',
+    });
+  }
   const range = readRange(record, 'range', path, issues);
   const methodRaw = readRequiredString(record, 'method', path, issues);
   const canonical = readString(record, 'canonical', path, issues);
@@ -100,6 +109,7 @@ function parseMention(
 
 export function parseKgeEntityExtractResponse(
   payload: unknown,
+  request: KgeEntityExtractRequest,
 ): KgeEntityExtractResponse {
   const issues: ValidationIssue[] = [];
   const root = readRecord(payload, 'response', issues);
@@ -110,6 +120,8 @@ export function parseKgeEntityExtractResponse(
 
   const documentId = readRequiredString(root, 'documentId', 'response', issues);
   const chunkId = readRequiredString(root, 'chunkId', 'response', issues);
+  checkEcho('documentId', documentId, request.documentId, issues);
+  checkEcho('chunkId', chunkId, request.chunkId, issues);
   const mentionsRaw = root.mentions;
   const mentions: KgeEntityMentionWire[] = [];
   if (!Array.isArray(mentionsRaw)) {
@@ -121,7 +133,18 @@ export function parseKgeEntityExtractResponse(
         `response.mentions[${String(index)}]`,
         issues,
       );
-      if (parsed !== undefined) {
+      if (parsed === undefined) {
+        continue;
+      }
+      checkEvidence(
+        request.text,
+        parsed.text,
+        parsed.range,
+        `response.mentions[${String(index)}]`,
+        issues,
+      );
+      // No todos los modelos admiten limitar los tipos: se aplica también aquí.
+      if (request.schema?.allowedTypes.includes(parsed.type) !== false) {
         mentions.push(parsed);
       }
     }

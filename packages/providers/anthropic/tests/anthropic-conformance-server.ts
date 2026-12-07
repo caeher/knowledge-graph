@@ -34,7 +34,7 @@ export async function startAnthropicConformanceServer(): Promise<TestHttpServer>
     let parsed: {
       model?: string;
       stream?: boolean;
-      output_format?: { type?: string };
+      output_config?: { format?: { type?: string } };
       system?: string;
     };
     try {
@@ -48,11 +48,11 @@ export async function startAnthropicConformanceServer(): Promise<TestHttpServer>
       observedAnthropicModels.push(parsed.model);
     }
 
-    const isStructured = parsed.output_format?.type === 'json_schema';
+    const isStructured = parsed.output_config?.format?.type === 'json_schema';
     const isStream = parsed.stream === true;
     const isInstructions =
       parsed.system?.includes('Respond with a single JSON object') === true &&
-      parsed.output_format === undefined;
+      parsed.output_config === undefined;
 
     if (isStream) {
       writeSse(response, 200, [

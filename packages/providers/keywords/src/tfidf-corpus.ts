@@ -92,7 +92,14 @@ export class TfidfCorpus {
     if (doc === undefined || doc.totalTerms === 0) {
       return 0;
     }
-    const tf = (doc.termCounts.get(term) ?? 0) / doc.totalTerms;
+    return this.scoreFrequency(
+      term,
+      (doc.termCounts.get(term) ?? 0) / doc.totalTerms,
+    );
+  }
+
+  /** TF-IDF de una frecuencia relativa, aunque su documento no esté en el corpus. */
+  scoreFrequency(term: string, tf: number): number {
     const df = this.documentFrequency.get(term) ?? 0;
     const idf = Math.log((this.documentCount + 1) / (df + 1)) + 1;
     return tf * idf;

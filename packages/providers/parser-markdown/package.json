@@ -18,12 +18,14 @@
   "dependencies": {
     "@knowledge-graph/contracts": "workspace:*",
     "@knowledge-graph/graph-model": "workspace:*",
-    "gray-matter": "^4.0.3",
+    "js-yaml": "^4.3.3",
+    "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
     "unified": "^11.0.0",
     "unist-util-visit": "^5.0.0"
   },
   "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
     "@types/mdast": "^4.0.4",
     "@types/unist": "^3.0.3",
     "typescript": "~5.9.3",

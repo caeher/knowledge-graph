@@ -1,135 +1,119 @@
-import { KnowledgeGraphValidationError } from '@knowledge-graph/contracts';
+import { lookup } from 'node:dns/promises';
+import { BlockList, isIP } from 'node:net';
+
+import {
+  KnowledgeGraphProviderError,
+  KnowledgeGraphValidationError,
+} from '@knowledge-graph/contracts';
 
 export interface SsrfGuardOptions {
   readonly allowPrivateAddresses?: boolean | undefined;
 }
 
-const BLOCKED_HOSTNAMES = new Set([
-  'localhost',
-  'localhost.localdomain',
-  'metadata.google.internal',
-]);
-
-function parseIpv4Octets(hostname: string): number[] | undefined {
-  const parts = hostname.split('.');
-  if (parts.length !== 4) {
-    return undefined;
-  }
-  const octets: number[] = [];
-  for (const part of parts) {
-    if (!/^\d{1,3}$/.test(part)) {
-      return undefined;
-    }
-    const value = Number.parseInt(part, 10);
-    if (value > 255) {
-      return undefined;
-    }
-    octets.push(value);
-  }
-  return octets;
+/** Rangos no enrutables en Internet (registros de propósito especial de la IANA). */
+const blocked = new BlockList();
+for (const [network, prefix] of [
+  ['0.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10],
+  ['127.0.0.0', 8],
+  ['169.254.0.0', 16],
+  ['172.16.0.0', 12],
+  ['192.0.0.0', 24],
+  ['192.0.2.0', 24],
+  ['192.168.0.0', 16],
+  ['198.18.0.0', 15],
+  ['198.51.100.0', 24],
+  ['203.0.113.0', 24],
+  ['224.0.0.0', 4],
+  ['240.0.0.0', 4],
+] as const) {
+  blocked.addSubnet(network, prefix, 'ipv4');
 }
 
-function isPrivateIpv4(octets: readonly number[]): boolean {
-  const [a, b] = octets;
-  if (a === undefined || b === undefined) {
-    return true;
-  }
-  if (a === 127) {
-    return true;
-  }
-  if (a === 10) {
-    return true;
-  }
-  if (a === 172 && b >= 16 && b <= 31) {
-    return true;
-  }
-  if (a === 192 && b === 168) {
-    return true;
-  }
-  if (a === 169 && b === 254) {
-    return true;
-  }
-  if (a === 0) {
-    return true;
-  }
-  return false;
+/** Solo 2000::/3 es unicast global; dentro quedan túneles que ocultan una IPv4. */
+const globalIpv6 = new BlockList();
+globalIpv6.addSubnet('2000::', 3, 'ipv6');
+const blockedIpv6 = new BlockList();
+for (const [network, prefix] of [
+  ['2001::', 32],
+  ['2001:db8::', 32],
+  ['2002::', 16],
+] as const) {
+  blockedIpv6.addSubnet(network, prefix, 'ipv6');
 }
 
-function isPrivateIpv6(hostname: string): boolean {
-  const normalized = hostname.toLowerCase();
-  if (normalized === '::1' || normalized === '::') {
-    return true;
-  }
-  if (normalized.startsWith('fc') || normalized.startsWith('fd')) {
-    return true;
-  }
-  if (normalized.startsWith('fe80')) {
-    return true;
-  }
-  return false;
+export function isPrivateAddress(address: string): boolean {
+  const plain = address.split('%', 1)[0]!;
+  return isIP(plain) === 4
+    ? blocked.check(plain, 'ipv4')
+    : !globalIpv6.check(plain, 'ipv6') || blockedIpv6.check(plain, 'ipv6');
 }
 
+function isLocalHostname(hostname: string): boolean {
+  return /(?:^|\.)(?:localhost|localdomain|local|internal|home\.arpa)$/.test(
+    hostname,
+  );
+}
+
+function blockedHostError(): KnowledgeGraphValidationError {
+  return new KnowledgeGraphValidationError([
+    { path: 'url', reason: 'Requests to local or private hosts are blocked.' },
+  ]);
+}
+
+function bareHostname(url: URL): string {
+  return url.hostname.toLowerCase().replace(/^\[|\]$|\.$/g, '');
+}
+
+/** Comprueba esquema y host sin acceder a la red. */
 export function assertUrlAllowedForFetch(
   rawUrl: string,
   options: SsrfGuardOptions,
 ): URL {
-  let parsed: URL;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
+  if (!URL.canParse(rawUrl)) {
     throw new KnowledgeGraphValidationError([
       { path: 'url', reason: 'Invalid URL.' },
     ]);
   }
-
+  const parsed = new URL(rawUrl);
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new KnowledgeGraphValidationError([
       { path: 'url', reason: 'Only http and https URLs are allowed.' },
     ]);
   }
-
-  const allowPrivate = options.allowPrivateAddresses ?? false;
-  if (allowPrivate) {
-    return parsed;
+  if (options.allowPrivateAddresses !== true) {
+    const hostname = bareHostname(parsed);
+    if (
+      isIP(hostname) === 0
+        ? isLocalHostname(hostname)
+        : isPrivateAddress(hostname)
+    ) {
+      throw blockedHostError();
+    }
   }
-
-  const hostname = parsed.hostname.toLowerCase();
-  if (BLOCKED_HOSTNAMES.has(hostname)) {
-    throw new KnowledgeGraphValidationError([
-      {
-        path: 'url',
-        reason: 'Requests to local or private hosts are blocked.',
-      },
-    ]);
-  }
-
-  if (hostname.endsWith('.local')) {
-    throw new KnowledgeGraphValidationError([
-      {
-        path: 'url',
-        reason: 'Requests to local or private hosts are blocked.',
-      },
-    ]);
-  }
-
-  const ipv4 = parseIpv4Octets(hostname);
-  if (ipv4 !== undefined && isPrivateIpv4(ipv4)) {
-    throw new KnowledgeGraphValidationError([
-      {
-        path: 'url',
-        reason: 'Requests to local or private hosts are blocked.',
-      },
-    ]);
-  }
-
-  if (hostname.includes(':') && isPrivateIpv6(hostname)) {
-    throw new KnowledgeGraphValidationError([
-      {
-        path: 'url',
-        reason: 'Requests to local or private hosts are blocked.',
-      },
-    ]);
-  }
-
   return parsed;
+}
+
+/** Rechaza nombres públicos cuyo DNS apunta a una dirección privada. */
+export async function assertHostResolvesPublicly(
+  url: URL,
+  options: SsrfGuardOptions,
+): Promise<void> {
+  const hostname = bareHostname(url);
+  if (options.allowPrivateAddresses === true || isIP(hostname) !== 0) {
+    return;
+  }
+  let addresses: readonly { readonly address: string }[];
+  try {
+    addresses = await lookup(hostname, { all: true });
+  } catch (cause) {
+    throw new KnowledgeGraphProviderError(
+      `Host ${hostname} could not be resolved.`,
+      { cause, retryable: true },
+    );
+  }
+  if (addresses.some(({ address }) => isPrivateAddress(address))) {
+    throw blockedHostError();
+  }
 }

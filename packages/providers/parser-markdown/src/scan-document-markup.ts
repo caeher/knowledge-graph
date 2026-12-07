@@ -2,19 +2,17 @@ import type {
   ParsedBlock,
   ParsedLink,
   ParsedTag,
+  SourceTextRange,
 } from '@knowledge-graph/contracts';
 
-import { rangesOfCodeBlocks } from './mdast-to-blocks.js';
-import {
-  collectExcludedInlineRanges,
-  scanWikilinksAndTagsInSegment,
-} from './scan-inline-markup.js';
+import { scanWikilinksAndTagsInSegment } from './scan-inline-markup.js';
 
 export function scanDocumentInlineMarkup(
   content: string,
   blocks: readonly ParsedBlock[],
+  /** Código en línea, enlaces y HTML de cada bloque. */
+  excludedByBlock: ReadonlyMap<string, readonly SourceTextRange[]>,
 ): { readonly links: ParsedLink[]; readonly tags: ParsedTag[] } {
-  const codeRanges = rangesOfCodeBlocks(blocks);
   const links: ParsedLink[] = [];
   const tags: ParsedTag[] = [];
 
@@ -26,15 +24,11 @@ export function scanDocumentInlineMarkup(
       case 'heading':
       case 'table_cell': {
         const slice = content.slice(block.range.start, block.range.end);
-        const excluded = [
-          ...codeRanges,
-          ...collectExcludedInlineRanges(slice, block.range.start),
-        ];
         const found = scanWikilinksAndTagsInSegment({
           text: slice,
           baseOffset: block.range.start,
           blockId: block.id,
-          excluded,
+          excluded: excludedByBlock.get(block.id) ?? [],
         });
         links.push(...found.links);
         tags.push(...found.tags);

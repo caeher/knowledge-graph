@@ -67,21 +67,13 @@ function dedupeByLongestAtPosition(
 
   const kept: EntityMention[] = [];
   for (const mention of sorted) {
-    const overlapsKept = kept.some((existing) =>
-      rangesOverlap(existing.range, mention.range),
-    );
-    if (!overlapsKept) {
+    // Ordenadas por inicio y sin solapes: basta comparar con la última.
+    const last = kept.at(-1);
+    if (last === undefined || mention.range.start >= last.range.end) {
       kept.push(mention);
     }
   }
-  return kept.sort((left, right) => left.range.start - right.range.start);
-}
-
-function rangesOverlap(
-  left: { readonly start: number; readonly end: number },
-  right: { readonly start: number; readonly end: number },
-): boolean {
-  return left.start < right.end && right.start < left.end;
+  return kept;
 }
 
 function clamp01(value: number): number {

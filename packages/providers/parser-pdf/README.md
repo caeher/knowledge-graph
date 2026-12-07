@@ -35,6 +35,10 @@ const page = readBlockProvenancePage(
 );
 ```
 
+Los rangos se refieren a `document.text`, el texto extraído. Para citar un chunk, usa
+`readPagesInRange(document, chunk.range)`. Si el PDF tiene índice, `frontmatter.pdf.outline` contiene
+sus títulos, páginas y jerarquía. El texto a varias columnas se lee columna a columna.
+
 ## Límites
 
 - `maxPages`, `maxCompressedBytes`, `maxExtractedTextLength`, `maxProcessingMs`.

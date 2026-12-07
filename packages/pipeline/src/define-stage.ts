@@ -17,8 +17,9 @@ export function defineStage<TInput extends StageInputBag, TOutput>(
 }
 
 /** Convierte una etapa tipada al tipo erasure usado por el motor. */
-export function asAnyStageDefinition(
-  stage: StageDefinition<StageInputBag, unknown>,
+export function asAnyStageDefinition<TInput extends StageInputBag, TOutput>(
+  stage: StageDefinition<TInput, TOutput>,
 ): AnyStageDefinition {
-  return stage;
+  // El motor construye la entrada con las dependencias que declara la propia etapa.
+  return stage as unknown as AnyStageDefinition;
 }
