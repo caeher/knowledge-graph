@@ -26,6 +26,17 @@ export type {
   NormalizeSourceInput,
 } from './chunking-types.js';
 export type {
+  SemanticBreakpointStrategy,
+  SemanticChunkingOptions,
+  SemanticPercentileBreakpoint,
+  SemanticThresholdBreakpoint,
+} from './semantic-chunk-types.js';
+export {
+  DEFAULT_SEMANTIC_PERCENTILE,
+  DEFAULT_SEMANTIC_SIMILARITY_THRESHOLD,
+  DEFAULT_SEMANTIC_WINDOW_SENTENCES,
+} from './semantic-chunk-types.js';
+export type {
   ChunkStageInput,
   ChunkStageOutput,
   NormalizeStageInput,

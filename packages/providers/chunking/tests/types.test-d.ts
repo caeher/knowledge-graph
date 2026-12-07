@@ -9,7 +9,7 @@ test('ChunkingProvider extiende Provider de chunking', () => {
     version: '1.0.0',
     kind: 'chunking',
     execution: 'local',
-    capabilities: ['normalization', 'fixed-size', 'recursive'],
+    capabilities: ['normalization', 'fixed-size', 'recursive', 'semantic'],
     chunk: async () => ({
       normalized: {
         text: '',

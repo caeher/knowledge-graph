@@ -11,7 +11,8 @@ export type ParserCapability =
   | 'pdf'
   | 'docx'
   | 'pagination';
-export type ChunkingCapability = 'normalization' | 'fixed-size' | 'recursive';
+export type ChunkingCapability =
+  'normalization' | 'fixed-size' | 'recursive' | 'semantic';
 export type EntityCapability = never;
 export type KeywordCapability = 'tf-idf' | 'yake' | 'incremental-corpus';
 export type EmbeddingCapability = 'batch';

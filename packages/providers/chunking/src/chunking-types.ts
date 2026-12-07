@@ -3,6 +3,8 @@ import type {
   SourceTextRange,
 } from '@knowledge-graph/contracts';
 
+import type { SemanticChunkingOptions } from './semantic-chunk-types.js';
+
 /** Texto normalizado con mapa de offsets hacia el documento original (UTF-16). */
 export interface NormalizedSource {
   readonly text: string;
@@ -25,7 +27,7 @@ export interface DocumentChunk {
   readonly detectedLanguage: string;
 }
 
-export type ChunkingStrategy = 'fixed' | 'recursive';
+export type ChunkingStrategy = 'fixed' | 'recursive' | 'semantic';
 
 export interface ChunkDocumentInput {
   readonly documentId: string;
@@ -37,6 +39,7 @@ export interface ChunkDocumentOptions {
   readonly strategy?: ChunkingStrategy | undefined;
   readonly maxTokens?: number | undefined;
   readonly overlapTokens?: number | undefined;
+  readonly semantic?: SemanticChunkingOptions | undefined;
 }
 
 export interface ChunkDocumentResult {

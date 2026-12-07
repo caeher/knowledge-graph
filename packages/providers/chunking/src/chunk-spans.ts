@@ -89,17 +89,33 @@ export function buildRecursiveChunkSpans(
   parsed: ParsedDocument,
   options: ChunkSpanOptions,
 ): readonly RawChunkSpan[] {
+  return buildRecursiveChunkSpansInRange(
+    normalized,
+    parsed,
+    0,
+    normalized.text.length,
+    options,
+  );
+}
+
+export function buildRecursiveChunkSpansInRange(
+  normalized: NormalizedSource,
+  parsed: ParsedDocument,
+  rangeStart: number,
+  rangeEnd: number,
+  options: ChunkSpanOptions,
+): readonly RawChunkSpan[] {
   const atomics = collectAtomicNormalizedRanges(parsed, normalized);
   const separators = collectNormalizedSeparators(parsed, normalized);
   const spans: RawChunkSpan[] = [];
   const text = normalized.text;
-  if (text.length === 0) {
+  if (rangeEnd <= rangeStart || text.length === 0) {
     return spans;
   }
   collectRecursivePieces(
     text,
-    0,
-    text.length,
+    rangeStart,
+    rangeEnd,
     separators,
     atomics,
     options,

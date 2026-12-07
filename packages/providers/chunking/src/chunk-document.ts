@@ -1,5 +1,9 @@
-import { normalizeSourceText } from './normalize-source-text.js';
-import { assignChunkIds } from './assign-chunk-ids.js';
+import type {
+  EmbeddingProvider,
+  ProcessingContext,
+} from '@knowledge-graph/contracts';
+
+import { assignChunkIds, type RawChunkSpan } from './assign-chunk-ids.js';
 import {
   buildFixedChunkSpans,
   buildRecursiveChunkSpans,
@@ -9,6 +13,9 @@ import type {
   ChunkDocumentOptions,
   ChunkDocumentResult,
 } from './chunking-types.js';
+import { normalizeSourceText } from './normalize-source-text.js';
+import { buildSemanticChunkSpans } from './semantic-chunk-spans.js';
+import { DEFAULT_SEMANTIC_PERCENTILE } from './semantic-chunk-types.js';
 import {
   createApproximateTokenCounter,
   DEFAULT_MAX_CHUNK_TOKENS,
@@ -18,6 +25,8 @@ import {
 
 export interface ChunkDocumentRuntimeOptions extends ChunkDocumentOptions {
   readonly tokenCounter?: TokenCounter | undefined;
+  readonly embeddingProvider?: EmbeddingProvider | undefined;
+  readonly processingContext?: ProcessingContext | undefined;
 }
 
 export async function chunkDocument(
@@ -31,10 +40,43 @@ export async function chunkDocument(
   const strategy = options.strategy ?? 'recursive';
   const spanOptions = { maxTokens, overlapTokens, tokenCounter };
 
-  const spans =
-    strategy === 'fixed'
-      ? buildFixedChunkSpans(normalized, input.parsed, spanOptions)
-      : buildRecursiveChunkSpans(normalized, input.parsed, spanOptions);
+  let spans: readonly RawChunkSpan[];
+  switch (strategy) {
+    case 'fixed':
+      spans = buildFixedChunkSpans(normalized, input.parsed, spanOptions);
+      break;
+    case 'recursive':
+      spans = buildRecursiveChunkSpans(normalized, input.parsed, spanOptions);
+      break;
+    case 'semantic': {
+      const embeddingProvider = options.embeddingProvider;
+      const processingContext = options.processingContext;
+      if (embeddingProvider === undefined || processingContext === undefined) {
+        throw new Error(
+          'Semantic chunking requires embeddingProvider and processingContext.',
+        );
+      }
+      const semantic =
+        options.semantic ??
+        ({
+          breakpoint: {
+            mode: 'percentile',
+            percentile: DEFAULT_SEMANTIC_PERCENTILE,
+          },
+        } as const);
+      spans = await buildSemanticChunkSpans(normalized, input.parsed, {
+        ...spanOptions,
+        embeddingProvider,
+        processingContext,
+        semantic,
+      });
+      break;
+    }
+    default: {
+      const _exhaustive: never = strategy;
+      return _exhaustive;
+    }
+  }
 
   const nonEmptySpans = spans.filter(
     (span) => span.normalizedEnd > span.normalizedStart,

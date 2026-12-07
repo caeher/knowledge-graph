@@ -29,8 +29,33 @@ const { chunks } = await chunking.chunk(
 
 - `createNormalizeStage()` — Unicode NFKC, espacios, guiones de corte e idioma con mapa
   de posiciones.
-- `createChunkStage()` — segmentación fija con solapamiento o recursiva
-  (sección → bloque → párrafo → oración → palabra → grafo).
+- `createChunkStage()` — segmentación fija con solapamiento, recursiva
+  (sección → bloque → párrafo → oración → palabra → grafo) o semántica por
+  embeddings entre ventanas de oraciones.
+
+## Segmentación semántica
+
+Con `strategy: 'semantic'` y un {@link EmbeddingProvider} inyectado, el texto se
+divide en oraciones, se comparan ventanas contiguas con embeddings y se corta en
+los puntos de menor similitud (percentil o umbral absoluto). Los tramos que
+superan `maxTokens` se refinan con la segmentación recursiva existente.
+
+```ts
+import { createDeterministicEmbeddingProvider } from '@knowledge-graph/contracts';
+
+const embedding = createDeterministicEmbeddingProvider({
+  space: { model: 'demo', dimensions: 8, normalization: 'unit' },
+});
+
+const chunking = createChunkingProvider({
+  strategy: 'semantic',
+  embeddingProvider: embedding,
+  semantic: {
+    breakpoint: { mode: 'percentile', percentile: 25 },
+    windowSentences: 1,
+  },
+});
+```
 
 ## Contador de tokens
 

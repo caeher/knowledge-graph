@@ -1,4 +1,7 @@
-import type { ProcessingContext } from '@knowledge-graph/contracts';
+import type {
+  EmbeddingProvider,
+  ProcessingContext,
+} from '@knowledge-graph/contracts';
 
 import { chunkDocument } from './chunk-document.js';
 import type {
@@ -10,6 +13,7 @@ import type {
   ChunkingProvider,
   ChunkingProviderOptions,
 } from './chunking-provider.js';
+import type { SemanticChunkingOptions } from './semantic-chunk-types.js';
 import {
   DEFAULT_MAX_CHUNK_TOKENS,
   DEFAULT_OVERLAP_TOKENS,
@@ -24,29 +28,42 @@ export function createChunkingProvider(
     readonly overlapTokens: number;
     readonly strategy: NonNullable<ChunkDocumentOptions['strategy']>;
     readonly tokenCounter: TokenCounter | undefined;
+    readonly embeddingProvider: EmbeddingProvider | undefined;
+    readonly semantic: SemanticChunkingOptions | undefined;
   } = {
     maxTokens: options.maxTokens ?? DEFAULT_MAX_CHUNK_TOKENS,
     overlapTokens: options.overlapTokens ?? DEFAULT_OVERLAP_TOKENS,
     strategy: options.strategy ?? 'recursive',
     tokenCounter: options.tokenCounter,
+    embeddingProvider: options.embeddingProvider,
+    semantic: options.semantic,
   };
+
+  const capabilities: ChunkingProvider['capabilities'] =
+    defaults.embeddingProvider === undefined
+      ? ['normalization', 'fixed-size', 'recursive']
+      : ['normalization', 'fixed-size', 'recursive', 'semantic'];
 
   return {
     name: 'default-chunking',
     version: '1.0.0',
     kind: 'chunking',
     execution: 'local',
-    capabilities: ['normalization', 'fixed-size', 'recursive'],
+    capabilities,
     chunk(
       input: ChunkDocumentInput,
-      _ctx: ProcessingContext,
+      ctx: ProcessingContext,
       callOptions?: ChunkDocumentOptions | undefined,
     ): Promise<ChunkDocumentResult> {
+      const strategy = callOptions?.strategy ?? defaults.strategy;
       return chunkDocument(input, {
         maxTokens: callOptions?.maxTokens ?? defaults.maxTokens,
         overlapTokens: callOptions?.overlapTokens ?? defaults.overlapTokens,
-        strategy: callOptions?.strategy ?? defaults.strategy,
+        strategy,
+        semantic: callOptions?.semantic ?? defaults.semantic,
         tokenCounter: defaults.tokenCounter,
+        embeddingProvider: defaults.embeddingProvider,
+        processingContext: strategy === 'semantic' ? ctx : undefined,
       });
     },
   };

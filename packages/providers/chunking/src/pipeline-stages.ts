@@ -65,6 +65,8 @@ export function createChunkStage(
   const maxTokens = options.maxTokens ?? DEFAULT_MAX_CHUNK_TOKENS;
   const overlapTokens = options.overlapTokens ?? DEFAULT_OVERLAP_TOKENS;
   const strategy = options.strategy ?? 'recursive';
+  const embeddingProvider = options.embeddingProvider;
+  const semantic = options.semantic;
 
   return defineStage({
     id: 'chunk',
@@ -75,8 +77,24 @@ export function createChunkStage(
       maxTokens,
       overlapTokens,
       strategy,
+      ...(semantic === undefined
+        ? {}
+        : {
+            semanticWindowSentences: semantic.windowSentences ?? null,
+            semanticBreakpointMode: semantic.breakpoint.mode,
+            semanticBreakpointPercentile:
+              semantic.breakpoint.mode === 'percentile'
+                ? semantic.breakpoint.percentile
+                : null,
+            semanticBreakpointThreshold:
+              semantic.breakpoint.mode === 'threshold'
+                ? semantic.breakpoint.threshold
+                : null,
+            semanticMinTokens: semantic.minTokens ?? null,
+          }),
+      embeddingProviderName: embeddingProvider?.name ?? null,
     },
-    run: async (_ctx, input) => {
+    run: async (ctx, input) => {
       const parsed = input.parsed;
       if (parsed === undefined) {
         throw new Error('Chunk stage requires parsed document from parse step');
@@ -87,7 +105,14 @@ export function createChunkStage(
           source: input.source,
           parsed,
         },
-        { maxTokens, overlapTokens, strategy },
+        {
+          maxTokens,
+          overlapTokens,
+          strategy,
+          semantic,
+          embeddingProvider,
+          processingContext: strategy === 'semantic' ? ctx : undefined,
+        },
       );
       return { chunking };
     },
