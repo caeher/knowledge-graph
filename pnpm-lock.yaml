@@ -76,6 +76,15 @@ importers:
       '@knowledge-graph/provider-communities':
         specifier: workspace:*
         version: link:../providers/communities
+      '@knowledge-graph/provider-entities':
+        specifier: workspace:*
+        version: link:../providers/entities
+      '@knowledge-graph/provider-keywords':
+        specifier: workspace:*
+        version: link:../providers/keywords
+      '@knowledge-graph/provider-parser-markdown':
+        specifier: workspace:*
+        version: link:../providers/parser-markdown
       '@knowledge-graph/storage-memory':
         specifier: workspace:*
         version: link:../storage/memory

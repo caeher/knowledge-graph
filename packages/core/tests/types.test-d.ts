@@ -6,6 +6,8 @@ import {
   createProviderRegistry,
   createStructuredLogger,
   type BindingsLogger,
+  type GraphBuildReport,
+  type KnowledgeGraph,
 } from '../src/index.js';
 
 test('BindingsLogger adapts into LogSink and Logger options', () => {
@@ -44,4 +46,10 @@ test('ProviderRegistry.get is typed by provider kind', () => {
 
   expectTypeOf(registry.get('llm')).toEqualTypeOf<Provider<'llm'>>();
   expectTypeOf(registry.get('llm', 'demo')).toEqualTypeOf<Provider<'llm'>>();
+});
+
+test('KnowledgeGraph.build returns a GraphBuildReport', () => {
+  expectTypeOf<KnowledgeGraph['build']>().returns.toEqualTypeOf<
+    Promise<GraphBuildReport>
+  >();
 });

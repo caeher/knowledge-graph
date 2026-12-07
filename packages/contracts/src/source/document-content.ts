@@ -2,6 +2,9 @@ const MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
   md: 'text/markdown',
   markdown: 'text/markdown',
   txt: 'text/plain',
+  text: 'text/plain',
+  plain: 'text/plain',
+  code: 'text/plain',
   csv: 'text/csv',
   json: 'application/json',
   yaml: 'text/yaml',
@@ -12,6 +15,22 @@ const MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
   pdf: 'application/pdf',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 };
+
+/**
+ * Tipo MIME a partir del atajo de ingesta (`markdown`) o de un tipo MIME explícito.
+ * Si no se reconoce, se usa `text/plain`.
+ */
+export function mimeTypeFromIngestType(type: string): string {
+  const normalized = type.trim().toLowerCase();
+  if (normalized.includes('/')) {
+    const base = normalized.split(';', 1)[0]?.trim();
+    return base === undefined || base.length === 0 ? 'text/plain' : base;
+  }
+  const withoutDot = normalized.startsWith('.')
+    ? normalized.slice(1)
+    : normalized;
+  return MIME_BY_EXTENSION[withoutDot] ?? 'text/plain';
+}
 
 /** Tipo MIME según la extensión, o `undefined` si no se reconoce. */
 export function mimeTypeFromPath(path: string): string | undefined {

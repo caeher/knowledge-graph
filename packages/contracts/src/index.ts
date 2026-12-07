@@ -179,12 +179,14 @@ export {
   deriveIngestDocumentId,
   isAsyncIterableIngestDocuments,
   isGraphIngestSourceInput,
+  isGraphInlineDocumentInput,
   isIngestDocumentInput,
   type GraphIngestInput,
   type GraphIngestOptions,
   type GraphIngestReport,
   type GraphIngestReportEntry,
   type GraphIngestSourceInput,
+  type GraphInlineDocumentInput,
   type IngestDocumentInput,
   type IngestDocumentRegistryMetadata,
   type IngestDocumentStatus,
@@ -193,6 +195,25 @@ export {
   type SourceListingEntry,
   type SourceProvider,
 } from './source/index.js';
+export type {
+  ChunkDocumentInput,
+  ChunkDocumentOptions,
+  ChunkDocumentResult,
+  ChunkingProvider,
+  ChunkingStrategy,
+  DocumentChunk,
+  NormalizedSource,
+} from './chunking/index.js';
+export type {
+  DocumentKeyword,
+  ExtractKeywordsInput,
+  ExtractKeywordsOptions,
+  ExtractKeywordsResult,
+  KeywordAppearance,
+  KeywordExtractionMethod,
+  KeywordFilterOptions,
+  KeywordProvider,
+} from './keyword/index.js';
 export {
   selectDocumentParser,
   type DocumentParserProvider,
@@ -448,6 +469,7 @@ export { compareIds } from './compare-ids.js';
 export { readSseData, readStreamLines } from './llm/llm-stream-lines.js';
 export {
   decodeDocumentBytes,
+  mimeTypeFromIngestType,
   mimeTypeFromPath,
   type DecodedDocumentContent,
 } from './source/document-content.js';

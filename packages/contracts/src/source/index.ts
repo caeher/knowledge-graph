@@ -3,6 +3,7 @@ export { deriveIngestDocumentId } from './derive-ingest-document-id.js';
 export {
   isAsyncIterableIngestDocuments,
   isGraphIngestSourceInput,
+  isGraphInlineDocumentInput,
   isIngestDocumentInput,
 } from './ingest-guards.js';
 export type {
@@ -11,6 +12,7 @@ export type {
   GraphIngestReport,
   GraphIngestReportEntry,
   GraphIngestSourceInput,
+  GraphInlineDocumentInput,
   IngestDocumentInput,
   IngestDocumentRegistryMetadata,
   IngestDocumentStatus,

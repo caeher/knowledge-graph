@@ -28,6 +28,11 @@ import type {
 } from '@knowledge-graph/graph-model';
 
 import type {
+  GraphBuildOptions,
+  GraphBuildReport,
+  GraphPipelinePreset,
+} from './graph-builder/graph-builder-types.js';
+import type {
   EntityMergeInput,
   EntityMergeProposeResult,
   EntityMergeResult,
@@ -71,7 +76,7 @@ export type KnowledgeGraphProvidersConfig = {
   readonly vectors?: KnowledgeGraphProviderCategoryInput<'vector-storage'>;
 };
 
-/** Configuración declarativa del pipeline; ampliada en issues posteriores. */
+/** Configuración declarativa del pipeline de construcción del grafo. */
 export interface KnowledgeGraphPipelineConfig {
   readonly id?: string | undefined;
   /**
@@ -79,6 +84,12 @@ export interface KnowledgeGraphPipelineConfig {
    * La colección `nodes` siempre se incluye.
    */
   readonly vectorCollections?: readonly string[] | undefined;
+  /** Preajuste de etapas: notas, documentos o código. */
+  readonly preset?: GraphPipelinePreset | undefined;
+  /** Puntuación mínima para materializar un nodo `keyword`. */
+  readonly minKeywordScore?: number | undefined;
+  /** Confianza mínima para materializar un nodo de entidad. */
+  readonly minEntityConfidence?: number | undefined;
 }
 
 export interface CreateKnowledgeGraphOptions {
@@ -234,6 +245,11 @@ export interface KnowledgeGraph extends AsyncDisposable {
     input: GraphIngestInput,
     options?: GraphIngestOptions,
   ): Promise<GraphIngestReport>;
+  /**
+   * Ejecuta el pipeline de extracción y persiste nodos y relaciones.
+   * Omite etapas opcionales sin provider y es idempotente si nada cambió.
+   */
+  build(options?: GraphBuildOptions): Promise<GraphBuildReport>;
   /**
    * Detecta comunidades sobre el grafo persistido, las guarda y emite
    * `community:detected`. Requiere un provider `community` registrado.

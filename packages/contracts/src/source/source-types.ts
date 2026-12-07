@@ -45,12 +45,27 @@ export interface IngestDocumentInput {
   readonly title?: string | undefined;
 }
 
+/**
+ * Forma ergonómica de ingesta: `id` es el identificador del documento y `type`
+ * un atajo (`markdown`) o un tipo MIME.
+ */
+export interface GraphInlineDocumentInput {
+  readonly id: string;
+  readonly type: string;
+  readonly content: string;
+  readonly title?: string | undefined;
+  readonly mimeType?: string | undefined;
+  readonly origin?: SourceDocumentOrigin | undefined;
+  readonly encoding?: string | undefined;
+}
+
 /** Referencia a un provider `source` registrado por nombre. */
 export interface GraphIngestSourceInput {
   readonly source: string;
 }
 
 export type GraphIngestInput =
+  | GraphInlineDocumentInput
   | IngestDocumentInput
   | readonly IngestDocumentInput[]
   | Iterable<IngestDocumentInput>

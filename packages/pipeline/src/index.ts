@@ -28,6 +28,7 @@ export type {
   PipelineExecutionReport,
   PipelineForceExecution,
   PipelineItemError,
+  PipelineProgressUpdate,
   PipelineRunStatus,
   RunPipelineOptions,
   StageDefinition,

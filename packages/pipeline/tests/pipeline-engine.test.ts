@@ -191,6 +191,30 @@ describe('runPipeline', () => {
     ).toBe(2);
   });
 
+  it('reports progress after each completed work item', async () => {
+    const updates: string[] = [];
+    const stage = defineStage({
+      id: 'parse',
+      version: '1',
+      scope: 'document',
+      run: async () => ({ ok: true }),
+    });
+
+    await runPipeline({
+      pipelineId: 'progress',
+      stages: [asAnyStageDefinition(stage)],
+      documents: [{ id: 'a' }, { id: 'b' }],
+      providers: createTestResolver(),
+      events: createEventBus(),
+      workspace,
+      onProgress: (update) => {
+        updates.push(`${update.stageId}:${String(update.computed)}`);
+      },
+    });
+
+    expect(updates).toEqual(['parse:1', 'parse:2']);
+  });
+
   it('continues other documents when one fails with skip-document policy', async () => {
     const failOn = new Set(['bad']);
     const processed: string[] = [];

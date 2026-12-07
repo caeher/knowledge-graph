@@ -4,11 +4,14 @@ import {
   deriveIngestDocumentId,
   isAsyncIterableIngestDocuments,
   isGraphIngestSourceInput,
+  isGraphInlineDocumentInput,
   isIngestDocumentInput,
+  mimeTypeFromIngestType,
   type GraphIngestInput,
   type GraphIngestOptions,
   type GraphIngestReport,
   type GraphIngestReportEntry,
+  type GraphInlineDocumentInput,
   type GraphStorageProvider,
   type IngestDocumentInput,
   type IngestDocumentStatus,
@@ -21,6 +24,11 @@ import {
 import type { EventBus } from '@knowledge-graph/event-system';
 import { sha256Hex } from '@knowledge-graph/graph-model';
 
+import {
+  INGEST_BODY_METADATA_KEY,
+  INGEST_TYPE_METADATA_KEY,
+  INLINE_DOCUMENT_URI_PREFIX,
+} from '../graph-builder/ingest-document-keys.js';
 import type { ProviderRegistry } from '../provider-registry-types.js';
 
 const textEncoder = new TextEncoder();
@@ -114,14 +122,17 @@ async function persistIngestedDocument(
   deps: GraphIngestServiceDeps,
   payload: SourceDocumentPayload | IngestDocumentInput,
   ctx: ProcessingContext,
+  options?: {
+    readonly documentId?: string | undefined;
+    readonly ingestType?: string | undefined;
+  },
 ): Promise<GraphIngestReportEntry> {
   const byteLength = payload.byteLength ?? contentByteLength(payload);
   const checksum =
     payload.checksum ?? (await documentChecksum(payload.content));
-  const documentId = await deriveIngestDocumentId(
-    ctx.workspace.root,
-    payload.origin.uri,
-  );
+  const documentId =
+    options?.documentId ??
+    (await deriveIngestDocumentId(ctx.workspace.root, payload.origin.uri));
   const resolvedStatus = await resolveStatus(
     documentId,
     checksum,
@@ -168,9 +179,13 @@ async function persistIngestedDocument(
           },
           metadata: {
             status: resolvedStatus,
+            [INGEST_BODY_METADATA_KEY]: payload.content,
             ...(payload.encoding !== undefined
               ? { encoding: payload.encoding }
               : {}),
+            ...(options?.ingestType === undefined
+              ? {}
+              : { [INGEST_TYPE_METADATA_KEY]: options.ingestType }),
           },
           updatedAt: now,
         },
@@ -223,17 +238,42 @@ async function ingestDocumentIsolated(
   }
 }
 
+async function ingestInlineDocument(
+  deps: GraphIngestServiceDeps,
+  input: GraphInlineDocumentInput,
+  ctx: ProcessingContext,
+): Promise<GraphIngestReportEntry> {
+  const origin = input.origin ?? {
+    uri: `${INLINE_DOCUMENT_URI_PREFIX}${input.id}`,
+  };
+  return ingestDocumentInput(
+    deps,
+    {
+      content: input.content,
+      origin,
+      mimeType: input.mimeType ?? mimeTypeFromIngestType(input.type),
+      ...(input.title === undefined ? {} : { title: input.title }),
+      ...(input.encoding === undefined ? {} : { encoding: input.encoding }),
+    },
+    ctx,
+    { documentId: input.id, ingestType: input.type },
+  );
+}
+
 async function ingestDocumentInput(
   deps: GraphIngestServiceDeps,
   input: IngestDocumentInput,
   ctx: ProcessingContext,
+  persistOptions?: {
+    readonly documentId?: string | undefined;
+    readonly ingestType?: string | undefined;
+  },
 ): Promise<GraphIngestReportEntry> {
   const byteLength = Math.max(input.byteLength ?? 0, contentByteLength(input));
   if (byteLength > deps.limits.maxDocumentBytes) {
-    const documentId = await deriveIngestDocumentId(
-      ctx.workspace.root,
-      input.origin.uri,
-    );
+    const documentId =
+      persistOptions?.documentId ??
+      (await deriveIngestDocumentId(ctx.workspace.root, input.origin.uri));
     return {
       documentId,
       origin: input.origin,
@@ -253,7 +293,7 @@ async function ingestDocumentInput(
     ...(input.encoding !== undefined ? { encoding: input.encoding } : {}),
     ...(input.title !== undefined ? { title: input.title } : {}),
   };
-  return persistIngestedDocument(deps, payload, ctx);
+  return persistIngestedDocument(deps, payload, ctx, persistOptions);
 }
 
 async function ingestListingEntry(
@@ -406,6 +446,24 @@ export async function runGraphIngest(
 
   if (isAsyncIterableIngestDocuments(input)) {
     return ingestDocumentIterable(deps, input, ctx);
+  }
+
+  if (isGraphInlineDocumentInput(input)) {
+    try {
+      const report = await ingestInlineDocument(deps, input, ctx);
+      return buildReport([report]);
+    } catch (error) {
+      return buildReport([
+        {
+          documentId: input.id,
+          origin: input.origin ?? {
+            uri: `${INLINE_DOCUMENT_URI_PREFIX}${input.id}`,
+          },
+          status: 'failed',
+          reason: error instanceof Error ? error.message : String(error),
+        },
+      ]);
+    }
   }
 
   if (isIngestDocumentInput(input)) {

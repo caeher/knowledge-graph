@@ -124,6 +124,18 @@ export interface PipelineExecutionReport {
   readonly errors: readonly PipelineItemError[];
 }
 
+/** Avance de un elemento de etapa durante {@link runPipeline}. */
+export interface PipelineProgressUpdate {
+  readonly pipelineId: string;
+  readonly executionId: string;
+  readonly stageId: string;
+  readonly computed: number;
+  readonly reused: number;
+  readonly skipped: number;
+  readonly failed: number;
+  readonly degraded: number;
+}
+
 export interface RunPipelineOptions {
   readonly pipelineId: string;
   readonly stages: readonly AnyStageDefinition[];
@@ -141,4 +153,5 @@ export interface RunPipelineOptions {
   readonly forceExecution?: PipelineForceExecution | undefined;
   /** Invalida la caché de etapa etiquetada por documento antes de ejecutar. */
   readonly invalidateDocuments?: readonly string[] | undefined;
+  readonly onProgress?: ((update: PipelineProgressUpdate) => void) | undefined;
 }

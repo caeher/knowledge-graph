@@ -1,6 +1,14 @@
 export { createKnowledgeGraph } from './create-knowledge-graph.js';
 export { createExecutionId } from './execution-id.js';
 export type {
+  GraphBuildOmittedReason,
+  GraphBuildOmittedStage,
+  GraphBuildOptions,
+  GraphBuildProgress,
+  GraphBuildReport,
+  GraphPipelinePreset,
+} from './graph-builder/graph-builder-types.js';
+export type {
   CommunityDetectionOptions,
   CommunityDetectionResult,
   CreateKnowledgeGraphOptions,

@@ -20,6 +20,8 @@ import {
 
 import { runDetectCommunities } from './communities/detect-communities.js';
 import { createGraphQueryFacade } from './create-graph-query-facade.js';
+import type { GraphBuildOptions } from './graph-builder/graph-builder-types.js';
+import { runGraphBuild } from './graph-builder/run-graph-build.js';
 import { runGraphIngest } from './ingest/run-graph-ingest.js';
 import { listRelationshipBacklinks } from './relationships/list-relationship-backlinks.js';
 import {
@@ -306,6 +308,26 @@ function createKnowledgeGraphView(
           createContext: (partial) => graph.createProcessingContext(partial),
         },
         input,
+        options,
+      );
+    },
+
+    async build(options?: GraphBuildOptions) {
+      assertNotDisposed(shared);
+      if (shared.lifecycle === 'created') {
+        await graph.initialize();
+      }
+      return runGraphBuild(
+        {
+          storage: shared.registry.get('graph-storage') as GraphStorageProvider,
+          registry: shared.registry,
+          events: shared.events,
+          limits: shared.limits,
+          pipeline: shared.pipeline,
+          vectorIndexDeps: shared.vectorIndexDeps,
+          workspace,
+          createContext: (partial) => graph.createProcessingContext(partial),
+        },
         options,
       );
     },

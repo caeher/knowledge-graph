@@ -1,6 +1,7 @@
 import type {
   GraphIngestInput,
   GraphIngestSourceInput,
+  GraphInlineDocumentInput,
   IngestDocumentInput,
 } from './source-types.js';
 
@@ -15,6 +16,25 @@ export function isGraphIngestSourceInput(
     !(Symbol.iterator in input) &&
     'source' in input &&
     typeof (input as GraphIngestSourceInput).source === 'string'
+  );
+}
+
+export function isGraphInlineDocumentInput(
+  input: unknown,
+): input is GraphInlineDocumentInput {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    return false;
+  }
+  if (!('id' in input) || !('type' in input) || !('content' in input)) {
+    return false;
+  }
+  const candidate = input as GraphInlineDocumentInput;
+  return (
+    typeof candidate.id === 'string' &&
+    candidate.id.length > 0 &&
+    typeof candidate.type === 'string' &&
+    candidate.type.length > 0 &&
+    typeof candidate.content === 'string'
   );
 }
 

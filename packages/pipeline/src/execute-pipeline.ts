@@ -329,6 +329,16 @@ export async function runPipeline(
               );
         artifacts.set(stage, document?.id, chunkId, result.output);
         progress[result.reused ? 'reused' : 'computed'] += 1;
+        options.onProgress?.({
+          pipelineId: pipeline.id,
+          executionId,
+          stageId: stage.id,
+          computed: progress.computed,
+          reused: progress.reused,
+          skipped: progress.skipped,
+          failed: progress.failed,
+          degraded: progress.degraded,
+        });
         if (document !== undefined) {
           pendingByDocument.set(
             document.id,

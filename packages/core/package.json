@@ -25,6 +25,9 @@
   },
   "devDependencies": {
     "@knowledge-graph/provider-communities": "workspace:*",
+    "@knowledge-graph/provider-entities": "workspace:*",
+    "@knowledge-graph/provider-keywords": "workspace:*",
+    "@knowledge-graph/provider-parser-markdown": "workspace:*",
     "@knowledge-graph/storage-memory": "workspace:*",
     "fast-check": "^4.3.0",
     "typescript": "~5.9.3",
