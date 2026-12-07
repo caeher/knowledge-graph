@@ -63,10 +63,16 @@ importers:
       '@knowledge-graph/graph-model':
         specifier: workspace:*
         version: link:../graph-model
+      '@knowledge-graph/pipeline':
+        specifier: workspace:*
+        version: link:../pipeline
       '@knowledge-graph/query-engine':
         specifier: workspace:*
         version: link:../query-engine
     devDependencies:
+      '@knowledge-graph/storage-memory':
+        specifier: workspace:*
+        version: link:../storage/memory
       fast-check:
         specifier: ^4.3.0
         version: 4.11.0

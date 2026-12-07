@@ -31,6 +31,7 @@ import type {
   ProviderRegistry,
   ProviderRegistryHealthReport,
 } from './provider-registry-types.js';
+import type { GraphVectorsFacade } from './vectors/create-graph-vectors-facade.js';
 
 /** Alias ergonómico de `graph-storage` en la configuración pública. */
 export type {
@@ -159,6 +160,8 @@ export interface KnowledgeGraph extends AsyncDisposable {
   readonly events: EventBus;
   readonly nodes: GraphNodesFacade;
   readonly edges: GraphEdgesFacade;
+  /** Indexación vectorial, colección activa y reindexación de embeddings. */
+  readonly vectors: GraphVectorsFacade;
   /** Consultas fluidas tipadas sobre el grafo del espacio de trabajo actual. */
   query(): FluentGraphQuery;
   /** Captura el grafo completo o el subgrafo definido por una consulta. */

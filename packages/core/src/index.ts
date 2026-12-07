@@ -76,3 +76,20 @@ export type {
   StructuredLlmInvocationResult,
   StructuredLlmOutcome,
 } from './llm/structured-llm-types.js';
+export {
+  createVectorIndexStage,
+  type VectorIndexStageInput,
+  type VectorIndexStageOutput,
+} from './vectors/vector-index-stage.js';
+export type {
+  CreateGraphVectorsFacadeDeps,
+  GraphVectorsFacade,
+} from './vectors/create-graph-vectors-facade.js';
+export type {
+  VectorIndexItem,
+  VectorIndexReport,
+  VectorIndexedNodeKind,
+  VectorReindexOptions,
+  VectorReindexReport,
+} from './vectors/vector-index-types.js';
+export type { VectorIndexServiceDeps } from './vectors/vector-index-service.js';

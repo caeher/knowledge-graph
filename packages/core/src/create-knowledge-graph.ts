@@ -46,9 +46,12 @@ import {
 import { GraphEventBuffer } from './manual-graph/graph-event-buffer.js';
 import { runGraphTransaction } from './manual-graph/run-graph-transaction.js';
 import { createNoopLogger } from './noop-logger.js';
+import { createProviderExecutor } from './provider-executor.js';
 import { createProviderRegistry } from './provider-registry.js';
 import type { ProviderRegistry } from './provider-registry-types.js';
 import { toProviderLogger } from './provider-logger.js';
+import { createGraphVectorsFacade } from './vectors/create-graph-vectors-facade.js';
+import type { VectorIndexServiceDeps } from './vectors/vector-index-service.js';
 
 interface KnowledgeGraphSharedState {
   readonly registry: ProviderRegistry;
@@ -58,6 +61,7 @@ interface KnowledgeGraphSharedState {
   readonly pipeline: CreateKnowledgeGraphOptions['pipeline'];
   readonly types: GraphTypeRegistry;
   readonly eventBuffer: GraphEventBuffer;
+  readonly vectorIndexDeps: VectorIndexServiceDeps;
   lifecycle: KnowledgeGraphLifecycleState;
 }
 
@@ -168,6 +172,25 @@ function createKnowledgeGraphView(
 
   const nodes = createManualGraphNodesFacade(manualFacadeDeps);
   const edges = createManualGraphEdgesFacade(manualFacadeDeps);
+  const vectors = createGraphVectorsFacade({
+    get graph(): KnowledgeGraph {
+      if (graphRef.current === null) {
+        throw new KnowledgeGraphConfigurationError(
+          'KnowledgeGraph vectors API is not ready yet.',
+        );
+      }
+      return graphRef.current;
+    },
+    index: shared.vectorIndexDeps,
+    createContext: () => {
+      if (graphRef.current === null) {
+        throw new KnowledgeGraphConfigurationError(
+          'KnowledgeGraph vectors API is not ready yet.',
+        );
+      }
+      return graphRef.current.createProcessingContext();
+    },
+  });
 
   const snapshotDeps = (): GraphSnapshotServiceDeps => ({
     storage: shared.registry.get('graph-storage') as GraphStorageProvider,
@@ -211,6 +234,9 @@ function createKnowledgeGraphView(
     },
     get edges() {
       return edges;
+    },
+    get vectors() {
+      return vectors;
     },
 
     query() {
@@ -337,6 +363,7 @@ export function createKnowledgeGraph(
 
   registerKnowledgeGraphProviders(registry, options.providers);
 
+  const executor = createProviderExecutor();
   const shared: KnowledgeGraphSharedState = {
     registry,
     events,
@@ -345,6 +372,7 @@ export function createKnowledgeGraph(
     pipeline: options.pipeline,
     types: resolveTypeRegistry(options.types),
     eventBuffer: new GraphEventBuffer(),
+    vectorIndexDeps: { registry, executor, limits },
     lifecycle: 'created',
   };
 
