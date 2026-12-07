@@ -21,6 +21,9 @@ la suite; no es el producto de `storage-memory` (issue #13).
 ## Suite de conformidad de almacenamiento vectorial
 
 La función `defineVectorStorageConformanceSuite` registra pruebas de Vitest reutilizables.
+Cada implementación futura de `CacheProvider` importa `defineCacheConformanceSuite` en su
+propio paquete de pruebas, igual que el grafo y los vectores.
+
 Cada implementación futura de `VectorStorageProvider` importa la suite en su propio
 `tests/**/*.test.ts` y provee una fábrica del provider.
 

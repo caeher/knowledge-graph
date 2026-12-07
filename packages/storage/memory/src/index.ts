@@ -6,3 +6,7 @@ export {
   createInMemoryVectorStorage,
   type InMemoryVectorStorageOptions,
 } from './in-memory-vector-storage.js';
+export {
+  createInMemoryCache,
+  type InMemoryCacheOptions,
+} from './in-memory-cache.js';
