@@ -4,6 +4,10 @@ import {
 } from '@knowledge-graph/contracts';
 
 import { createCompositeRelationshipProvider } from './create-composite-relationship-provider.js';
+import type { CooccurrenceRelationshipProviderOptions } from './create-cooccurrence-relationship-provider.js';
+import { createCooccurrenceRelationshipProvider } from './create-cooccurrence-relationship-provider.js';
+import type { RulesRelationshipProviderOptions } from './create-rules-relationship-provider.js';
+import { createRulesRelationshipProvider } from './create-rules-relationship-provider.js';
 import type { StructuralRelationshipProviderOptions } from './create-structural-relationship-provider.js';
 import { createStructuralRelationshipProvider } from './create-structural-relationship-provider.js';
 
@@ -11,6 +15,8 @@ export interface CreateRelationshipProviderOptions {
   readonly name?: string | undefined;
   readonly version?: string | undefined;
   readonly structural?: StructuralRelationshipProviderOptions | undefined;
+  readonly cooccurrence?: CooccurrenceRelationshipProviderOptions | undefined;
+  readonly rules?: RulesRelationshipProviderOptions | undefined;
 }
 
 /**
@@ -23,6 +29,12 @@ export function createRelationshipProvider(
 
   if (options.structural !== undefined) {
     members.push(createStructuralRelationshipProvider(options.structural));
+  }
+  if (options.cooccurrence !== undefined) {
+    members.push(createCooccurrenceRelationshipProvider(options.cooccurrence));
+  }
+  if (options.rules !== undefined) {
+    members.push(createRulesRelationshipProvider(options.rules));
   }
 
   if (members.length === 0) {

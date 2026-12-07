@@ -21,6 +21,7 @@ export type RelationshipCapability =
   | 'rules'
   | 'llm'
   | 'structural'
+  | 'pattern'
   | 'composite';
 export type CodeParserCapability = never;
 export type SimilarityCapability = never;

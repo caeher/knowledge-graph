@@ -31,3 +31,26 @@ export {
   createRelationshipProvider,
   type CreateRelationshipProviderOptions,
 } from './create-relationship-provider.js';
+export { CooccurrenceCorpus } from './cooccurrence-corpus.js';
+export type {
+  CooccurrenceOptions,
+  CooccurrenceScope,
+} from './cooccurrence-types.js';
+export { extractCooccurrenceRelationships } from './extract-cooccurrence-relationships.js';
+export { maxEntitiesForPairBudget } from './locate-entities.js';
+export {
+  createCooccurrenceRelationshipProvider,
+  type CooccurrenceRelationshipProvider,
+  type CooccurrenceRelationshipProviderOptions,
+} from './create-cooccurrence-relationship-provider.js';
+export type {
+  RelationshipPropertyMatch,
+  RelationshipRuleDefinition,
+  RelationshipRuleFn,
+  RelationshipRuleSource,
+} from './relationship-rule-types.js';
+export { extractRuleRelationships } from './extract-rule-relationships.js';
+export {
+  createRulesRelationshipProvider,
+  type RulesRelationshipProviderOptions,
+} from './create-rules-relationship-provider.js';

@@ -39,3 +39,10 @@ mismo identificador cuando esa nota se crea después, sin reprocesar el resto.
 
 Los destinos ambiguos (mismo título o alias en varias notas) se informan y no se
 resuelven al azar.
+
+## Coocurrencia y reglas
+
+`createCooccurrenceRelationshipProvider` pondera pares con NPMI para que un
+término presente en todos los documentos no domine, y acota los pares evaluados
+por fragmento. `createRulesRelationshipProvider` acepta reglas declarativas
+(tipos, patrones, propiedades) o funciones, sin modificar el núcleo.

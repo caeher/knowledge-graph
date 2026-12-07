@@ -21,6 +21,7 @@ export interface RelationshipEntityRef {
   readonly id: string;
   readonly label?: string | undefined;
   readonly type?: string | undefined;
+  readonly properties?: Readonly<Record<string, string>> | undefined;
 }
 
 /**
