@@ -130,4 +130,58 @@ describe('basic layout algorithms', () => {
       expect(layout.bounds.maxZ).toBe(4);
     }
   });
+
+  it('keeps new nodes apart from reused and fixed ones', async () => {
+    const size = 30;
+    const nodes = Array.from({ length: size }, (_, index) => ({
+      id: `n${String(index)}`,
+    }));
+    for (const algorithm of algorithms) {
+      const previous = await provider.compute(
+        { algorithm, nodes: nodes.slice(0, 20), edges: [] },
+        ctx,
+      );
+      const layout = await provider.compute(
+        {
+          algorithm,
+          nodes,
+          edges: [],
+          previous,
+          options: { incremental: true },
+        },
+        ctx,
+      );
+      const added = nodes.slice(20).map((node) => layout.positions[node.id]!);
+      for (const position of added) {
+        for (const other of Object.values(previous.positions)) {
+          expect(
+            Math.hypot(position.x - other.x, position.y - other.y),
+          ).toBeGreaterThanOrEqual(20 - 1e-9);
+        }
+      }
+    }
+  });
+
+  it('handles long chains and many isolated nodes', async () => {
+    const nodes = Array.from({ length: 20_000 }, (_, index) => ({
+      id: `n${String(index).padStart(5, '0')}`,
+    }));
+    const edges = nodes.slice(1).map((node, index) => ({
+      id: `e${String(index)}`,
+      source: nodes[index]!.id,
+      target: node.id,
+      directed: true,
+      weight: 1,
+    }));
+    const chain = await provider.compute(
+      { algorithm: 'hierarchical', nodes, edges, options: { layerGap: 1 } },
+      ctx,
+    );
+    expect(chain.bounds.maxY).toBe(nodes.length - 1);
+    const isolated = await provider.compute(
+      { algorithm: 'radial', nodes, edges: [], options: { radius: 10 } },
+      ctx,
+    );
+    expect(isolated.bounds.maxX).toBeLessThanOrEqual(10);
+  });
 });

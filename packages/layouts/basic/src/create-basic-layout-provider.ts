@@ -40,16 +40,17 @@ function emitComputed(
 }
 
 function placedState(
-  input: LayoutComputeInput,
   layout: GraphLayout,
   iteration: number,
   structure: LayoutStepState['structure'],
+  elapsedMs: number,
 ): LayoutStepState {
   const state: LayoutStepState = {
     iteration,
     done: true,
     cancelled: false,
     phase: 'placed',
+    elapsedMs,
     layout,
   };
   if (structure !== undefined) {
@@ -76,7 +77,7 @@ export function createBasicLayoutProvider(
       ctx: ProcessingContext,
       state?: LayoutStepState,
     ): Promise<LayoutStepState> {
-      const started = Date.now();
+      const started = performance.now();
       assertLayoutActive(ctx.signal, state);
       if (state?.done === true) {
         return state;
@@ -88,18 +89,19 @@ export function createBasicLayoutProvider(
           done: false,
           cancelled: false,
           phase: 'structure',
+          elapsedMs: performance.now() - started,
           layout: structured.layout,
           structure: structured.structure,
         };
       }
       const layout = runAlgorithm(input, state?.structure);
       const next = placedState(
-        input,
         layout,
         (state?.iteration ?? -1) + 1,
         state?.structure,
+        (state?.elapsedMs ?? 0) + performance.now() - started,
       );
-      emitComputed(events, input, ctx, layout, Date.now() - started);
+      emitComputed(events, input, ctx, layout, next.elapsedMs);
       return next;
     },
     async compute(

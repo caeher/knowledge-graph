@@ -125,4 +125,37 @@ describe('style rules and palettes', () => {
     const unlabeled = applyStyle(view, { showNodeLabels: false });
     expect(unlabeled.visuals.nodes['n-a']?.label).toBeUndefined();
   });
+
+  it('gives ties the same size and the largest value the maximum', () => {
+    expect(scaleNumber(5, [1, 5, 5], 'quantile', 0, 1)).toBe(1);
+    expect(scaleNumber(1, [1, 1], 'quantile', 0, 1)).toBe(0.5);
+  });
+
+  it('reads metrics stored by graph.analyze and colors by the top level', () => {
+    const snapshot = sampleSnapshot();
+    const [first] = snapshot.communities;
+    const view = createGraphView({
+      snapshot: {
+        ...snapshot,
+        nodes: snapshot.nodes.map((node, index) => ({
+          ...node,
+          metadata: { analytics: { pagerank: { value: index } } },
+        })),
+        communities: [
+          ...snapshot.communities,
+          {
+            ...first!,
+            id: 'z-top',
+            memberNodeIds: snapshot.nodes.map((node) => node.id),
+            properties: { level: 1 },
+          },
+        ],
+      },
+      style: { sizeMetric: 'pagerank', minNodeSize: 1, maxNodeSize: 3 },
+    });
+    expect(view.visuals.nodes['n-b']?.size).toBe(2);
+    expect(
+      new Set(view.elements.nodes.map((node) => node.communityId)),
+    ).toEqual(new Set(['z-top']));
+  });
 });

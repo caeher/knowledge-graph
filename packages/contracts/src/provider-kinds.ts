@@ -47,7 +47,7 @@ export type VectorStorageCapability =
   | 'pre-filter'
   | 'post-filter'
   | 'strong-consistency';
-export type LayoutCapability = never;
+export type LayoutCapability = '2d' | '3d' | 'fixed-nodes' | 'incremental';
 export type SerializationCapability = 'json' | 'jsonl' | 'streaming';
 export type LlmCapability = 'batch' | 'streaming' | 'structured_output';
 export type RetrievalCapability = never;

@@ -6,7 +6,9 @@ import type {
 } from './types.js';
 
 function sortedIds(ids: Iterable<string>): string[] {
-  return [...ids].sort((left, right) => left.localeCompare(right));
+  return [...ids].sort((left, right) =>
+    left < right ? -1 : Number(left > right),
+  );
 }
 
 function idSet(ids: readonly { readonly id: string }[]): Set<string> {
@@ -42,18 +44,51 @@ function samePosition(
   return left.x === right.x && left.y === right.y && left.z === right.z;
 }
 
+/** Igualdad por contenido, sin depender del orden de las claves. */
+function sameData(left: unknown, right: unknown): boolean {
+  if (
+    left === right ||
+    typeof left !== 'object' ||
+    typeof right !== 'object' ||
+    left === null ||
+    right === null
+  ) {
+    return Object.is(left, right);
+  }
+  const a = left as Readonly<Record<string, unknown>>;
+  const b = right as Readonly<Record<string, unknown>>;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => sameData(a[key], b[key]))
+  );
+}
+
 function restyledIds(
   previous: GraphViewVisuals['nodes'] | GraphViewVisuals['edges'],
   next: GraphViewVisuals['nodes'] | GraphViewVisuals['edges'],
   shared: ReadonlySet<string>,
 ): string[] {
-  const changed: string[] = [];
-  for (const id of shared) {
-    if (JSON.stringify(previous[id]) !== JSON.stringify(next[id])) {
-      changed.push(id);
-    }
+  return sortedIds(
+    [...shared].filter((id) => !sameData(previous[id], next[id])),
+  );
+}
+
+function updatedIds(
+  previous: readonly { readonly id: string }[],
+  next: readonly { readonly id: string }[],
+): string[] {
+  if (previous === next) {
+    return [];
   }
-  return sortedIds(changed);
+  const before = new Map(previous.map((item) => [item.id, item]));
+  return sortedIds(
+    next
+      .filter(
+        (item) => before.has(item.id) && !sameData(before.get(item.id), item),
+      )
+      .map((item) => item.id),
+  );
 }
 
 export function diffGraphViews(
@@ -84,6 +119,7 @@ export function diffGraphViews(
   return {
     nodesAdded: nodes.added,
     nodesRemoved: nodes.removed,
+    nodesUpdated: updatedIds(previous.elements.nodes, next.elements.nodes),
     nodesMoved,
     nodesRestyled: restyledIds(
       previous.visuals.nodes,
@@ -92,6 +128,7 @@ export function diffGraphViews(
     ),
     edgesAdded: edges.added,
     edgesRemoved: edges.removed,
+    edgesUpdated: updatedIds(previous.elements.edges, next.elements.edges),
     edgesRestyled: restyledIds(
       previous.visuals.edges,
       next.visuals.edges,
@@ -99,5 +136,9 @@ export function diffGraphViews(
     ),
     communitiesAdded: communities.added,
     communitiesRemoved: communities.removed,
+    communitiesUpdated: updatedIds(
+      previous.elements.communities,
+      next.elements.communities,
+    ),
   };
 }

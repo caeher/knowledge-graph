@@ -107,13 +107,18 @@ export interface GraphView {
 export interface GraphViewDiff {
   readonly nodesAdded: readonly string[];
   readonly nodesRemoved: readonly string[];
+  /** Mismo id con otros datos: etiqueta, tipo, comunidad o métricas. */
+  readonly nodesUpdated: readonly string[];
   readonly nodesMoved: readonly string[];
   readonly nodesRestyled: readonly string[];
   readonly edgesAdded: readonly string[];
   readonly edgesRemoved: readonly string[];
+  /** Mismo id con otros extremos, tipo, dirección o peso. */
+  readonly edgesUpdated: readonly string[];
   readonly edgesRestyled: readonly string[];
   readonly communitiesAdded: readonly string[];
   readonly communitiesRemoved: readonly string[];
+  readonly communitiesUpdated: readonly string[];
 }
 
 export type GraphViewJson = JsonObject;

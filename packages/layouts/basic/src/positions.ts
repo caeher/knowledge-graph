@@ -1,3 +1,5 @@
+import { compareIds } from '@knowledge-graph/contracts';
+
 import type {
   GraphLayout,
   LayoutComputeInput,
@@ -5,9 +7,7 @@ import type {
 } from './layout-types.js';
 
 export function sortedNodeIds(input: LayoutComputeInput): string[] {
-  return input.nodes
-    .map((node) => node.id)
-    .sort((left, right) => left.localeCompare(right));
+  return input.nodes.map((node) => node.id).sort(compareIds);
 }
 
 export function copyPosition(position: LayoutPosition): LayoutPosition {

@@ -1,3 +1,5 @@
+import { compareIds } from '@knowledge-graph/contracts';
+
 import type { LayoutComputeInput } from '../layout-types.js';
 import { sortedNodeIds } from '../positions.js';
 
@@ -14,10 +16,7 @@ export function undirectedAdjacency(
   }
   const sorted = new Map<string, string[]>();
   for (const [id, neighbors] of adjacency) {
-    sorted.set(
-      id,
-      [...neighbors].sort((left, right) => left.localeCompare(right)),
-    );
+    sorted.set(id, [...neighbors].sort(compareIds));
   }
   return sorted;
 }
@@ -42,18 +41,8 @@ export function directedAdjacency(input: LayoutComputeInput): {
   const successors = new Map<string, string[]>();
   const predecessors = new Map<string, string[]>();
   for (const id of sortedNodeIds(input)) {
-    successors.set(
-      id,
-      [...(successorSets.get(id) ?? [])].sort((left, right) =>
-        left.localeCompare(right),
-      ),
-    );
-    predecessors.set(
-      id,
-      [...(predecessorSets.get(id) ?? [])].sort((left, right) =>
-        left.localeCompare(right),
-      ),
-    );
+    successors.set(id, [...(successorSets.get(id) ?? [])].sort(compareIds));
+    predecessors.set(id, [...(predecessorSets.get(id) ?? [])].sort(compareIds));
   }
   return { successors, predecessors };
 }
@@ -62,9 +51,7 @@ export function layersToJson(layers: ReadonlyMap<string, number>): {
   readonly [nodeId: string]: number;
 } {
   const record: { [nodeId: string]: number } = {};
-  const ids = [...layers.keys()].sort((left, right) =>
-    left.localeCompare(right),
-  );
+  const ids = [...layers.keys()].sort(compareIds);
   for (const id of ids) {
     record[id] = layers.get(id) ?? 0;
   }

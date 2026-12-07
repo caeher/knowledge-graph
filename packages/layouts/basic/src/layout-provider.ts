@@ -1,17 +1,12 @@
-import type { ProcessingContext } from '@knowledge-graph/contracts';
+import type { ProcessingContext, Provider } from '@knowledge-graph/contracts';
 
 import type {
   GraphLayout,
-  LayoutCapability,
   LayoutComputeInput,
   LayoutStepState,
 } from './layout-types.js';
 
-export interface LayoutProvider {
-  readonly name: string;
-  readonly version: string;
-  readonly kind: 'layout';
-  readonly capabilities: readonly LayoutCapability[];
+export interface LayoutProvider extends Provider<'layout'> {
   readonly execution: 'local';
   compute(
     input: LayoutComputeInput,

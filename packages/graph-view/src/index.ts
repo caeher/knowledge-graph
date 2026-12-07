@@ -21,7 +21,7 @@ export {
   defaultEdgeStroke,
 } from './palettes.js';
 export { filterPositions } from './positions.js';
-export { scaleNumber, scaleById } from './scales.js';
+export { createScale, scaleNumber, scaleById } from './scales.js';
 export {
   serializeGraphView,
   deserializeGraphView,

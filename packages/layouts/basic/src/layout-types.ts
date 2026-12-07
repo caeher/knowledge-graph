@@ -1,6 +1,7 @@
+import type { LayoutCapability } from '@knowledge-graph/contracts';
 import type { JsonObject } from '@knowledge-graph/graph-model';
 
-export type LayoutCapability = '2d' | '3d' | 'fixed-nodes' | 'incremental';
+export type { LayoutCapability };
 
 export type LayoutAlgorithm = 'circular' | 'radial' | 'hierarchical' | 'grid';
 
@@ -67,6 +68,8 @@ export interface LayoutStepState {
   readonly done: boolean;
   readonly cancelled: boolean;
   readonly phase: LayoutPhase;
+  /** Tiempo de cálculo acumulado entre pasos. */
+  readonly elapsedMs: number;
   readonly layout: GraphLayout;
   readonly structure?: JsonObject;
 }
