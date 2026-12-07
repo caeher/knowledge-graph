@@ -1,7 +1,8 @@
 # @knowledge-graph/provider-openai
 
-Provider `LlmProvider` para APIs compatibles con OpenAI Chat Completions (`baseURL`
-configurable para proxies locales, Azure OpenAI, vLLM, etc.).
+Providers para APIs compatibles con OpenAI: `LlmProvider` (Chat Completions) y
+`EmbeddingProvider` (endpoint `/embeddings`), con `baseURL` configurable para proxies
+locales, Azure OpenAI, vLLM, etc.
 
 ## Uso
 
@@ -18,6 +19,32 @@ const llm = createOpenAiCompatibleLlmProvider({
 
 El modelo siempre es configurable por entrada (`input.model`) o por
 `defaultModel`; no hay claves ni modelos fijos en el código.
+
+## Embeddings
+
+```ts
+import { createSecretRef } from '@knowledge-graph/contracts';
+import { createOpenAiCompatibleEmbeddingProvider } from '@knowledge-graph/provider-openai';
+
+const embedding = createOpenAiCompatibleEmbeddingProvider({
+  apiKey: createSecretRef('openai', () => process.env.OPENAI_API_KEY ?? ''),
+  baseUrl: process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
+  defaultModel: 'text-embedding-3-small',
+  embeddingVectorSpace: {
+    model: 'text-embedding-3-small',
+    dimensions: 512,
+    normalization: 'none',
+  },
+  requestDimensions: 512,
+  documentPrefix: '',
+  queryPrefix: '',
+  maxCharacters: 8_000,
+  lengthPolicy: 'fail',
+});
+```
+
+`lengthPolicy` controla si un texto por encima de `maxCharacters` lanza error (`fail`) o se
+trunca explícitamente (`truncate`). Nunca se trunca en silencio.
 
 ## Pruebas
 
