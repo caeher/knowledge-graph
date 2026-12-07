@@ -36,6 +36,18 @@ con rutas explícitas.
 (`apiKey`, `token`, etc.) y nunca incluyen el valor resuelto en errores ni contexto
 serializado.
 
+## Logging y trazas
+
+`Logger` define niveles, campos estructurados y loggers hijos; `LogLevelFilter`
+incluye `silent`. `serializeForLog` aplica la misma redacción de secretos y, por defecto,
+oculta contenido documental (`content`, `text`, `body`, etc.) salvo `includeDocumentContent`.
+
+`Tracer`, `Span` y `SpanContext` siguen la forma habitual de OpenTelemetry (atributos,
+estado, `recordException`) sin importar SDKs de terceros.
+
+`ProviderLogger` es el subconjunto de `Logger` inyectado en `ProviderContext` y
+`ProcessingContext` junto con `executionId`.
+
 ## Providers (contrato base)
 
 `Provider` expone `name`, `version`, `kind`, `capabilities`, `execution` (`local` |

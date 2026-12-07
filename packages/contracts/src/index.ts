@@ -27,12 +27,35 @@ export {
   type KnowledgeGraphLimits,
 } from './limits.js';
 export {
+  REDACTED_DOCUMENT_PLACEHOLDER,
+  type LogRedactionOptions,
+} from './log-redaction.js';
+export {
+  type LogFields,
+  type LogLevel,
+  type LogLevelFilter,
+  type LogRecord,
+  type LogSink,
+  type Logger,
+  type LoggerOptions,
+} from './logging.js';
+export {
   REDACTED_SECRET_PLACEHOLDER,
   serializeForJson,
+  serializeForLog,
   serializeSecretRef,
   stringifyForJson,
+  type SerializeForJsonOptions,
   type SerializedSecretRef,
 } from './serialize.js';
+export {
+  type Span,
+  type SpanAttributes,
+  type SpanContext,
+  type SpanOptions,
+  type SpanStatusCode,
+  type Tracer,
+} from './tracing.js';
 export {
   createSecretRef,
   isSecretRef,

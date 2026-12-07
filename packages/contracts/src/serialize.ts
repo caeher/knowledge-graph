@@ -1,10 +1,17 @@
 import type { JsonObject, JsonValue } from '@knowledge-graph/graph-model';
 
 import {
+  isDocumentContentKey,
+  REDACTED_DOCUMENT_PLACEHOLDER,
+  type LogRedactionOptions,
+} from './log-redaction.js';
+import {
   isSecretRef,
   isSensitiveConfigKey,
   SECRET_REF_KIND,
 } from './secrets.js';
+
+export type SerializeForJsonOptions = LogRedactionOptions;
 
 export const REDACTED_SECRET_PLACEHOLDER = '[redacted]' as const;
 
@@ -27,7 +34,9 @@ function hasJsonMethod(value: object): value is { toJSON: () => JsonObject } {
 function serializeUnknown(
   value: unknown,
   seen: WeakSet<object>,
+  options: SerializeForJsonOptions | undefined,
 ): JsonValue | undefined {
+  const includeDocumentContent = options?.includeDocumentContent ?? false;
   if (value === undefined) {
     return undefined;
   }
@@ -75,7 +84,7 @@ function serializeUnknown(
 
     if (Array.isArray(value)) {
       return value
-        .map((entry) => serializeUnknown(entry, seen))
+        .map((entry) => serializeUnknown(entry, seen, options))
         .filter((entry): entry is JsonValue => entry !== undefined);
     }
 
@@ -86,7 +95,12 @@ function serializeUnknown(
         continue;
       }
 
-      const serialized = serializeUnknown(entry, seen);
+      if (!includeDocumentContent && isDocumentContentKey(key)) {
+        output[key] = REDACTED_DOCUMENT_PLACEHOLDER;
+        continue;
+      }
+
+      const serialized = serializeUnknown(entry, seen, options);
       if (serialized !== undefined) {
         output[key] = serialized;
       }
@@ -99,14 +113,28 @@ function serializeUnknown(
 }
 
 /** Serializa configuración u otros valores para logs o JSON sin exponer secretos. */
-export function serializeForJson(value: unknown): JsonValue {
-  const serialized = serializeUnknown(value, new WeakSet());
+export function serializeForJson(
+  value: unknown,
+  options?: SerializeForJsonOptions,
+): JsonValue {
+  const serialized = serializeUnknown(value, new WeakSet(), options);
   if (serialized === undefined) {
     return null;
   }
   return serialized;
 }
 
-export function stringifyForJson(value: unknown): string {
-  return JSON.stringify(serializeForJson(value));
+export function stringifyForJson(
+  value: unknown,
+  options?: SerializeForJsonOptions,
+): string {
+  return JSON.stringify(serializeForJson(value, options));
+}
+
+/** Serializa campos de log con redacción de secretos y contenido documental. */
+export function serializeForLog(
+  value: unknown,
+  options?: LogRedactionOptions,
+): JsonValue {
+  return serializeForJson(value, options);
 }

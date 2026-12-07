@@ -1,11 +1,8 @@
+import type { Logger } from './logging.js';
 import type { ProviderKind } from './provider-kinds.js';
 
-export interface ProviderLogger {
-  debug(message: string, context?: Record<string, unknown>): void;
-  info(message: string, context?: Record<string, unknown>): void;
-  warn(message: string, context?: Record<string, unknown>): void;
-  error(message: string, context?: Record<string, unknown>): void;
-}
+/** Subconjunto de {@link Logger} inyectado en providers. */
+export type ProviderLogger = Pick<Logger, 'debug' | 'info' | 'warn' | 'error'>;
 
 export interface ProviderEventEmitter {
   emit(eventType: string, payload?: unknown): void;
