@@ -148,6 +148,7 @@ export {
   type RelationshipThresholdRule,
   type RelationshipWeightMode,
 } from './relationships/relationship-engine-types.js';
+export { toDocumentRange } from './graph-builder/document-range.js';
 export { deriveRelationshipVerificationStatus } from './relationships/relationship-verification.js';
 export {
   isProtectedProvenance,

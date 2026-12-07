@@ -22,6 +22,27 @@ import type {
 
 const STRUCTURAL_CONFIDENCE = 1;
 
+export async function registerNote(
+  catalog: NoteCatalog,
+  input: ExtractRelationshipsInput,
+): Promise<void> {
+  const metadata = input.parsed?.metadata;
+  const title = metadata?.title ?? input.title;
+  await catalog.register({
+    id: input.documentId,
+    path: input.path,
+    title,
+    aliases: [
+      ...(input.aliases ?? metadata?.aliases ?? []),
+      ...(input.title === undefined || input.title === title
+        ? []
+        : [input.title]),
+    ],
+    pending: false,
+    sections: input.parsed?.sections,
+  });
+}
+
 export async function extractStructuralRelationships(
   params: ExtractStructuralRelationshipsParams,
 ): Promise<StructuralExtractionResult> {
@@ -31,14 +52,7 @@ export async function extractStructuralRelationships(
   const nodes = new Map<string, NodeInput>();
 
   const parsed = input.parsed;
-  await catalog.register({
-    id: input.documentId,
-    path: input.path,
-    title: input.title ?? parsed?.metadata.title,
-    aliases: input.aliases ?? parsed?.metadata.aliases,
-    pending: false,
-    sections: parsed?.sections,
-  });
+  await registerNote(catalog, input);
 
   const documentContent =
     parsed?.text ??
@@ -69,14 +83,7 @@ export async function extractStructuralRelationships(
   });
 
   if (isAllowed('CONTAINS', allowedTypes)) {
-    await pushContains(
-      mentions,
-      nodes,
-      catalog,
-      input,
-      providerName,
-      parsed,
-    );
+    await pushContains(mentions, nodes, catalog, input, providerName, parsed);
   }
 
   if (parsed !== undefined && isAllowed('REFERENCES', allowedTypes)) {
@@ -128,7 +135,10 @@ export async function extractStructuralRelationships(
   }
 
   if (isAllowed('MENTIONS', allowedTypes)) {
-    for (const entity of input.entities ?? []) {
+    const entities = new Map(
+      (input.entities ?? []).map((entity) => [entity.id, entity]),
+    );
+    for (const entity of entities.values()) {
       mentions.push(
         mention({
           source: input.documentId,
@@ -177,6 +187,9 @@ async function pushContains(
 ): Promise<void> {
   const sections = parsed?.sections ?? [];
   for (const section of sections) {
+    if (!rangesOverlap(section.range, input.chunkRange)) {
+      continue;
+    }
     const sectionId = await catalog.sectionNodeId(input.documentId, section);
     addNode(nodes, {
       id: sectionId,
@@ -337,7 +350,7 @@ async function resolveLink(
     return sectionOf(catalog, input.documentId, parsed.sections, heading);
   }
 
-  const resolution = await catalog.resolve(link.target, heading);
+  const resolution = await catalog.resolve(link.target, heading, input.path);
   switch (resolution.status) {
     case 'matched':
       return resolution.id;
@@ -413,9 +426,7 @@ function addNode(nodes: Map<string, NodeInput>, node: NodeInput): void {
   nodes.set(node.id, normalizeNodeInput(node));
 }
 
-function mention(
-  value: RelationshipMention,
-): RelationshipMention {
+function mention(value: RelationshipMention): RelationshipMention {
   return value;
 }
 

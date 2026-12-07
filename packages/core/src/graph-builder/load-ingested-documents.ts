@@ -30,7 +30,9 @@ function asString(value: JsonValue | undefined): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
-function originFrom(metadata: GraphDocumentMetadata): SourceDocumentOrigin | undefined {
+function originFrom(
+  metadata: GraphDocumentMetadata,
+): SourceDocumentOrigin | undefined {
   const uri = asString(metadata.properties['originUri']);
   if (uri === undefined) {
     return undefined;
@@ -136,7 +138,10 @@ export async function stampLastBuiltChecksums(
       [document.documentId],
       ctx,
     );
-    if (prior === undefined) {
+    if (
+      prior === undefined ||
+      prior.metadata[LAST_BUILT_CHECKSUM_METADATA_KEY] === document.checksum
+    ) {
       continue;
     }
     records.push({
@@ -165,7 +170,9 @@ export function toPipelineDocuments(
       documentId: document.documentId,
       source: document.content,
       title: document.title,
-      ...(document.mimeType === undefined ? {} : { mimeType: document.mimeType }),
+      ...(document.mimeType === undefined
+        ? {}
+        : { mimeType: document.mimeType }),
       ...(document.origin === undefined ? {} : { origin: document.origin }),
       ...(document.origin?.relativePath === undefined
         ? {}

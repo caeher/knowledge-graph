@@ -7,6 +7,7 @@ import {
 import { defineStage, flattenStageInput } from '@knowledge-graph/pipeline';
 import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
 
+import { providerCacheIdentity } from '../provider-cache-identity.js';
 import { chunkDocumentFallback } from '../fallback-chunk.js';
 import { parseDocumentFallback } from '../fallback-parse.js';
 
@@ -15,7 +16,8 @@ export interface GraphBuildChunkStageInput extends StageInputBag {
   readonly source?: string | undefined;
   readonly mimeType?: string | undefined;
   readonly title?: string | undefined;
-  readonly parse?: { readonly document?: ParsedDocument | undefined } | undefined;
+  readonly parse?:
+    { readonly document?: ParsedDocument | undefined } | undefined;
   readonly document?: ParsedDocument | undefined;
 }
 
@@ -33,10 +35,7 @@ export function createGraphBuildChunkStage(
     scope: 'document',
     ...(dependsOn.length === 0 ? {} : { dependsOn }),
     cacheConfig: {
-      provider:
-        chunking === undefined
-          ? null
-          : { name: chunking.name, version: chunking.version },
+      provider: chunking === undefined ? null : providerCacheIdentity(chunking),
     },
     run: async (ctx, bag, item) => {
       const input = flattenStageInput(bag, 'parse');

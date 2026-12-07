@@ -5,7 +5,12 @@ import {
   type RelationshipEngineConfig,
   type RelationshipWeightMode,
 } from './relationship-engine-types.js';
-import { provenanceFingerprintFromMention } from './provenance-fingerprint.js';
+import type { Provenance } from '@knowledge-graph/graph-model';
+
+import {
+  provenanceFingerprint,
+  provenanceFingerprintFromMention,
+} from './provenance-fingerprint.js';
 
 function aggregateConfidence(
   confidences: readonly number[],
@@ -35,12 +40,19 @@ function aggregateConfidence(
   }
 }
 
-function mentionWeight(mention: RelationshipMention): number {
+export interface RelationshipEvidence {
+  readonly fingerprint: string;
+  readonly confidence: number;
+  readonly weight?: number | undefined;
+  readonly similarity?: number | undefined;
+}
+
+function mentionWeight(mention: RelationshipEvidence): number {
   return mention.weight ?? mention.confidence;
 }
 
 function computeWeight(
-  mentions: readonly RelationshipMention[],
+  mentions: readonly RelationshipEvidence[],
   uniqueEvidenceCount: number,
   mode: RelationshipWeightMode,
   maxWeight: number,
@@ -51,7 +63,10 @@ function computeWeight(
     case 'max-mention-weight':
       return Math.min(
         maxWeight,
-        mentions.reduce((max, mention) => Math.max(max, mentionWeight(mention)), 0),
+        mentions.reduce(
+          (max, mention) => Math.max(max, mentionWeight(mention)),
+          0,
+        ),
       );
     case 'sum-mention-weight-capped':
       return Math.min(
@@ -66,7 +81,7 @@ function computeWeight(
 }
 
 export function maxSimilarityForMentions(
-  mentions: readonly RelationshipMention[],
+  mentions: readonly Pick<RelationshipEvidence, 'similarity'>[],
 ): number | undefined {
   const values = mentions
     .map((mention) => mention.similarity)
@@ -88,26 +103,59 @@ export function aggregateRelationshipMetrics(
   mentions: readonly RelationshipMention[],
   config: RelationshipEngineConfig = {},
 ): AggregatedRelationshipMetrics {
+  return aggregateEvidenceMetrics(
+    mentions.map((mention) => ({
+      fingerprint: provenanceFingerprintFromMention(mention),
+      confidence: mention.confidence,
+      weight: mention.weight,
+      similarity: mention.similarity,
+    })),
+    config,
+  );
+}
+
+/** Igual que {@link aggregateRelationshipMetrics}, a partir de evidencia ya guardada. */
+export function aggregateProvenanceMetrics(
+  provenance: readonly Provenance[],
+  config: RelationshipEngineConfig = {},
+): AggregatedRelationshipMetrics {
+  return aggregateEvidenceMetrics(
+    provenance.map(evidenceFromProvenance),
+    config,
+  );
+}
+
+export function evidenceFromProvenance(item: Provenance): RelationshipEvidence {
+  return {
+    fingerprint: provenanceFingerprint(item),
+    confidence: item.confidence ?? 1,
+  };
+}
+
+/** La misma evidencia cuenta una sola vez, con su confianza más alta. */
+export function aggregateEvidenceMetrics(
+  evidence: readonly RelationshipEvidence[],
+  config: RelationshipEngineConfig = {},
+): AggregatedRelationshipMetrics {
   const confidenceAggregation: ConfidenceAggregationStrategy =
     config.confidenceAggregation ??
     DEFAULT_RELATIONSHIP_ENGINE_CONFIG.confidenceAggregation;
   const weightMode: RelationshipWeightMode =
     config.weightMode ?? DEFAULT_RELATIONSHIP_ENGINE_CONFIG.weightMode;
-  const maxWeight = config.maxWeight ?? DEFAULT_RELATIONSHIP_ENGINE_CONFIG.maxWeight;
+  const maxWeight =
+    config.maxWeight ?? DEFAULT_RELATIONSHIP_ENGINE_CONFIG.maxWeight;
   const cap =
     config.maxAggregatedConfidence ??
     DEFAULT_RELATIONSHIP_ENGINE_CONFIG.maxAggregatedConfidence;
 
-  const seen = new Set<string>();
-  const uniqueMentions: RelationshipMention[] = [];
-  for (const mention of mentions) {
-    const fingerprint = provenanceFingerprintFromMention(mention);
-    if (seen.has(fingerprint)) {
-      continue;
+  const byFingerprint = new Map<string, RelationshipEvidence>();
+  for (const item of evidence) {
+    const current = byFingerprint.get(item.fingerprint);
+    if (current === undefined || item.confidence > current.confidence) {
+      byFingerprint.set(item.fingerprint, item);
     }
-    seen.add(fingerprint);
-    uniqueMentions.push(mention);
   }
+  const uniqueMentions = [...byFingerprint.values()];
 
   const confidence = aggregateConfidence(
     uniqueMentions.map((mention) => mention.confidence),

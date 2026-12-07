@@ -51,7 +51,6 @@ export async function extractSemanticSimilarityRelationships(
     params.options?.model ??
     (await resolveCollectionModel(vectorStorage, collection, ctx));
 
-  const previous = neighborIndex.get(input.chunkId) ?? new Set<string>();
   const neighbors = await queryNeighbors({
     vectorStorage,
     collection,
@@ -82,11 +81,7 @@ export async function extractSemanticSimilarityRelationships(
     accepted.push(neighbor);
   }
 
-  const nextNeighbors = new Set(accepted.map((item) => item.id));
-  neighborIndex.set(input.chunkId, nextNeighbors);
-
-  const stale = [...previous].filter((id) => !nextNeighbors.has(id));
-  void stale;
+  neighborIndex.set(input.chunkId, new Set(accepted.map((item) => item.id)));
 
   const bestByDocument = new Map<
     string,
@@ -141,39 +136,48 @@ async function queryNeighbors(input: {
   readonly minScore: number | undefined;
 }): Promise<readonly VectorMatch[]> {
   const canFilter = supports(input.vectorStorage, 'pre-filter');
-  const matches = await input.vectorStorage.query(
-    input.collection,
-    {
-      vector: input.vector,
-      limit: input.k + 1,
-      ...(input.minScore !== undefined ? { minScore: input.minScore } : {}),
-      ...(canFilter
-        ? {
-            filter: {
-              op: 'ne' as const,
-              field: { path: 'documentId' },
-              value: input.documentId,
-            },
-          }
-        : {}),
-    },
-    input.ctx,
+  // Sin filtro previo, el propio documento puede copar los primeros resultados.
+  for (let limit = input.k + 1; ; limit *= 2) {
+    const matches = await input.vectorStorage.query(
+      input.collection,
+      {
+        vector: input.vector,
+        limit,
+        ...(input.minScore !== undefined ? { minScore: input.minScore } : {}),
+        ...(canFilter
+          ? {
+              filter: {
+                op: 'ne' as const,
+                field: { path: 'documentId' },
+                value: input.documentId,
+              },
+            }
+          : {}),
+      },
+      input.ctx,
+    );
+    const neighbors = matches.filter((match) => isForeignChunk(match, input));
+    if (neighbors.length >= input.k || matches.length < limit) {
+      return neighbors.slice(0, input.k);
+    }
+  }
+}
+
+function isForeignChunk(
+  match: VectorMatch,
+  input: {
+    readonly chunkId: string;
+    readonly documentId: string;
+    readonly minScore: number | undefined;
+  },
+): boolean {
+  const nodeKind = match.metadata?.['nodeKind'];
+  return (
+    match.id !== input.chunkId &&
+    match.metadata?.['documentId'] !== input.documentId &&
+    (nodeKind === undefined || nodeKind === 'chunk') &&
+    (input.minScore === undefined || match.score >= input.minScore)
   );
-  return matches
-    .filter((match) => {
-      if (match.id === input.chunkId) {
-        return false;
-      }
-      const otherDocument = readString(match.metadata?.['documentId']);
-      if (otherDocument !== undefined && otherDocument === input.documentId) {
-        return false;
-      }
-      if (input.minScore !== undefined && match.score < input.minScore) {
-        return false;
-      }
-      return true;
-    })
-    .slice(0, input.k);
 }
 
 async function isMutualNeighbor(input: {

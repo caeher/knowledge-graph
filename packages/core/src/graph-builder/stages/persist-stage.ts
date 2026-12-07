@@ -1,23 +1,38 @@
-import type {
-  DocumentChunk,
-  DocumentKeyword,
-  GraphStorageProvider,
-  KnowledgeGraphLimits,
-  SourceDocumentOrigin,
+import {
+  compareIds,
+  type DocumentChunk,
+  type DocumentKeyword,
+  type GraphStorageProvider,
+  type KnowledgeGraphLimits,
+  type RelationshipMention,
+  type SourceDocumentOrigin,
 } from '@knowledge-graph/contracts';
 import type { EventBus } from '@knowledge-graph/event-system';
-import type { GraphEdge } from '@knowledge-graph/graph-model';
+import {
+  normalizeNodeInput,
+  type NodeInput,
+} from '@knowledge-graph/graph-model';
 import { defineStage } from '@knowledge-graph/pipeline';
 import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
 
 import {
+  readEntityIdentityFromMetadata,
+  resolveRedirectChain,
+} from '../../entity-identity/entity-identity-state.js';
+import type { RelationshipEngineConfig } from '../../relationships/relationship-engine-types.js';
+import type { RelationshipExtraction } from '../../relationships/relationship-inputs.js';
+import { synthesizeRelationships } from '../../relationships/synthesize-relationships.js';
+import { applyEntityRedirects } from '../apply-entity-redirects.js';
+import {
   materializeDocumentGraph,
   mergeMaterializedGraphs,
+  type MaterializedGraph,
 } from '../materialize-graph.js';
+import type { OrphanNodePolicy } from '../orphan-node-policy.js';
 import {
-  persistGraphBatch,
-  type PersistGraphBatchResult,
-} from '../persist-graph-batch.js';
+  reconcileGraph,
+  type ReconcileGraphReport,
+} from '../reconcile-graph.js';
 import type { GraphBuildEntityChunkResult } from './entity-stage.js';
 
 export interface GraphBuildPersistStageInput extends StageInputBag {
@@ -37,7 +52,7 @@ export interface GraphBuildPersistStageInput extends StageInputBag {
     | undefined;
 }
 
-export type GraphBuildPersistStageOutput = PersistGraphBatchResult;
+export type GraphBuildPersistStageOutput = ReconcileGraphReport;
 
 interface PersistStageDocumentData {
   readonly documentId: string;
@@ -70,7 +85,9 @@ function readKeywords(value: unknown): readonly DocumentKeyword[] {
     : [];
 }
 
-function readEntityChunks(value: unknown): readonly GraphBuildEntityChunkResult[] {
+function readEntityChunks(
+  value: unknown,
+): readonly GraphBuildEntityChunkResult[] {
   const record = asRecord(value);
   const entities = record['entities'];
   return Array.isArray(entities)
@@ -78,29 +95,33 @@ function readEntityChunks(value: unknown): readonly GraphBuildEntityChunkResult[
     : [];
 }
 
-function readRelationships(value: unknown): readonly GraphEdge[] {
-  const record = asRecord(value);
-  const relationships = record['relationships'];
-  return Array.isArray(relationships)
-    ? (relationships as readonly GraphEdge[])
-    : [];
+function readExtraction(
+  value: unknown,
+): Pick<RelationshipExtraction, 'mentions' | 'nodes'> {
+  const { mentions, nodes } = asRecord(value);
+  return {
+    mentions: Array.isArray(mentions)
+      ? (mentions as readonly RelationshipMention[])
+      : [],
+    nodes: Array.isArray(nodes) ? (nodes as readonly NodeInput[]) : [],
+  };
 }
 
-function documentIdsFrom(
+/** Documentos con salida en todas las etapas: los demás conservan su evidencia. */
+function completedDocumentIds(
   input: StageInputBag,
   dependencyIds: readonly string[],
+  documentIds: readonly string[],
 ): string[] {
-  const ids = new Set<string>();
-  for (const dependencyId of dependencyIds) {
-    for (const documentId of Object.keys(asRecord(input[dependencyId]))) {
-      ids.add(documentId);
-    }
-  }
-  return [...ids];
+  return documentIds
+    .filter((id) =>
+      dependencyIds.every((stageId) => id in asRecord(input[stageId])),
+    )
+    .sort(compareIds);
 }
 
 export interface GraphBuildPersistResultRef {
-  current: PersistGraphBatchResult | undefined;
+  current: ReconcileGraphReport | undefined;
 }
 
 export function createGraphBuildPersistStage(options: {
@@ -111,6 +132,11 @@ export function createGraphBuildPersistStage(options: {
   readonly minKeywordScore: number;
   readonly documents: readonly PersistStageDocumentData[];
   readonly dependsOn: readonly string[];
+  /** Etapa de alcance global con relaciones entre documentos. */
+  readonly corpusStageId?: string | undefined;
+  readonly removedDocumentIds: readonly string[];
+  readonly orphanNodes: OrphanNodePolicy;
+  readonly engine?: RelationshipEngineConfig | undefined;
   readonly resultRef?: GraphBuildPersistResultRef | undefined;
 }): StageDefinition<GraphBuildPersistStageInput, GraphBuildPersistStageOutput> {
   const byId = new Map(
@@ -121,10 +147,22 @@ export function createGraphBuildPersistStage(options: {
     version: '1',
     scope: 'global',
     storable: false,
-    dependsOn: options.dependsOn,
+    dependsOn: [
+      ...options.dependsOn,
+      ...(options.corpusStageId === undefined ? [] : [options.corpusStageId]),
+    ],
     run: async (ctx, input) => {
-      const ids = documentIdsFrom(input, options.dependsOn);
-      const parts = [];
+      const ids = completedDocumentIds(input, options.dependsOn, [
+        ...byId.keys(),
+      ]);
+      const now = new Date().toISOString();
+      const corpus = readExtraction(
+        options.corpusStageId === undefined
+          ? undefined
+          : input[options.corpusStageId],
+      );
+      const mentions: RelationshipMention[] = [...corpus.mentions];
+      const parts: MaterializedGraph[] = [];
       for (const documentId of ids) {
         const document = byId.get(documentId);
         if (document === undefined) {
@@ -133,7 +171,10 @@ export function createGraphBuildPersistStage(options: {
         const chunkBag = asRecord(input['chunk'])[documentId];
         const keywordBag = asRecord(input['keywords'])[documentId];
         const entityBag = asRecord(input['entities'])[documentId];
-        const relationshipBag = asRecord(input['relationships'])[documentId];
+        const extraction = readExtraction(
+          asRecord(input['relationships'])[documentId],
+        );
+        mentions.push(...extraction.mentions);
         parts.push(
           await materializeDocumentGraph(
             {
@@ -150,22 +191,52 @@ export function createGraphBuildPersistStage(options: {
               chunks: readChunks(chunkBag),
               keywords: readKeywords(keywordBag),
               entityChunks: readEntityChunks(entityBag),
-              relationships: readRelationships(relationshipBag),
+              extraNodes: extraction.nodes,
+              engine: options.engine,
               minKeywordScore: options.minKeywordScore,
             },
-            new Date().toISOString(),
+            now,
           ),
         );
       }
-      const merged = mergeMaterializedGraphs(parts);
-      const result = await persistGraphBatch(
+      // Umbrales y poda miran el grafo completo, no cada documento por separado.
+      const synthesized = await synthesizeRelationships(
+        mentions,
+        options.engine,
+      );
+      const extracted = mergeMaterializedGraphs(
+        [
+          ...parts,
+          {
+            nodes: corpus.nodes.map((node) =>
+              normalizeNodeInput({ ...node, createdAt: now, updatedAt: now }),
+            ),
+            edges: [...synthesized.edges],
+          },
+        ],
+        options.engine,
+      );
+      const identity = readEntityIdentityFromMetadata(
+        await options.storage.getGraphMetadata(ctx),
+      );
+      const result = await reconcileGraph(
         {
           storage: options.storage,
           events: options.events,
           limits: options.limits,
           ctx,
         },
-        merged,
+        await applyEntityRedirects(extracted, identity, options.engine),
+        {
+          documentIds: new Set([...ids, ...options.removedDocumentIds]),
+          orphanNodes: options.orphanNodes,
+          engine: options.engine,
+          curatedNodeIds: new Set(
+            [...identity.redirects.keys()].map((id) =>
+              resolveRedirectChain(identity.redirects, id),
+            ),
+          ),
+        },
       );
       if (options.resultRef !== undefined) {
         options.resultRef.current = result;

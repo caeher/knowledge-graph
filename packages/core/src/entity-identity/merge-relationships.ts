@@ -1,43 +1,60 @@
-import { deriveEdgeId, normalizeEdgeInput, type GraphEdge } from '@knowledge-graph/graph-model';
+import {
+  deriveEdgeId,
+  normalizeEdgeInput,
+  type GraphEdge,
+} from '@knowledge-graph/graph-model';
 
-function uniqueProvenance(edges: readonly GraphEdge[]): GraphEdge['provenance'] {
-  const provenance = [];
-  const seen = new Set<string>();
+function uniqueProvenance(
+  edges: readonly GraphEdge[],
+): GraphEdge['provenance'] {
+  const provenance = new Map<string, GraphEdge['provenance'][number]>();
   for (const edge of edges) {
     for (const item of edge.provenance) {
-      const key = JSON.stringify(item);
-      if (!seen.has(key)) {
-        seen.add(key);
-        provenance.push(item);
-      }
+      provenance.set(JSON.stringify(item), item);
     }
   }
-  return provenance;
+  return [...provenance.values()];
 }
 
-function mergeEdgesGroup(edges: readonly GraphEdge[]): GraphEdge {
-  const [first] = edges;
-  const provenance = uniqueProvenance(edges);
-  const weight = edges.reduce(
-    (max, edge) => Math.max(max, edge.weight),
-    first!.weight,
-  );
-  const confidence = edges.reduce(
-    (max, edge) => Math.max(max, edge.confidence),
-    first!.confidence,
-  );
-  const createdAt = edges
-    .map((edge) => edge.createdAt)
-    .sort()[0]!;
-  const now = new Date().toISOString();
+/** Une relaciones equivalentes; en caso de conflicto gana la primera. */
+export function mergeEdgesGroup(edges: readonly GraphEdge[]): GraphEdge {
+  const first = edges[0]!;
+  if (edges.length === 1) {
+    return first;
+  }
+  const reversed = [...edges].reverse();
   return normalizeEdgeInput({
-    ...first!,
-    provenance,
-    weight,
-    confidence,
-    createdAt,
-    updatedAt: now,
+    ...first,
+    properties: Object.assign({}, ...reversed.map((edge) => edge.properties)),
+    metadata: Object.assign({}, ...reversed.map((edge) => edge.metadata)),
+    provenance: uniqueProvenance(edges),
+    weight: Math.max(...edges.map((edge) => edge.weight)),
+    confidence: Math.max(...edges.map((edge) => edge.confidence)),
+    createdAt: edges.map((edge) => edge.createdAt).sort()[0]!,
+    updatedAt: new Date().toISOString(),
   });
+}
+
+/**
+ * Reescribe los extremos de una relación y deriva su id. Devuelve `undefined`
+ * si la fusión la convierte en un bucle; los bucles originales se conservan.
+ */
+export async function redirectEdge(
+  edge: GraphEdge,
+  resolve: (id: string) => string,
+): Promise<GraphEdge | undefined> {
+  const source = resolve(edge.source);
+  const target = resolve(edge.target);
+  if (source === target && edge.source !== edge.target) {
+    return undefined;
+  }
+  const id = await deriveEdgeId({
+    sourceId: source,
+    targetId: target,
+    type: edge.type,
+    directed: edge.directed,
+  });
+  return normalizeEdgeInput({ ...edge, id, source, target });
 }
 
 export async function buildMergedEdges(
@@ -47,43 +64,24 @@ export async function buildMergedEdges(
   readonly edges: readonly GraphEdge[];
   readonly removedEdgeIds: readonly string[];
 }> {
-  const removedEdgeIds = incidentEdges.map((edge) => edge.id);
-  const redirected: GraphEdge[] = [];
-
+  const groups = new Map<string, GraphEdge[]>();
   for (const edge of incidentEdges) {
-    const source = redirectMap.get(edge.source) ?? edge.source;
-    const target = redirectMap.get(edge.target) ?? edge.target;
-    if (source === target) {
+    const redirected = await redirectEdge(
+      edge,
+      (id) => redirectMap.get(id) ?? id,
+    );
+    if (redirected === undefined) {
       continue;
     }
-    const directed = edge.directed;
-    const id = await deriveEdgeId({
-      sourceId: source,
-      targetId: target,
-      type: edge.type,
-      directed,
-    });
-    redirected.push(
-      normalizeEdgeInput({
-        ...edge,
-        id,
-        source,
-        target,
-        directed,
-      }),
-    );
+    const bucket = groups.get(redirected.id);
+    if (bucket === undefined) {
+      groups.set(redirected.id, [redirected]);
+    } else {
+      bucket.push(redirected);
+    }
   }
-
-  const groups = new Map<string, GraphEdge[]>();
-  for (const edge of redirected) {
-    const key = edge.id;
-    const bucket = groups.get(key) ?? [];
-    bucket.push(edge);
-    groups.set(key, bucket);
-  }
-
   return {
-    edges: [...groups.values()].map((group) => mergeEdgesGroup(group)),
-    removedEdgeIds,
+    edges: [...groups.values()].map(mergeEdgesGroup),
+    removedEdgeIds: incidentEdges.map((edge) => edge.id),
   };
 }

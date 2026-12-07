@@ -238,9 +238,7 @@ export async function indexVectorItems(
     deriveEmbeddingCollectionName(embedding.embeddingVectorSpace);
   await ensureCollection(vectorStorage, targetCollection, embedding, ctx);
 
-  const hashes = await Promise.all(
-    items.map((item) => sha256Hex(item.text)),
-  );
+  const hashes = await Promise.all(items.map((item) => sha256Hex(item.text)));
   const existing =
     items.length === 0
       ? []
@@ -310,6 +308,43 @@ export async function indexVectorItems(
     cacheHits,
     uniqueTextsEmbedded,
   };
+}
+
+/** Borra los vectores de chunks que el documento ya no tiene. */
+export async function deleteStaleChunkVectors(
+  deps: VectorIndexServiceDeps,
+  collection: string,
+  documentId: string,
+  currentIds: ReadonlySet<string>,
+  ctx: ProcessingContext,
+): Promise<void> {
+  const vectorStorage = requireVectorStorage(deps.registry);
+  const stale: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await vectorStorage.list(
+      collection,
+      {
+        limit: 256,
+        filter: {
+          op: 'eq',
+          field: { path: 'documentId' },
+          value: documentId,
+        },
+        ...(cursor === undefined ? {} : { cursor }),
+      },
+      ctx,
+    );
+    for (const item of page.items) {
+      if (item.metadata['nodeKind'] === 'chunk' && !currentIds.has(item.id)) {
+        stale.push(item.id);
+      }
+    }
+    cursor = page.nextCursor;
+  } while (cursor !== undefined);
+  if (stale.length > 0) {
+    await vectorStorage.delete(collection, stale, ctx);
+  }
 }
 
 export async function reindexVectorItems(

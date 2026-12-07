@@ -1,5 +1,4 @@
 import type { GraphStorageProvider } from '@knowledge-graph/contracts';
-import { createEntityProvider } from '@knowledge-graph/provider-entities';
 import { createKeywordProvider } from '@knowledge-graph/provider-keywords';
 import {
   createMarkdownDocumentParserProvider,
@@ -8,6 +7,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { createKnowledgeGraph, type KnowledgeGraph } from '../src/index.js';
+import { createDictionaryEntityProvider } from './helpers/dictionary-entity-provider.js';
 
 const LARAVEL_TEXT =
   'Laravel es un framework PHP. Utiliza MVC y proporciona Eloquent.';
@@ -37,25 +37,24 @@ async function ingestLaravel(graph: KnowledgeGraph, id = 'document-1') {
 function registerLocalExtraction(graph: KnowledgeGraph) {
   const parser = createMarkdownDocumentParserProvider();
   const plain = createPlainTextDocumentParserProvider();
-  const keywords = createKeywordProvider({ defaultMethod: 'yake', minScore: 0 });
-  const entities = createEntityProvider({
-    dictionary: {
-      entries: [
-        {
-          canonical: 'Laravel',
-          type: 'technology',
-          terms: ['Laravel'],
-        },
-        { canonical: 'PHP', type: 'technology', terms: ['PHP'] },
-        { canonical: 'MVC', type: 'concept', terms: ['MVC'] },
-        {
-          canonical: 'Eloquent',
-          type: 'technology',
-          terms: ['Eloquent'],
-        },
-      ],
-    },
+  const keywords = createKeywordProvider({
+    defaultMethod: 'yake',
+    minScore: 0,
   });
+  const entities = createDictionaryEntityProvider([
+    {
+      canonical: 'Laravel',
+      type: 'technology',
+      terms: ['Laravel'],
+    },
+    { canonical: 'PHP', type: 'technology', terms: ['PHP'] },
+    { canonical: 'MVC', type: 'concept', terms: ['MVC'] },
+    {
+      canonical: 'Eloquent',
+      type: 'technology',
+      terms: ['Eloquent'],
+    },
+  ]);
   graph.providers.register({
     kind: 'parser',
     name: parser.name,
@@ -128,7 +127,9 @@ describe('graph.build', () => {
 
     const report = await graph.build({ preset: 'code' });
     const snapshot = await graph.snapshot();
-    const omittedKinds = report.omittedStages.map((stage) => stage.providerKind);
+    const omittedKinds = report.omittedStages.map(
+      (stage) => stage.providerKind,
+    );
 
     expect(report.status).toBe('completed');
     expect(omittedKinds).toEqual(

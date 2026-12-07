@@ -12,16 +12,14 @@ import {
   type SemanticSimilarityOptions,
 } from './extract-semantic-similarity-relationships.js';
 
-export interface SemanticSimilarityRelationshipProviderOptions
-  extends SemanticSimilarityOptions {
+export interface SemanticSimilarityRelationshipProviderOptions extends SemanticSimilarityOptions {
   readonly name?: string | undefined;
   readonly version?: string | undefined;
   readonly vectorStorage: VectorStorageProvider;
   readonly collection: string;
 }
 
-export interface SemanticSimilarityRelationshipProvider
-  extends RelationshipProvider {
+export interface SemanticSimilarityRelationshipProvider extends RelationshipProvider {
   readonly neighborIndex: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
@@ -44,6 +42,7 @@ export function createSemanticSimilarityRelationshipProvider(
     kind: 'relationship',
     execution: 'local',
     capabilities: ['pattern'],
+    scope: 'corpus',
     get neighborIndex() {
       return neighborIndex;
     },

@@ -36,6 +36,15 @@ export function createLlmRelationshipProvider(
     kind: 'relationship',
     execution: 'remote',
     capabilities: ['llm'],
+    configFingerprint: JSON.stringify([
+      options.llm.name,
+      options.llm.version,
+      options.llm.defaultModel,
+      options.promptTemplate ?? null,
+      options.allowedTypes ?? null,
+      options.openTypes ?? false,
+      options.confidence ?? null,
+    ]),
 
     extract(
       input: ExtractRelationshipsInput,
@@ -48,7 +57,9 @@ export function createLlmRelationshipProvider(
         ctx,
         providerName: name,
         allowedTypes: callOptions?.allowedTypes ?? options.allowedTypes,
-        ...(options.executor !== undefined ? { executor: options.executor } : {}),
+        ...(options.executor !== undefined
+          ? { executor: options.executor }
+          : {}),
         ...(options.promptTemplate !== undefined
           ? { promptTemplate: options.promptTemplate }
           : {}),

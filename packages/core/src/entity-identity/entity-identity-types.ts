@@ -27,8 +27,7 @@ export type EntityPropertyMergeResolver = (
 ) => unknown;
 
 export type EntityPropertyMergePolicy =
-  | EntityPropertyMergeStrategy
-  | EntityPropertyMergeResolver;
+  EntityPropertyMergeStrategy | EntityPropertyMergeResolver;
 
 export interface EntityMergeInput {
   readonly sourceIds: readonly string[];
@@ -39,9 +38,8 @@ export interface EntityMergeInput {
   /** Política por defecto para claves de `properties`. */
   readonly properties?: EntityPropertyMergePolicy | undefined;
   /** Política por clave en `properties`. */
-  readonly propertyKeys?: Readonly<
-    Record<string, EntityPropertyMergePolicy>
-  > | undefined;
+  readonly propertyKeys?:
+    Readonly<Record<string, EntityPropertyMergePolicy>> | undefined;
 }
 
 export interface EntityMergeSnapshot {
@@ -59,6 +57,8 @@ export interface EntityMergeRecord {
   readonly score?: number | undefined;
   readonly authorship: EntityMergeAuthorship;
   readonly mergedAt: string;
+  /** Orden de aplicación; distingue fusiones del mismo milisegundo. */
+  readonly sequence?: number | undefined;
   readonly snapshot: EntityMergeSnapshot;
 }
 

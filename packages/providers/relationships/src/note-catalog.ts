@@ -1,7 +1,12 @@
 import type { ParsedSection } from '@knowledge-graph/contracts';
 import { deriveNodeId } from '@knowledge-graph/graph-model';
 
-import { headingSlug, normalizeNotePath, noteBasename } from './note-path.js';
+import {
+  headingSlug,
+  normalizeNotePath,
+  noteBasename,
+  resolveRelativePath,
+} from './note-path.js';
 
 export interface NoteSectionRecord {
   readonly id: string;
@@ -76,9 +81,13 @@ export class NoteCatalog {
     const keys = lookupKeys({ path, title, aliases });
     const existing = this.#findUpgradeTarget(keys, registration.id);
 
+    // Con id propio, la nota sustituye a la pendiente que esperaba su creación.
+    if (existing !== undefined && registration.id !== undefined) {
+      this.#byId.delete(existing.id);
+    }
     const id =
-      existing?.id ??
       registration.id ??
+      existing?.id ??
       (await deriveNodeId({
         workspaceId: this.#workspaceId,
         type: 'document',
@@ -101,9 +110,17 @@ export class NoteCatalog {
     return entry;
   }
 
+  unregister(id: string): boolean {
+    const removed = this.#byId.delete(id);
+    this.#reindexPending();
+    return removed;
+  }
+
   async resolve(
     target: string,
     heading?: string | undefined,
+    /** Ruta de la nota que enlaza, para los destinos relativos. */
+    from?: string | undefined,
   ): Promise<NoteLinkResolution> {
     const trimmed = target.trim();
     if (trimmed === '' && heading !== undefined) {
@@ -114,8 +131,8 @@ export class NoteCatalog {
       };
     }
 
-    const key = normalizeNotePath(trimmed === '' ? heading ?? '' : trimmed);
-    const matches = this.#lookup(trimmed);
+    const key = normalizeNotePath(trimmed === '' ? (heading ?? '') : trimmed);
+    const matches = this.#lookup(trimmed, from);
     if (matches.length > 1) {
       return {
         status: 'ambiguous',
@@ -185,7 +202,19 @@ export class NoteCatalog {
     return unique.length === 1 ? unique[0] : undefined;
   }
 
-  #lookup(target: string): NoteCatalogEntry[] {
+  #lookup(target: string, from: string | undefined): NoteCatalogEntry[] {
+    const relative =
+      from === undefined ? undefined : resolveRelativePath(target, from);
+    if (relative !== undefined) {
+      const key = normalizeNotePath(relative);
+      const matches = [...this.#byId.values()].filter(
+        (entry) =>
+          entry.path !== undefined && normalizeNotePath(entry.path) === key,
+      );
+      if (matches.length > 0) {
+        return matches;
+      }
+    }
     const pathKey = normalizeNotePath(target);
     const baseKey = noteBasename(target);
     const byPath = [...this.#byId.values()].filter(
@@ -212,8 +241,7 @@ export class NoteCatalog {
 
     const byTitle = [...this.#byId.values()].filter(
       (entry) =>
-        entry.title !== undefined &&
-        normalizeNotePath(entry.title) === pathKey,
+        entry.title !== undefined && normalizeNotePath(entry.title) === pathKey,
     );
     if (byTitle.length === 1) {
       return byTitle;
@@ -238,8 +266,7 @@ export class NoteCatalog {
     const wanted = headingSlug(heading);
     const section = entry.sections.find(
       (item) =>
-        headingSlug(item.title) === wanted ||
-        headingSlug(item.id) === wanted,
+        headingSlug(item.title) === wanted || headingSlug(item.id) === wanted,
     );
     if (section === undefined) {
       return { status: 'matched', id: entry.id, pending: entry.pending };

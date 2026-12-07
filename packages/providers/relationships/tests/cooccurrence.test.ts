@@ -88,9 +88,9 @@ describe('cooccurrence NPMI', () => {
     const result = await provider.extract(chunk(text, entities), ctx);
     expect(result.mentions.length).toBeLessThanOrEqual(10);
     expect(maxEntitiesForPairBudget(10)).toBeLessThan(20);
-    expect(result.mentions.every((item) => item.type === 'CO_OCCURS_WITH')).toBe(
-      true,
-    );
+    expect(
+      result.mentions.every((item) => item.type === 'CO_OCCURS_WITH'),
+    ).toBe(true);
     expect(result.mentions.every((item) => item.directed === false)).toBe(true);
   });
 
@@ -110,9 +110,9 @@ describe('cooccurrence NPMI', () => {
       (item) => `${item.source}:${item.target}`,
     );
     expect(pairs).toContain('ada:bob');
-    expect(pairs.some((pair) => pair.includes('cara') && pair.includes('ada'))).toBe(
-      false,
-    );
+    expect(
+      pairs.some((pair) => pair.includes('cara') && pair.includes('ada')),
+    ).toBe(false);
   });
 });
 
@@ -233,5 +233,41 @@ describe('pair budget helper', () => {
   it('stays within the requested pair cap', () => {
     expect(maxEntitiesForPairBudget(10)).toBe(5);
     expect(maxEntitiesForPairBudget(1)).toBe(2);
+  });
+});
+
+describe('cooccurrence scopes', () => {
+  const entity = (id: string) => ({ id, label: id });
+
+  it('gives no association to terms present in the whole corpus', () => {
+    const corpus = new CooccurrenceCorpus();
+    corpus.registerDocument('d1', ['a', 'b']);
+    corpus.registerDocument('d2', ['a', 'b']);
+    expect(corpus.npmi('a', 'b')).toBe(0);
+  });
+
+  it('pairs entities of different chunks in document scope', async () => {
+    const provider = createCooccurrenceRelationshipProvider({
+      scope: 'document',
+    });
+    const first = { ...chunk('a', [entity('a')]), chunkId: 'c1' };
+    const second = { ...chunk('b', [entity('b')]), chunkId: 'c2' };
+    await provider.prepare?.([first, second], ctx);
+    const result = await provider.extract(first, ctx);
+    expect(result.mentions).toMatchObject([{ source: 'a', target: 'b' }]);
+  });
+
+  it('does not pair neighbours that are outside each other window', async () => {
+    const provider = createCooccurrenceRelationshipProvider({
+      scope: 'window',
+      windowTokens: 3,
+    });
+    const result = await provider.extract(
+      chunk('a x b x c', ['a', 'b', 'c'].map(entity)),
+      ctx,
+    );
+    expect(
+      result.mentions.map((item) => `${item.source}${item.target}`),
+    ).toEqual(['ab', 'bc']);
   });
 });

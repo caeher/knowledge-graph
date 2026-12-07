@@ -46,6 +46,7 @@ import type {
   EntityMergeReviewCandidateInput,
   EntitySplitResult,
 } from './entity-identity/entity-identity-types.js';
+import type { RelationshipEngineConfig } from './relationships/relationship-engine-types.js';
 import type { GraphBacklink } from './relationships/list-relationship-backlinks.js';
 
 export type { GraphBacklink } from './relationships/list-relationship-backlinks.js';
@@ -104,6 +105,8 @@ export interface KnowledgeGraphPipelineConfig {
   readonly minKeywordScore?: number | undefined;
   /** Confianza mínima para materializar un nodo de entidad. */
   readonly minEntityConfidence?: number | undefined;
+  /** Umbrales, pesos y poda de relaciones, aplicados sobre el grafo completo. */
+  readonly relationships?: RelationshipEngineConfig | undefined;
   /** Política para nodos que se quedan sin evidencia extraída. */
   readonly orphanNodes?: OrphanNodePolicy | undefined;
 }

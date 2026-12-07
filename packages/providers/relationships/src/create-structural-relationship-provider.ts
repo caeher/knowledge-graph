@@ -7,7 +7,10 @@ import type {
 } from '@knowledge-graph/contracts';
 import type { NodeInput } from '@knowledge-graph/graph-model';
 
-import { extractStructuralRelationships } from './extract-structural-relationships.js';
+import {
+  extractStructuralRelationships,
+  registerNote,
+} from './extract-structural-relationships.js';
 import { NoteCatalog } from './note-catalog.js';
 
 export interface StructuralRelationshipProviderOptions {
@@ -17,8 +20,7 @@ export interface StructuralRelationshipProviderOptions {
   readonly workspaceId?: string | undefined;
 }
 
-export interface StructuralRelationshipProvider
-  extends RelationshipProvider {
+export interface StructuralRelationshipProvider extends RelationshipProvider {
   readonly catalog: NoteCatalog;
   materializeNodes(
     input: ExtractRelationshipsInput,
@@ -34,6 +36,7 @@ export function createStructuralRelationshipProvider(
   const catalog =
     options.catalog ?? new NoteCatalog(options.workspaceId ?? 'default');
 
+  let prepared: ReadonlySet<string> = new Set();
   const run = (
     input: ExtractRelationshipsInput,
     callOptions?: ExtractRelationshipsOptions | undefined,
@@ -54,6 +57,24 @@ export function createStructuralRelationshipProvider(
     execution: 'local',
     capabilities: ['structural'],
     catalog,
+    // Los enlaces se resuelven contra las demás notas del corpus.
+    scope: 'corpus',
+
+    async prepare(corpus: readonly ExtractRelationshipsInput[]): Promise<void> {
+      const current = new Map(corpus.map((input) => [input.documentId, input]));
+      for (const entry of catalog.list()) {
+        if (
+          entry.pending ||
+          (prepared.has(entry.id) && !current.has(entry.id))
+        ) {
+          catalog.unregister(entry.id);
+        }
+      }
+      prepared = new Set(current.keys());
+      for (const input of current.values()) {
+        await registerNote(catalog, input);
+      }
+    },
 
     async extract(
       input: ExtractRelationshipsInput,
@@ -66,6 +87,7 @@ export function createStructuralRelationshipProvider(
         documentId: input.documentId,
         chunkId: input.chunkId,
         mentions: extracted.mentions,
+        nodes: extracted.nodes,
         warnings: extracted.warnings,
       };
     },

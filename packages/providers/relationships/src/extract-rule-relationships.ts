@@ -6,6 +6,8 @@ import {
   type RelationshipMention,
 } from '@knowledge-graph/contracts';
 
+import { toDocumentRange } from '@knowledge-graph/core';
+
 import type {
   RelationshipPropertyMatch,
   RelationshipRuleDefinition,
@@ -89,7 +91,11 @@ function extractDeclarativeRule(
   if (!isAllowed(definition.type, allowedTypes)) {
     return [];
   }
-  const entities = input.entities ?? [];
+  const entities = [
+    ...new Map(
+      (input.entities ?? []).map((entity) => [entity.id, entity]),
+    ).values(),
+  ];
   if (definition.pattern !== undefined) {
     return extractPatternRule(input, definition, providerName, entities);
   }
@@ -182,7 +188,13 @@ function mentionFrom(
     method: 'rules',
     documentId: input.documentId,
     chunkId: input.chunkId,
-    ...(textRange !== undefined ? { textRange } : {}),
+    textRange:
+      textRange === undefined
+        ? input.chunkRange
+        : toDocumentRange(
+            { text: input.text, range: input.chunkRange },
+            textRange,
+          ),
   };
 }
 

@@ -1,14 +1,10 @@
-import type { ProvenanceOrigin } from '@knowledge-graph/graph-model';
+import type { NodeInput, ProvenanceOrigin } from '@knowledge-graph/graph-model';
 
 import type { ParsedDocument, SourceTextRange } from '../parse/parse-types.js';
 
 /** Método concreto que produjo la mención de relación. */
 export type RelationshipExtractionMethod =
-  | 'dictionary'
-  | 'rules'
-  | 'llm'
-  | 'structural'
-  | 'pattern';
+  'dictionary' | 'rules' | 'llm' | 'structural' | 'pattern';
 
 /**
  * Estado epistémico de una relación consolidada: lo inferido no cuenta como hecho
@@ -22,6 +18,8 @@ export interface RelationshipEntityRef {
   readonly label?: string | undefined;
   readonly type?: string | undefined;
   readonly properties?: Readonly<Record<string, string>> | undefined;
+  /** Aparición en el chunk, relativa a {@link ExtractRelationshipsInput.text}. */
+  readonly textRange?: SourceTextRange | undefined;
 }
 
 /**
@@ -45,6 +43,7 @@ export interface RelationshipMention {
   readonly method: RelationshipExtractionMethod;
   readonly documentId: string;
   readonly chunkId: string;
+  /** Intervalo semiabierto UTF-16 en coordenadas del documento original. */
   readonly textRange?: SourceTextRange | undefined;
   /** Chunk vecino que justifica una relación ``SIMILAR_TO``. */
   readonly relatedChunkId?: string | undefined;
@@ -96,6 +95,8 @@ export interface ExtractRelationshipsResult {
   readonly documentId: string;
   readonly chunkId: string;
   readonly mentions: readonly RelationshipMention[];
+  /** Nodos que necesitan las menciones: secciones, etiquetas, notas pendientes. */
+  readonly nodes?: readonly NodeInput[] | undefined;
   readonly warnings?: readonly RelationshipWarning[] | undefined;
   readonly discarded?: RelationshipDiscardCounts | undefined;
 }

@@ -28,7 +28,7 @@ import {
   toPipelineDocuments,
 } from './load-ingested-documents.js';
 import { resolveOrphanNodePolicy } from './orphan-node-policy.js';
-import { retireDocumentEvidence } from './retire-document-evidence.js';
+import { deleteDocumentVectors } from './retire-document-evidence.js';
 import type { GraphBuildPersistResultRef } from './stages/persist-stage.js';
 
 export interface GraphBuildServiceDeps {
@@ -49,9 +49,7 @@ function resolvePreset(
   pipeline: KnowledgeGraphPipelineConfig | undefined,
   options: GraphBuildOptions | undefined,
 ): GraphPipelinePreset {
-  return (
-    options?.preset ?? pipeline?.preset ?? DEFAULT_GRAPH_PIPELINE_PRESET
-  );
+  return options?.preset ?? pipeline?.preset ?? DEFAULT_GRAPH_PIPELINE_PRESET;
 }
 
 function pipelineIdFor(preset: GraphPipelinePreset): string {
@@ -117,21 +115,9 @@ export async function runGraphBuild(
     extraVectorCollections: deps.pipeline?.vectorCollections ?? [],
   };
   const removedIds = await listRemovedDocumentIds(deps.storage, ctx);
-  await retireDocumentEvidence(retireDeps, removedIds, {
-    orphanNodes,
-    deleteVectors: true,
-  });
-  const changedIds = documents
-    .filter(
-      (document) =>
-        document.checksum !== undefined &&
-        document.checksum !== document.lastBuiltChecksum,
-    )
-    .map((document) => document.documentId);
-  await retireDocumentEvidence(retireDeps, changedIds, {
-    orphanNodes,
-    deleteVectors: false,
-  });
+  // Los extractores por similitud no deben ver documentos dados de baja. Su
+  // evidencia se retira al persistir, junto con la sustitución del resto.
+  await deleteDocumentVectors(retireDeps, removedIds);
   const persistResultRef: GraphBuildPersistResultRef = { current: undefined };
   const plan = createBuildStages({
     registry: deps.registry,
@@ -140,12 +126,17 @@ export async function runGraphBuild(
     limits: deps.limits,
     workspaceId: deps.workspace.root,
     preset,
-    minKeywordScore: deps.pipeline?.minKeywordScore ?? DEFAULT_MIN_KEYWORD_SCORE,
+    minKeywordScore:
+      deps.pipeline?.minKeywordScore ?? DEFAULT_MIN_KEYWORD_SCORE,
     minEntityConfidence:
       deps.pipeline?.minEntityConfidence ?? DEFAULT_MIN_ENTITY_CONFIDENCE,
     documents,
     vectorIndexDeps: deps.vectorIndexDeps,
     persistResultRef,
+    removedDocumentIds: removedIds,
+    orphanNodes,
+    relationshipEngine: deps.pipeline?.relationships,
+    forceExecution: options?.forceExecution,
   });
 
   const pipeline = await runPipeline({
@@ -158,9 +149,7 @@ export async function runGraphBuild(
     logger: ctx.logger,
     signal: ctx.signal,
     executionId,
-    ...(plan.cache === undefined
-      ? {}
-      : { cache: plan.cache as CacheProvider }),
+    ...(plan.cache === undefined ? {} : { cache: plan.cache as CacheProvider }),
     ...(options?.forceExecution === undefined
       ? {}
       : { forceExecution: options.forceExecution }),

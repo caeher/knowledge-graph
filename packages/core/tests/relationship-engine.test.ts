@@ -295,7 +295,10 @@ it('ejecuta varios RelationshipProvider en la etapa del pipeline', async () => {
   });
 
   let seen:
-    | { relationships: readonly { target: string }[]; prunedRelationshipIds: string[] }
+    | {
+        relationships: readonly { target: string }[];
+        prunedRelationshipIds: string[];
+      }
     | undefined;
   const result = await runPipeline({
     pipelineId: 'rel',
@@ -348,4 +351,22 @@ it('ejecuta varios RelationshipProvider en la etapa del pipeline', async () => {
     'y',
     'z',
   ]);
+});
+
+it('une menciones no dirigidas en ambos sentidos', async () => {
+  const mention = {
+    type: 'CO_OCCURS_WITH',
+    directed: false,
+    confidence: 0.5,
+    origin: 'extracted',
+    provider: 'p',
+    method: 'pattern',
+    documentId: 'd',
+  } as const;
+  const { edges } = await synthesizeRelationships([
+    { ...mention, source: 'a', target: 'b', chunkId: 'c1' },
+    { ...mention, source: 'b', target: 'a', chunkId: 'c2' },
+  ]);
+  expect(edges).toHaveLength(1);
+  expect(edges[0]?.provenance).toHaveLength(2);
 });

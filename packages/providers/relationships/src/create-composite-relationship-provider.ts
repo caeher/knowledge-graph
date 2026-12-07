@@ -31,6 +31,19 @@ export function createCompositeRelationshipProvider(
       ? 'remote'
       : 'local',
     capabilities,
+    members,
+    scope: members.some((member) => member.scope === 'corpus')
+      ? 'corpus'
+      : 'chunk',
+
+    async prepare(
+      corpus: readonly ExtractRelationshipsInput[],
+      ctx: ProcessingContext,
+    ): Promise<void> {
+      for (const member of members) {
+        await member.prepare?.(corpus, ctx);
+      }
+    },
 
     async extract(
       input: ExtractRelationshipsInput,
@@ -41,6 +54,7 @@ export function createCompositeRelationshipProvider(
         members.map((member) => member.extract(input, ctx, callOptions)),
       );
       const mentions = batches.flatMap((batch) => batch.mentions);
+      const nodes = batches.flatMap((batch) => batch.nodes ?? []);
       const warnings: RelationshipWarning[] = batches.flatMap(
         (batch) => batch.warnings ?? [],
       );
@@ -49,6 +63,7 @@ export function createCompositeRelationshipProvider(
         documentId: input.documentId,
         chunkId: input.chunkId,
         mentions,
+        ...(nodes.length > 0 ? { nodes } : {}),
         ...(warnings.length > 0 ? { warnings } : {}),
         ...(discarded.total > 0 ? { discarded } : {}),
       };
