@@ -1,0 +1,140 @@
+import type { GraphSnapshot } from '@knowledge-graph/graph-model';
+
+import { hexToRgb } from './color.js';
+import {
+  filterSnapshot,
+  type GexfExportOptions,
+  type SerializationReport,
+} from './options.js';
+import { escapeXml } from './xml.js';
+
+export interface GexfExportResult {
+  readonly xml: string;
+  readonly report: SerializationReport;
+}
+
+function jsonAttr(value: unknown): string {
+  return escapeXml(JSON.stringify(value));
+}
+
+function attvalue(id: string, value: string): string {
+  return `<attvalue for="${escapeXml(id)}" value="${value}"/>`;
+}
+
+export function exportGexf(
+  snapshot: GraphSnapshot,
+  options: GexfExportOptions = {},
+): GexfExportResult {
+  const filtered = filterSnapshot(snapshot, options);
+  const graph = filtered.snapshot;
+  const includeMetrics = options.includeMetrics !== false;
+  const visuals = options.visuals;
+  const metricNames = new Set<string>();
+  if (includeMetrics && options.metrics !== undefined) {
+    for (const values of Object.values(options.metrics)) {
+      for (const name of Object.keys(values)) {
+        metricNames.add(name);
+      }
+    }
+  }
+
+  const nodeAttributes = [
+    `<attribute id="type" title="type" type="string"/>`,
+    `<attribute id="aliases" title="aliases" type="string"/>`,
+    `<attribute id="content" title="content" type="string"/>`,
+    `<attribute id="weight" title="weight" type="float"/>`,
+    `<attribute id="properties" title="properties" type="string"/>`,
+    `<attribute id="metadata" title="metadata" type="string"/>`,
+    `<attribute id="provenance" title="provenance" type="string"/>`,
+    `<attribute id="createdAt" title="createdAt" type="string"/>`,
+    `<attribute id="updatedAt" title="updatedAt" type="string"/>`,
+    ...[...metricNames]
+      .sort((left, right) => left.localeCompare(right))
+      .map(
+        (name) =>
+          `<attribute id="metric_${escapeXml(name)}" title="metric:${escapeXml(name)}" type="float"/>`,
+      ),
+  ];
+  const edgeAttributes = [
+    `<attribute id="type" title="type" type="string"/>`,
+    `<attribute id="confidence" title="confidence" type="float"/>`,
+    `<attribute id="directed" title="directed" type="boolean"/>`,
+    `<attribute id="properties" title="properties" type="string"/>`,
+    `<attribute id="metadata" title="metadata" type="string"/>`,
+    `<attribute id="provenance" title="provenance" type="string"/>`,
+    `<attribute id="createdAt" title="createdAt" type="string"/>`,
+    `<attribute id="updatedAt" title="updatedAt" type="string"/>`,
+  ];
+
+  const payload = jsonAttr({
+    metadata: graph.metadata,
+    communities: graph.communities,
+  });
+
+  const nodes = graph.nodes.map((node) => {
+    const values = [
+      attvalue('type', escapeXml(node.type)),
+      attvalue('aliases', jsonAttr([...node.aliases])),
+      attvalue('weight', String(node.weight)),
+      attvalue('properties', jsonAttr(node.properties)),
+      attvalue('metadata', jsonAttr(node.metadata)),
+      attvalue('provenance', jsonAttr([...node.provenance])),
+      attvalue('createdAt', escapeXml(node.createdAt)),
+      attvalue('updatedAt', escapeXml(node.updatedAt)),
+    ];
+    if (node.content !== undefined) {
+      values.push(attvalue('content', escapeXml(node.content)));
+    }
+    if (includeMetrics && options.metrics !== undefined) {
+      const metrics = options.metrics[node.id];
+      if (metrics !== undefined) {
+        for (const name of metricNames) {
+          const metric = metrics[name];
+          if (metric !== undefined && Number.isFinite(metric)) {
+            values.push(attvalue(`metric_${escapeXml(name)}`, String(metric)));
+          }
+        }
+      }
+    }
+    const viz: string[] = [];
+    const position = visuals?.positions?.[node.id];
+    if (position !== undefined) {
+      const z = position.z === undefined ? '' : ` z="${String(position.z)}"`;
+      viz.push(
+        `<viz:position x="${String(position.x)}" y="${String(position.y)}"${z}/>`,
+      );
+    }
+    const hex = visuals?.colors?.[node.id];
+    if (hex !== undefined) {
+      const rgb = hexToRgb(hex);
+      if (rgb !== undefined) {
+        viz.push(
+          `<viz:color r="${String(rgb.r)}" g="${String(rgb.g)}" b="${String(rgb.b)}"/>`,
+        );
+      }
+    }
+    const size = visuals?.sizes?.[node.id];
+    if (size !== undefined && Number.isFinite(size)) {
+      viz.push(`<viz:size value="${String(size)}"/>`);
+    }
+    return `<node id="${escapeXml(node.id)}" label="${escapeXml(node.label)}"><attvalues>${values.join('')}</attvalues>${viz.join('')}</node>`;
+  });
+
+  const edges = graph.edges.map((edge) => {
+    const values = [
+      attvalue('type', escapeXml(edge.type)),
+      attvalue('confidence', String(edge.confidence)),
+      attvalue('directed', edge.directed ? 'true' : 'false'),
+      attvalue('properties', jsonAttr(edge.properties)),
+      attvalue('metadata', jsonAttr(edge.metadata)),
+      attvalue('provenance', jsonAttr([...edge.provenance])),
+      attvalue('createdAt', escapeXml(edge.createdAt)),
+      attvalue('updatedAt', escapeXml(edge.updatedAt)),
+    ];
+    const kind = edge.directed ? 'directed' : 'undirected';
+    return `<edge id="${escapeXml(edge.id)}" source="${escapeXml(edge.source)}" target="${escapeXml(edge.target)}" type="${kind}" weight="${String(edge.weight)}"><attvalues>${values.join('')}</attvalues></edge>`;
+  });
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gexf xmlns="http://www.gexf.net/1.2draft" xmlns:viz="http://www.gexf.net/1.2draft/viz" xmlns:kg="https://knowledge-graph.dev/ns#" version="1.2"><meta><creator>knowledge-graph</creator><description>${escapeXml(graph.metadata.description ?? graph.metadata.title ?? '')}</description><kg:payload>${payload}</kg:payload></meta><graph defaultedgetype="directed" mode="static"><attributes class="node">${nodeAttributes.join('')}</attributes><attributes class="edge">${edgeAttributes.join('')}</attributes><nodes>${nodes.join('')}</nodes><edges>${edges.join('')}</edges></graph></gexf>`;
+  return { xml, report: filtered.report };
+}
