@@ -88,6 +88,13 @@ falla en tiempo de configuración si los espacios no coinciden.
 sugerido desde el `context` de un error; `createRateLimitProviderError` marca un 429 como
 `retryable` con `retryAfterMs`.
 
+## Parsers documentales (`DocumentParserProvider`)
+
+Contrato para convertir texto fuente en {@link ParsedDocument}: bloques con rangos sobre el
+original, jerarquía de secciones, enlaces (Markdown y wikilinks), etiquetas `#tema/subtema` y
+metadatos de frontmatter. `canParse()` y `parse()` reciben tipo MIME, extensión y origen;
+`selectDocumentParser()` elige un provider registrado por nombre explícito, MIME o extensión.
+
 ## Fuentes documentales (`SourceProvider`)
 
 Contrato portable para listar y leer documentos de origen (carpetas, APIs, etc.). `list()` expone

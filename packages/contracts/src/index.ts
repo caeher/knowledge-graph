@@ -116,6 +116,24 @@ export {
   type SourceListingEntry,
   type SourceProvider,
 } from './source/index.js';
+export {
+  selectDocumentParser,
+  type DocumentParserProvider,
+  type ParseDocumentInput,
+  type ParseDocumentOptions,
+  type ParseDocumentResult,
+  type ParseWarning,
+  type ParsedBlock,
+  type ParsedBlockKind,
+  type ParsedHeadingBlock,
+  type ParsedDocument,
+  type ParsedDocumentMetadata,
+  type ParsedLink,
+  type ParsedLinkKind,
+  type ParsedSection,
+  type ParsedTag,
+  type SourceTextRange,
+} from './parse/index.js';
 export { assertCapability, supports } from './provider-capabilities.js';
 export type {
   ProcessingContext,

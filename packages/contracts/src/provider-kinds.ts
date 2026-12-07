@@ -1,6 +1,7 @@
 /** Capacidades por categoría; cada issue de categoría puede ampliar su unión. */
 export type SourceCapability = 'batch' | 'incremental' | 'remote';
-export type ParserCapability = never;
+export type ParserCapability =
+  'plain-text' | 'markdown' | 'frontmatter' | 'wikilinks';
 export type ChunkingCapability = never;
 export type EntityCapability = never;
 export type KeywordCapability = never;
