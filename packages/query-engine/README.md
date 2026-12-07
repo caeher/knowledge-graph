@@ -17,8 +17,8 @@ con `engine.query()`.
 ## Consulta fluida básica
 
 Constructor inmutable encadenable: `nodes`, `where`, `neighbors`, `relationships`,
-`minConfidence`, `minWeight`, `orderBy`, `limit`, `after`, más `execute`, `stream`,
-`count`, `first` y `explain`.
+`minConfidence`, `minWeight`, `search`, `orderBy`, `limit`, `after`, más `execute`,
+`stream`, `count`, `first` y `explain`.
 
 ```ts
 const results = await engine
@@ -33,6 +33,15 @@ const results = await engine
 
 La definición serializable (`definition`) y el plan (`explain()`) indican qué fases delega
 el almacenamiento y cuáles resuelve el motor en memoria.
+
+## Búsqueda textual
+
+`.search(texto, { fields, mode, locale })` encuentra nodos por etiqueta, alias o
+contenido. Usa un índice BM25 propio (con altas, cambios y bajas) cuando el
+almacenamiento no ofrece búsqueda textual. Normaliza acentos y mayúsculas
+(`analisis` encuentra `análisis`), admite prefijos y tolerancia a errores, y
+devuelve fragmentos con la posición de cada coincidencia. Se combina con
+`nodes`, `where` y `neighbors`.
 
 ## Recorridos
 

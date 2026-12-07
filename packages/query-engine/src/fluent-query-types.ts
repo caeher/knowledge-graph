@@ -1,6 +1,11 @@
 import type { GraphStorageFilter } from '@knowledge-graph/contracts';
 import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
 
+import type {
+  GraphFluentTextSearch,
+  TextSearchHit,
+} from './text-search-types.js';
+
 /** Selector inicial de nodos en la API fluida. */
 export interface GraphFluentNodesSelector {
   readonly ids?: readonly string[] | undefined;
@@ -71,6 +76,7 @@ export interface GraphFluentQueryDefinition {
   readonly orderBy?: readonly GraphFluentOrderBy[] | undefined;
   readonly limit?: number | undefined;
   readonly after?: string | undefined;
+  readonly search?: GraphFluentTextSearch | undefined;
 }
 
 export type GraphFluentExecutionTarget = 'storage' | 'memory';
@@ -90,6 +96,11 @@ export interface GraphFluentQueryResult {
   readonly nodes: readonly GraphNode[];
   readonly edges: readonly GraphEdge[];
   readonly nextCursor?: string | undefined;
+  readonly search?:
+    | {
+        readonly matches: readonly TextSearchHit[];
+      }
+    | undefined;
 }
 
 export interface GraphFluentQueryExplain {

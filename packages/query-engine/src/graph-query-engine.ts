@@ -5,6 +5,8 @@ import {
   type FluentGraphQuery,
 } from './fluent-graph-query.js';
 import type { GraphQuerySource } from './graph-query-source.js';
+import type { GraphQueryEngineContext } from './query-engine-context.js';
+import { createTextSearchIndex } from './text-search-index.js';
 import { traverseWithNativeOrGeneric } from './generic-traversal.js';
 import { expandNeighborhood } from './neighborhoods.js';
 import { findShortestPath } from './shortest-path.js';
@@ -40,7 +42,12 @@ export interface GraphQueryEngine {
 
 export function createGraphQueryEngine(
   source: GraphQuerySource,
+  options: GraphQueryEngineContext = {},
 ): GraphQueryEngine {
+  const context: GraphQueryEngineContext = {
+    ...options,
+    textIndex: options.textIndex ?? createTextSearchIndex(),
+  };
   return {
     source,
     traverseBfs(options) {
@@ -59,7 +66,7 @@ export function createGraphQueryEngine(
       return extractSubgraphFromSource(source, options);
     },
     query() {
-      return createFluentGraphQuery(source);
+      return createFluentGraphQuery(source, {}, context);
     },
   };
 }

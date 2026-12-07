@@ -4,6 +4,23 @@ export {
   extractSubgraphFromSnapshot,
   type GraphQueryEngine,
 } from './graph-query-engine.js';
+export type {
+  GraphQueryEngineContext,
+  SemanticSearchDependencies,
+} from './query-engine-context.js';
+export {
+  createTextSearchIndex,
+  TextSearchIndex,
+} from './text-search-index.js';
+export type {
+  GraphFluentTextSearch,
+  TextSearchField,
+  TextSearchFieldWeights,
+  TextSearchHit,
+  TextSearchMode,
+  TextSearchQueryOptions,
+  TextSearchSnippet,
+} from './text-search-types.js';
 export {
   createFluentGraphQuery,
   type FluentGraphQuery,

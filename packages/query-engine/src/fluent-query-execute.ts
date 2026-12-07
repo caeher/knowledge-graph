@@ -14,6 +14,10 @@ import { parseFluentWhereClauses } from './fluent-where.js';
 import type { GraphQuerySource } from './graph-query-source.js';
 import { loadNodes } from './load-nodes.js';
 import { expandNeighborhood } from './neighborhoods.js';
+import type { GraphQueryEngineContext } from './query-engine-context.js';
+import { createTextSearchIndex } from './text-search-index.js';
+import { syncTextIndexFromSource } from './text-search-sync.js';
+import type { TextSearchHit } from './text-search-types.js';
 
 const DEFAULT_LIST_PAGE = 250;
 
@@ -44,6 +48,7 @@ export function canDelegateCount(
     source.countNodes !== undefined &&
     definition.nodes?.ids === undefined &&
     !expandsNeighbors(definition) &&
+    definition.search === undefined &&
     parseFluentWhereClauses(definition.where).fullyDelegated
   );
 }
@@ -101,9 +106,44 @@ async function selectNodes(
   return selected;
 }
 
+async function applyTextSearch(
+  source: GraphQuerySource,
+  definition: GraphFluentQueryDefinition,
+  context: GraphQueryEngineContext,
+  nodes: GraphNode[],
+): Promise<{ readonly nodes: GraphNode[]; readonly matches: TextSearchHit[] }> {
+  const search = definition.search;
+  if (search === undefined) {
+    return { nodes, matches: [] };
+  }
+  const index = context.textIndex ?? createTextSearchIndex({ locale: search.locale });
+  if (context.autoSyncTextIndex !== false) {
+    await syncTextIndexFromSource(index, source);
+  } else {
+    for (const node of nodes) {
+      index.upsert(node);
+    }
+  }
+  const allowed = new Set(nodes.map((node) => node.id));
+  const hits = index
+    .search(search.text, {
+      ...(search.fields === undefined ? {} : { fields: search.fields }),
+      ...(search.mode === undefined ? {} : { mode: search.mode }),
+      ...(search.locale === undefined ? {} : { locale: search.locale }),
+      ...(search.minScore === undefined ? {} : { minScore: search.minScore }),
+    })
+    .filter((hit) => allowed.has(hit.nodeId));
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const ranked = hits
+    .map((hit) => byId.get(hit.nodeId))
+    .filter((node): node is GraphNode => node !== undefined);
+  return { nodes: ranked, matches: hits };
+}
+
 export async function executeFluentQueryDefinition(
   source: GraphQuerySource,
   definition: GraphFluentQueryDefinition,
+  context: GraphQueryEngineContext = {},
 ): Promise<GraphFluentQueryResult> {
   const { limit, after } = definition;
   if (limit !== undefined && (!Number.isInteger(limit) || limit < 0)) {
@@ -114,6 +154,9 @@ export async function executeFluentQueryDefinition(
   assertNotCancelled(source.signal);
 
   let nodes = await selectNodes(source, definition);
+  const searched = await applyTextSearch(source, definition, context, nodes);
+  nodes = searched.nodes;
+  const searchMatches = searched.matches;
   let edges: readonly GraphEdge[] = [];
   if (expandsNeighbors(definition) && nodes.length > 0) {
     const neighborhood = await expandNeighborhood(source, {
@@ -133,8 +176,18 @@ export async function executeFluentQueryDefinition(
   }
 
   const order = createNodeOrder(definition.orderBy);
-  const sorted = order.sort(nodes);
-  const start = after === undefined ? 0 : order.startAfter(sorted, after);
+  const relevanceOrder =
+    definition.search !== undefined && (definition.orderBy?.length ?? 0) === 0;
+  const sorted = relevanceOrder ? nodes : order.sort(nodes);
+  const start =
+    after === undefined
+      ? 0
+      : relevanceOrder
+        ? (() => {
+            const index = sorted.findIndex((node) => node.id === after);
+            return index === -1 ? sorted.length : index + 1;
+          })()
+        : order.startAfter(sorted, after);
   const end =
     limit === undefined
       ? sorted.length
@@ -153,7 +206,8 @@ export async function executeFluentQueryDefinition(
     return completedAt >= start && completedAt < end;
   });
 
-  return {
+  const pageIds = new Set(page.map((node) => node.id));
+  const result: GraphFluentQueryResult = {
     nodes: page,
     edges: pageEdges,
     nextCursor:
@@ -161,12 +215,22 @@ export async function executeFluentQueryDefinition(
         ? order.cursorOf(last)
         : undefined,
   };
+  if (definition.search !== undefined) {
+    return {
+      ...result,
+      search: {
+        matches: searchMatches.filter((hit) => pageIds.has(hit.nodeId)),
+      },
+    };
+  }
+  return result;
 }
 
 /** Total de nodos que cumplen la consulta, sin tener en cuenta la paginación. */
 export async function countFluentQueryDefinition(
   source: GraphQuerySource,
   definition: GraphFluentQueryDefinition,
+  context: GraphQueryEngineContext = {},
 ): Promise<number> {
   assertNotCancelled(source.signal);
   if (canDelegateCount(source, definition)) {
@@ -176,19 +240,28 @@ export async function countFluentQueryDefinition(
       limit: Number.MAX_SAFE_INTEGER,
     });
   }
-  const result = await executeFluentQueryDefinition(source, {
-    ...definition,
-    limit: undefined,
-    after: undefined,
-  });
+  const result = await executeFluentQueryDefinition(
+    source,
+    {
+      ...definition,
+      limit: undefined,
+      after: undefined,
+    },
+    context,
+  );
   return result.nodes.length;
 }
 
 export async function* streamFluentQueryDefinition(
   source: GraphQuerySource,
   definition: GraphFluentQueryDefinition,
+  context: GraphQueryEngineContext = {},
 ): AsyncGenerator<GraphNode> {
-  const result = await executeFluentQueryDefinition(source, definition);
+  const result = await executeFluentQueryDefinition(
+    source,
+    definition,
+    context,
+  );
   for (const node of result.nodes) {
     assertNotCancelled(source.signal);
     yield node;

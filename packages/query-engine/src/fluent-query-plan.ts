@@ -60,6 +60,15 @@ export function planFluentQuery(
     }
   }
 
+  if (definition.search !== undefined) {
+    steps.push({
+      id: 'text-search',
+      description:
+        'Buscar por nombre, alias o contenido con BM25, prefijos y tolerancia a acentos.',
+      target: 'memory',
+    });
+  }
+
   if (expandsNeighbors(definition)) {
     steps.push({
       id: 'expand-neighbors',
