@@ -7,7 +7,10 @@ export type ParserCapability =
   | 'wikilinks'
   | 'html'
   | 'readability'
-  | 'metadata';
+  | 'metadata'
+  | 'pdf'
+  | 'docx'
+  | 'pagination';
 export type ChunkingCapability = never;
 export type EntityCapability = never;
 export type KeywordCapability = never;
