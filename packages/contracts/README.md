@@ -144,6 +144,26 @@ Cada colección fija `model`, `dimensions`, `metric` (`cosine`, `dot`, `euclidea
 
 La suite reutilizable vive en `@knowledge-graph/testing` (`defineVectorStorageConformanceSuite`).
 
+## Modelos de lenguaje (`LlmProvider`)
+
+Contrato portable para generación, streaming opcional, salida estructurada y métricas de
+tokens sin acoplar OpenAI, Ollama u otros SDK.
+
+- Operaciones: `generate`, `generateStream` (si declara `streaming`) y
+  `generateStructured` (si declara `structured_output`).
+- Salida estructurada: modo `json_schema` nativo del proveedor o modo `instructions` con
+  validación mediante {@link StandardSchema}.
+- {@link renderDelimitedDocumentMessages} y {@link wrapUntrustedDocumentContent} separan
+  instrucciones fijas del contenido documental delimitado (mitigación estructural frente a
+  prompt injection; no sustituye validación de esquema ni citas).
+- {@link buildLlmResultCacheKey} incluye la versión del prompt en el material hasheado.
+- {@link LlmInvocationBudgetTracker} limita llamadas y tokens por ejecución.
+- {@link createRecordedLlmProvider} ofrece respuestas grabadas deterministas para pruebas.
+
+El núcleo expone {@link invokeStructuredLlm} en `@knowledge-graph/core` para validar,
+reintentar reparaciones acotadas y rechazar evidencia no presente en el texto fuente antes
+de devolver un valor al pipeline.
+
 ## Caché (`CacheProvider`)
 
 Contrato portable para reutilizar resultados costosos (embeddings, extracciones LLM, etc.)

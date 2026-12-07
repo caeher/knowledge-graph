@@ -65,3 +65,14 @@ export {
   createStructuredLogger,
   type StructuredLoggerOptions,
 } from './structured-logger.js';
+export {
+  invokeStructuredLlm,
+  type InvokeStructuredLlmInput,
+  type InvokeStructuredLlmOptions,
+} from './llm/invoke-structured-llm.js';
+export type {
+  EvidenceQuoteExtractor,
+  StructuredLlmInvocationReport,
+  StructuredLlmInvocationResult,
+  StructuredLlmOutcome,
+} from './llm/structured-llm-types.js';
