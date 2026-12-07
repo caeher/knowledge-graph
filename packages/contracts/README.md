@@ -88,6 +88,24 @@ falla en tiempo de configuración si los espacios no coinciden.
 sugerido desde el `context` de un error; `createRateLimitProviderError` marca un 429 como
 `retryable` con `retryAfterMs`.
 
+## Almacenamiento de grafo (`GraphStorageProvider`)
+
+Contrato portable para persistir nodos, aristas, comunidades, metadatos de documentos y
+métricas sin acoplar SQL, Cypher ni motores concretos. Todas las operaciones reciben
+`ProcessingContext` para aislar datos por `workspace.root`.
+
+- Operaciones por lotes: upsert, lectura, eliminación, conteos, listados paginados por
+  cursor e iteradores asíncronos.
+- Consultas: vecinos, recorrido (`traverse`), filtros sobre `properties`, `metadata` o
+  `content` mediante `GraphStorageFilter`.
+- Capacidades declaradas (`GraphStorageCapability`): `transactions`, `native-traversal`,
+  `full-text-search`, `durable`, `strong-consistency` y `cascade-delete`.
+- `beginTransaction` y `searchText` exigen la capacidad correspondiente; de lo contrario
+  lanzan `KnowledgeGraphUnsupportedCapabilityError`.
+
+La suite reutilizable vive en `@knowledge-graph/testing` (`defineGraphStorageConformanceSuite`),
+no en este paquete, para mantener `contracts` libre de dependencias de prueba pesadas.
+
 ## Dependencias
 
 Depende de `@knowledge-graph/graph-model` solo para tipos JSON en serialización segura.

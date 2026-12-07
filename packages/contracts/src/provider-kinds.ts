@@ -11,7 +11,13 @@ export type SimilarityCapability = never;
 export type CommunityCapability = never;
 export type AnalyticsCapability = never;
 export type EntityResolutionCapability = never;
-export type GraphStorageCapability = never;
+export type GraphStorageCapability =
+  | 'transactions'
+  | 'native-traversal'
+  | 'full-text-search'
+  | 'durable'
+  | 'strong-consistency'
+  | 'cascade-delete';
 export type VectorStorageCapability = never;
 export type LayoutCapability = never;
 export type SerializationCapability = never;

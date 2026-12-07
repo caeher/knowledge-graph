@@ -1,0 +1,40 @@
+export {
+  isGraphStorageFilterScalar,
+  matchesGraphStorageFilter,
+  readGraphStorageField,
+  type GraphStorageFieldRef,
+  type GraphStorageFieldScope,
+  type GraphStorageFilter,
+  type GraphStorageFilterScalar,
+} from './graph-storage-filter.js';
+export type { GraphStorageProvider } from './graph-storage-provider.js';
+export {
+  assertGraphStorageFullTextCapability,
+  assertGraphStorageNativeTraversalCapability,
+  assertGraphStorageTransactionCapability,
+  throwGraphStorageUnsupportedCapability,
+} from './graph-storage-guards.js';
+export type {
+  GraphDocumentMetadata,
+  GraphDocumentMetadataInput,
+  GraphStorageBeginTransactionOptions,
+  GraphStorageCommunityInput,
+  GraphStorageCommunityRecord,
+  GraphStorageConsistencyLevel,
+  GraphStorageDeleteNodesOptions,
+  GraphStorageListCommunitiesQuery,
+  GraphStorageListDocumentsQuery,
+  GraphStorageListEdgesQuery,
+  GraphStorageListNodesQuery,
+  GraphStorageMetadataInput,
+  GraphStorageMetadataRecord,
+  GraphStorageMetrics,
+  GraphStorageNeighborDirection,
+  GraphStorageNeighborsQuery,
+  GraphStorageNeighborsResult,
+  GraphStoragePage,
+  GraphStorageTextSearchQuery,
+  GraphStorageTransaction,
+  GraphStorageTraversalQuery,
+  GraphStorageTraversalStep,
+} from './graph-storage-types.js';
