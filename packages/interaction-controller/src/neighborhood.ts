@@ -19,17 +19,18 @@ function adjacencyBoth(
   return neighbors;
 }
 
-/** Nodos a distancia ≤ `depth` de cualquiera de las semillas, en ambas direcciones. */
+/** Nodos a distancia ≤ `depth` de las semillas, más los vecinos de los expandidos. */
 export function neighborhoodNodeIds(
   snapshot: GraphSnapshot,
   seedIds: readonly string[],
   depth: number,
+  expandedIds: readonly string[] = [],
 ): ReadonlySet<string> {
   const seeds = [...new Set(seedIds)].filter((id) =>
     snapshot.nodes.some((node) => node.id === id),
   );
   const visited = new Set<string>(seeds);
-  if (seeds.length === 0 || depth <= 0) {
+  if (seeds.length === 0) {
     return visited;
   }
   const neighbors = adjacencyBoth(snapshot);
@@ -48,6 +49,16 @@ export function neighborhoodNodeIds(
     frontier = next;
     if (frontier.length === 0) {
       break;
+    }
+  }
+  // Un nodo expandido muestra sus vecinos aunque estén más lejos. El recorrido
+  // incluye los que se añaden, así que las expansiones se encadenan.
+  const expanded = new Set(expandedIds);
+  for (const nodeId of visited) {
+    if (expanded.has(nodeId)) {
+      for (const neighborId of neighbors.get(nodeId) ?? []) {
+        visited.add(neighborId);
+      }
     }
   }
   return visited;

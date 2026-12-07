@@ -8,6 +8,8 @@ import {
   normalizeEdgeInput,
   normalizeNodeInput,
 } from '@knowledge-graph/graph-model';
+import { widestFirst } from './filters.js';
+import { compareIds } from './ids.js';
 
 export const COMMUNITY_AGGREGATE_PREFIX = 'community:';
 
@@ -48,31 +50,16 @@ interface MappedEdge {
 }
 
 function summarizeGroup(group: readonly MappedEdge[]): GraphEdge {
-  const first = group[0];
-  if (first === undefined) {
-    throw new Error('Cannot summarize an empty edge group.');
-  }
-  if (
-    group.length === 1 &&
-    first.source === first.edge.source &&
-    first.target === first.edge.target
-  ) {
-    return first.edge;
-  }
-  const directed = group.every((item) => item.edge.directed);
-  const weight = group.reduce((sum, item) => sum + item.edge.weight, 0);
-  const confidence = group.reduce(
-    (max, item) => Math.max(max, item.edge.confidence),
-    0,
-  );
+  const { source, target, edge } = group[0]!;
+  const key = [source, target, edge.type, edge.directed ? 'out' : 'both'];
   return normalizeEdgeInput({
-    id: `agg:${first.source}:${first.target}:${first.edge.type}`,
-    source: first.source,
-    target: first.target,
-    type: first.edge.type,
-    directed,
-    weight,
-    confidence,
+    id: `agg:${key.map(encodeURIComponent).join(':')}`,
+    source,
+    target,
+    type: edge.type,
+    directed: edge.directed,
+    weight: group.reduce((sum, item) => sum + item.edge.weight, 0),
+    confidence: Math.max(...group.map((item) => item.edge.confidence)),
     metadata: {
       kind: 'community-aggregate',
       edgeIds: group.map((item) => item.edge.id),
@@ -80,24 +67,32 @@ function summarizeGroup(group: readonly MappedEdge[]): GraphEdge {
   });
 }
 
+/** Resume las relaciones de un agregado; las demás se entregan sin cambios. */
 export function summarizeMappedEdges(
   mapped: readonly MappedEdge[],
 ): readonly GraphEdge[] {
   const groups = new Map<string, MappedEdge[]>();
-  for (const item of mapped) {
-    const key = `${item.source}\0${item.target}\0${item.edge.type}`;
-    const group = groups.get(key);
-    if (group === undefined) {
-      groups.set(key, [item]);
-    } else {
-      group.push(item);
-    }
-  }
   const edges: GraphEdge[] = [];
+  for (const item of mapped) {
+    const { edge } = item;
+    if (item.source === edge.source && item.target === edge.target) {
+      edges.push(edge);
+      continue;
+    }
+    // Sin dirección, A–B y B–A son la misma relación.
+    const [source, target] =
+      edge.directed || compareIds(item.source, item.target) <= 0
+        ? [item.source, item.target]
+        : [item.target, item.source];
+    const key = JSON.stringify([source, target, edge.type, edge.directed]);
+    const group = groups.get(key) ?? [];
+    group.push({ source, target, edge });
+    groups.set(key, group);
+  }
   for (const group of groups.values()) {
     edges.push(summarizeGroup(group));
   }
-  return edges.sort((left, right) => left.id.localeCompare(right.id));
+  return edges.sort((left, right) => compareIds(left.id, right.id));
 }
 
 export function collapsedMembership(
@@ -111,14 +106,19 @@ export function collapsedMembership(
   const memberToAggregate = new Map<string, string>();
   const aggregates: GraphNode[] = [];
   const nodesById = new Map(snapshot.nodes.map((node) => [node.id, node]));
-  for (const community of snapshot.communities) {
+  // En una jerarquía, la comunidad más amplia absorbe a las que contiene.
+  for (const community of widestFirst(snapshot.communities)) {
     if (!collapsedCommunityIds.has(community.id)) {
       continue;
     }
     const members = community.memberNodeIds
       .map((id) => nodesById.get(id))
       .filter((node): node is GraphNode => {
-        return node !== undefined && visibleNodeIds.has(node.id);
+        return (
+          node !== undefined &&
+          visibleNodeIds.has(node.id) &&
+          !memberToAggregate.has(node.id)
+        );
       });
     if (members.length === 0) {
       continue;

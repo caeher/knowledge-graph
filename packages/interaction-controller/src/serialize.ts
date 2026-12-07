@@ -35,13 +35,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function asSequence(value: unknown): readonly string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+}
+
 function asStringArray(value: unknown): readonly string[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  return uniqueSorted(
-    value.filter((item): item is string => typeof item === 'string'),
-  );
+  return uniqueSorted(asSequence(value));
 }
 
 function asOrigins(value: unknown): readonly ProvenanceOrigin[] {
@@ -162,7 +163,7 @@ export function parseInteractionState(value: unknown): InteractionState {
       typeof depthRaw === 'number' && Number.isFinite(depthRaw)
         ? Math.max(0, Math.floor(depthRaw))
         : 1,
-    highlightedPath: asStringArray(nested.highlightedPath),
+    highlightedPath: asSequence(nested.highlightedPath),
     highlightedNeighbors: asStringArray(nested.highlightedNeighbors),
     viewport: parseViewport(nested.viewport),
     collapsedCommunityIds: asStringArray(nested.collapsedCommunityIds),

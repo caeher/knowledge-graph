@@ -1,4 +1,7 @@
-import type { GraphSnapshot, ProvenanceOrigin } from '@knowledge-graph/graph-model';
+import type {
+  GraphSnapshot,
+  ProvenanceOrigin,
+} from '@knowledge-graph/graph-model';
 
 export interface InteractionViewport {
   readonly x: number;

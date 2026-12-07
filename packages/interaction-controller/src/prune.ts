@@ -167,9 +167,7 @@ export function mergeFilters(
             uniqueSorted(patch.origins),
           ) as InteractionFilters['origins']),
     weight:
-      patch.weight === undefined
-        ? current.weight
-        : resolveRange(patch.weight),
+      patch.weight === undefined ? current.weight : resolveRange(patch.weight),
     confidence:
       patch.confidence === undefined
         ? current.confidence

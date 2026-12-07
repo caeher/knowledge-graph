@@ -58,7 +58,10 @@ describe('visible projection', () => {
   it('filters by node type, relation type, community, weight, confidence and origin', () => {
     const graph = richGraph();
     const byType = createInteractionController({ graph });
-    byType.dispatch({ type: 'set-filters', filters: { nodeTypes: ['person'] } });
+    byType.dispatch({
+      type: 'set-filters',
+      filters: { nodeTypes: ['person'] },
+    });
     expect(nodeIds(byType.project())).toEqual(['n-a', 'n-b', 'n-e']);
     assertNoDanglingRelation(byType.project());
 

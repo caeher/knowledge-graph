@@ -1,5 +1,10 @@
+/** Orden por código, igual en cualquier idioma del sistema. */
+export function compareIds(left: string, right: string): number {
+  return left < right ? -1 : Number(left > right);
+}
+
 export function uniqueSorted(ids: readonly string[]): readonly string[] {
-  return [...new Set(ids)].sort((left, right) => left.localeCompare(right));
+  return [...new Set(ids)].sort(compareIds);
 }
 
 export function reuseIds(

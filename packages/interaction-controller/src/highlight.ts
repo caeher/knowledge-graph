@@ -4,6 +4,7 @@ import {
   findShortestPath,
   type GraphQuerySource,
 } from '@knowledge-graph/query-engine';
+import { compareIds } from './ids.js';
 
 export async function neighborIdsFor(
   source: GraphQuerySource,
@@ -22,7 +23,7 @@ export async function neighborIdsFor(
   return neighborhood.nodes
     .map((node) => node.id)
     .filter((id) => !seeds.has(id))
-    .sort((left, right) => left.localeCompare(right));
+    .sort(compareIds);
 }
 
 export async function pathIdsFor(
@@ -57,5 +58,5 @@ export function searchNodeIds(
       return node.aliases.some((alias) => alias.toLowerCase().includes(needle));
     })
     .map((node) => node.id)
-    .sort((left, right) => left.localeCompare(right));
+    .sort(compareIds);
 }

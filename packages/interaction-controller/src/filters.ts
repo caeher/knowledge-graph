@@ -8,15 +8,42 @@ import type {
 
 import { inRange } from './range.js';
 import type { InteractionFilters, InteractionNumericRange } from './types.js';
+import { compareIds } from './ids.js';
+
+function levelOf(community: Community): number {
+  const level = community.properties['level'];
+  return typeof level === 'number' ? level : 0;
+}
+
+/** Las comunidades de nivel superior van antes que las que contienen. */
+export function widestFirst(
+  communities: readonly Community[],
+): readonly Community[] {
+  return [...communities].sort(
+    (left, right) =>
+      levelOf(right) - levelOf(left) || compareIds(left.id, right.id),
+  );
+}
+
+/** Miembros de las comunidades pedidas, o `undefined` si no se filtra. */
+export function communityMembers(
+  communities: readonly Community[],
+  communityIds: readonly string[],
+): ReadonlySet<string> | undefined {
+  return communityIds.length === 0
+    ? undefined
+    : new Set(
+        communities
+          .filter((community) => communityIds.includes(community.id))
+          .flatMap((community) => community.memberNodeIds),
+      );
+}
 
 export function communityByNodeId(
   communities: readonly Community[],
 ): ReadonlyMap<string, string> {
   const assigned = new Map<string, string>();
-  const ordered = [...communities].sort((left, right) =>
-    left.id.localeCompare(right.id),
-  );
-  for (const community of ordered) {
+  for (const community of widestFirst(communities)) {
     for (const nodeId of community.memberNodeIds) {
       if (!assigned.has(nodeId)) {
         assigned.set(nodeId, community.id);
@@ -46,7 +73,8 @@ function confidenceValue(
     if (entry.confidence === undefined) {
       continue;
     }
-    max = max === undefined ? entry.confidence : Math.max(max, entry.confidence);
+    max =
+      max === undefined ? entry.confidence : Math.max(max, entry.confidence);
   }
   return max ?? fallback;
 }
@@ -62,7 +90,7 @@ export function nodePassesFilters(
   node: GraphNode,
   filters: InteractionFilters,
   hiddenNodeIds: ReadonlySet<string>,
-  communityByNode: ReadonlyMap<string, string>,
+  members: ReadonlySet<string> | undefined,
 ): boolean {
   if (hiddenNodeIds.has(node.id)) {
     return false;
@@ -73,14 +101,8 @@ export function nodePassesFilters(
   if (filters.nodeIds.length > 0 && !filters.nodeIds.includes(node.id)) {
     return false;
   }
-  if (filters.communityIds.length > 0) {
-    const communityId = communityByNode.get(node.id);
-    if (
-      communityId === undefined ||
-      !filters.communityIds.includes(communityId)
-    ) {
-      return false;
-    }
+  if (members !== undefined && !members.has(node.id)) {
+    return false;
   }
   if (!inRange(node.weight, filters.weight)) {
     return false;
