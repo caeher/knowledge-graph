@@ -33,6 +33,8 @@ export interface PipelineDocument {
 
 export interface PipelineChunk {
   readonly id: string;
+  /** Hash del texto del chunk; si cambia, solo se invalidan etapas de ese chunk. */
+  readonly contentHash?: string | undefined;
 }
 
 /** Contexto del elemento actual cuando el ámbito no es global. */

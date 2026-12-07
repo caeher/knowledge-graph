@@ -7,6 +7,7 @@ import type {
   ProcessingContext,
   ProviderLogger,
 } from '@knowledge-graph/contracts';
+import { sha256Hex } from '@knowledge-graph/graph-model';
 
 import { mapWithConcurrency } from './concurrency.js';
 import { createExecutionId } from './execution-id.js';
@@ -24,6 +25,7 @@ import {
 } from './stage-cache.js';
 import type {
   AnyStageDefinition,
+  PipelineChunk,
   PipelineDocument,
   PipelineExecutionReport,
   PipelineItemError,
@@ -102,8 +104,8 @@ function createWorkItems(
         document,
         item: { kind: 'document', documentId: document.id },
       }));
-    case 'chunk':
-      return documents.flatMap((document) =>
+    case 'chunk': {
+      const declared = documents.flatMap((document) =>
         (document.chunks ?? []).map((chunk) => ({
           progress,
           document,
@@ -114,11 +116,144 @@ function createWorkItems(
           },
         })),
       );
+      if (declared.length > 0) {
+        return declared;
+      }
+      // Se expanden tras la etapa de chunk, a partir de sus artefactos.
+      return documents.map((document) => ({
+        progress,
+        document,
+        item: undefined,
+      }));
+    }
     default: {
       const _exhaustive: never = scope;
       return _exhaustive;
     }
   }
+}
+
+function readChunksFromStageOutput(output: unknown): readonly { readonly id: string; readonly text?: string }[] {
+  if (output === null || typeof output !== 'object') {
+    return [];
+  }
+  const record = output as Record<string, unknown>;
+  const nested = record['chunking'];
+  const rawChunks =
+    nested !== null && typeof nested === 'object' && 'chunks' in nested
+      ? (nested as { chunks: unknown }).chunks
+      : record['chunks'];
+  if (!Array.isArray(rawChunks)) {
+    return [];
+  }
+  const chunks: { id: string; text?: string }[] = [];
+  for (const entry of rawChunks) {
+    if (entry === null || typeof entry !== 'object' || !('id' in entry)) {
+      continue;
+    }
+    const id = (entry as { id: unknown }).id;
+    if (typeof id !== 'string') {
+      continue;
+    }
+    const text = (entry as { text?: unknown }).text;
+    chunks.push({
+      id,
+      ...(typeof text === 'string' ? { text } : {}),
+    });
+  }
+  return chunks;
+}
+
+async function toPipelineChunks(
+  chunks: readonly { readonly id: string; readonly text?: string }[],
+): Promise<PipelineChunk[]> {
+  return Promise.all(
+    chunks.map(async (chunk) => ({
+      id: chunk.id,
+      ...(chunk.text === undefined
+        ? {}
+        : { contentHash: await sha256Hex(chunk.text) }),
+    })),
+  );
+}
+
+function countWorkByDocument(items: readonly WorkItem[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const work of items) {
+    if (work.document === undefined) {
+      continue;
+    }
+    counts.set(work.document.id, (counts.get(work.document.id) ?? 0) + 1);
+  }
+  return counts;
+}
+
+function adjustPendingCounts(
+  pending: Map<string, number>,
+  original: readonly WorkItem[],
+  expanded: readonly WorkItem[],
+): void {
+  const before = countWorkByDocument(original);
+  const after = countWorkByDocument(expanded);
+  const ids = new Set([...before.keys(), ...after.keys()]);
+  for (const id of ids) {
+    const delta = (after.get(id) ?? 0) - (before.get(id) ?? 0);
+    if (delta !== 0) {
+      pending.set(id, (pending.get(id) ?? 0) + delta);
+    }
+  }
+}
+
+async function expandChunkWorkItems(
+  level: readonly WorkItem[],
+  artifacts: StageArtifactStore,
+): Promise<WorkItem[]> {
+  const expanded: WorkItem[] = [];
+  for (const work of level) {
+    if (
+      work.progress.stage.scope !== 'chunk' ||
+      work.item?.kind === 'chunk'
+    ) {
+      expanded.push(work);
+      continue;
+    }
+    const document = work.document;
+    if (document === undefined) {
+      continue;
+    }
+    let chunks: PipelineChunk[] = document.chunks ? [...document.chunks] : [];
+    if (chunks.length === 0) {
+      for (const dependency of work.progress.stage.dependsOn ?? []) {
+        const output = artifacts.getDependencyInput(
+          dependency,
+          'document',
+          document.id,
+        );
+        const discovered = readChunksFromStageOutput(output);
+        if (discovered.length > 0) {
+          chunks = await toPipelineChunks(discovered);
+          break;
+        }
+      }
+    }
+    if (chunks.length === 0) {
+      work.progress.skipped += 1;
+      continue;
+    }
+    const withChunks: PipelineDocument = { ...document, chunks };
+    for (const chunk of chunks) {
+      expanded.push({
+        progress: work.progress,
+        document: withChunks,
+        item: {
+          kind: 'chunk',
+          documentId: document.id,
+          chunkId: chunk.id,
+        },
+      });
+    }
+  }
+  return expanded;
 }
 
 function toStats(progress: StageProgress): StageExecutionStats {
@@ -387,8 +522,10 @@ export async function runPipeline(
     };
 
     for (const level of levels) {
+      const expanded = await expandChunkWorkItems(level, artifacts);
+      adjustPendingCounts(pendingByDocument, level, expanded);
       await mapWithConcurrency(
-        level,
+        expanded,
         options.concurrency ?? DEFAULT_CONCURRENCY,
         signal,
         runWorkItem,

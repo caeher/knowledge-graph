@@ -7,6 +7,7 @@ import {
   createStructuredLogger,
   type BindingsLogger,
   type GraphBuildReport,
+  type GraphSyncReport,
   type KnowledgeGraph,
 } from '../src/index.js';
 
@@ -51,5 +52,11 @@ test('ProviderRegistry.get is typed by provider kind', () => {
 test('KnowledgeGraph.build returns a GraphBuildReport', () => {
   expectTypeOf<KnowledgeGraph['build']>().returns.toEqualTypeOf<
     Promise<GraphBuildReport>
+  >();
+});
+
+test('KnowledgeGraph.sync returns a GraphSyncReport', () => {
+  expectTypeOf<KnowledgeGraph['sync']>().returns.toEqualTypeOf<
+    Promise<GraphSyncReport>
   >();
 });

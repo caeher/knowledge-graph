@@ -47,6 +47,20 @@ const report = await graph.ingest({ source: 'filesystem' });
 Los archivos que superan `graph.limits.maxDocumentBytes` se omiten y figuran en el informe como
 `skipped` sin leer el contenido cuando el listado ya conoce el tamaño.
 
+### Sincronización incremental
+
+`graph.sync(source)` compara primero la huella del listado (checksum, mtime y tamaño) y, si
+cambia, el hash de contenido. Clasifica cada documento como `added`, `updated`, `moved`,
+`unchanged` o `removed`, emite `document:added` / `document:updated` / `document:removed` y
+deja el pipeline y los embeddings para que `graph.build()` reprocese solo los fragmentos
+afectados. Un listado incompleto no se interpreta como bajas. `dryRun: true` clasifica sin
+escribir.
+
+```ts
+const preview = await graph.sync('filesystem', { dryRun: true });
+const applied = await graph.sync({ source: 'filesystem' });
+```
+
 ## Construcción manual
 
 `graph.nodes` y `graph.edges` exponen `add`, `addMany`, `upsert`, `get`, `update`, `remove` y

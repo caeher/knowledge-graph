@@ -13,6 +13,8 @@ import {
   type VectorRecord,
   type VectorStorageProvider,
 } from '@knowledge-graph/contracts';
+import { sha256Hex } from '@knowledge-graph/graph-model';
+
 import { createExecutionId } from '../execution-id.js';
 import type { ProviderExecutor } from '../provider-executor-types.js';
 import type { ProviderRegistry } from '../provider-registry-types.js';
@@ -186,6 +188,7 @@ async function upsertIndexedVectors(
   items: readonly VectorIndexItem[],
   vectors: readonly (readonly number[])[],
   ctx: ProcessingContext,
+  hashes: readonly string[],
 ): Promise<void> {
   const records: VectorRecord[] = items.map((item, index) => ({
     id: item.id,
@@ -194,7 +197,8 @@ async function upsertIndexedVectors(
       workspaceRoot: ctx.workspace.root,
       nodeKind: item.nodeKind,
       nodeId: item.id,
-      ...(item.documentId !== undefined ? { documentId: item.documentId } : {}),
+      ...(item.documentId === undefined ? {} : { documentId: item.documentId }),
+      contentHash: hashes[index] ?? '',
     },
   }));
   await vectorStorage.upsert(collection, records, ctx);
@@ -234,20 +238,58 @@ export async function indexVectorItems(
     deriveEmbeddingCollectionName(embedding.embeddingVectorSpace);
   await ensureCollection(vectorStorage, targetCollection, embedding, ctx);
 
-  const embedResult = await embedTextsWithCache(
-    embedding,
-    items.map((item) => ({ text: item.text, kind: 'document' as const })),
-    ctx,
-    { cache, executor: deps.executor, limits: deps.limits },
+  const hashes = await Promise.all(
+    items.map((item) => sha256Hex(item.text)),
   );
+  const existing =
+    items.length === 0
+      ? []
+      : await vectorStorage.get(
+          targetCollection,
+          items.map((item) => item.id),
+          ctx,
+        );
+  const pendingItems: VectorIndexItem[] = [];
+  const pendingHashes: string[] = [];
+  for (let index = 0; index < items.length; index += 1) {
+    const stored = existing[index];
+    const hash = hashes[index] ?? '';
+    if (
+      stored !== undefined &&
+      stored.metadata['contentHash'] === hash &&
+      stored.vector.length > 0
+    ) {
+      continue;
+    }
+    pendingItems.push(items[index]!);
+    pendingHashes.push(hash);
+  }
 
-  await upsertIndexedVectors(
-    vectorStorage,
-    targetCollection,
-    items,
-    embedResult.vectors,
-    ctx,
-  );
+  let embeddingCalls = 0;
+  let cacheHits = 0;
+  let uniqueTextsEmbedded = 0;
+  if (pendingItems.length > 0) {
+    const embedResult = await embedTextsWithCache(
+      embedding,
+      pendingItems.map((item) => ({
+        text: item.text,
+        kind: 'document' as const,
+      })),
+      ctx,
+      { cache, executor: deps.executor, limits: deps.limits },
+    );
+    embeddingCalls = embedResult.embeddingCalls;
+    cacheHits = embedResult.cacheHits;
+    uniqueTextsEmbedded = embedResult.uniqueTextsEmbedded;
+    await upsertIndexedVectors(
+      vectorStorage,
+      targetCollection,
+      pendingItems,
+      embedResult.vectors,
+      ctx,
+      pendingHashes,
+    );
+  }
 
   const vectorSpace = toVectorCollectionVectorSpace(
     embedding.embeddingVectorSpace,
@@ -264,9 +306,9 @@ export async function indexVectorItems(
   return {
     collection: targetCollection,
     indexed: items.length,
-    embeddingCalls: embedResult.embeddingCalls,
-    cacheHits: embedResult.cacheHits,
-    uniqueTextsEmbedded: embedResult.uniqueTextsEmbedded,
+    embeddingCalls,
+    cacheHits,
+    uniqueTextsEmbedded,
   };
 }
 
@@ -374,6 +416,7 @@ export async function reindexVectorItems(
       batch,
       embedResult.vectors,
       ctx,
+      await Promise.all(batch.map((item) => sha256Hex(item.text))),
     );
     indexed += batch.length;
     for (const item of batch) {

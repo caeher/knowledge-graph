@@ -178,6 +178,35 @@ describe('vector indexing', () => {
     expect(resumed.indexed).toBeGreaterThan(0);
   });
 
+  it('no reembeddea chunks cuyo contentHash no cambió', async () => {
+    const harness = await createHarness('ws-skip-hash', SPACE_A);
+    const items = [
+      { id: 'c0', text: 'alpha', nodeKind: 'chunk' as const, documentId: 'd1' },
+      { id: 'c1', text: 'beta', nodeKind: 'chunk' as const, documentId: 'd1' },
+    ];
+    await indexVectorItems(harness.deps, items, harness.ctx);
+    expect(harness.getCalls()).toBe(1);
+
+    const cache = harness.graph.requireProvider('cache') as CacheProvider;
+    await cache.invalidateByTags(
+      ['kind:embedding'],
+      { namespace: 'embedding-results' },
+      harness.ctx,
+    );
+    await indexVectorItems(harness.deps, items, harness.ctx);
+    expect(harness.getCalls()).toBe(1);
+
+    await indexVectorItems(
+      harness.deps,
+      [
+        items[0]!,
+        { id: 'c1', text: 'gamma', nodeKind: 'chunk', documentId: 'd1' },
+      ],
+      harness.ctx,
+    );
+    expect(harness.getCalls()).toBe(2);
+  });
+
   it('expone la etapa de pipeline vector-index', async () => {
     const harness = await createHarness('ws-stage', SPACE_A);
     const stage = createVectorIndexStage(harness.deps);

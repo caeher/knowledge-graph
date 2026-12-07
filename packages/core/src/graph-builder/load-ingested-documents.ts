@@ -10,6 +10,7 @@ import type { PipelineDocument } from '@knowledge-graph/pipeline';
 import {
   INGEST_BODY_METADATA_KEY,
   INGEST_TYPE_METADATA_KEY,
+  REMOVED_DOCUMENT_STATUS,
 } from './ingest-document-keys.js';
 
 export interface LoadedIngestDocument {
@@ -44,6 +45,9 @@ function originFrom(metadata: GraphDocumentMetadata): SourceDocumentOrigin | und
 export function toLoadedIngestDocument(
   metadata: GraphDocumentMetadata,
 ): LoadedIngestDocument | undefined {
+  if (asString(metadata.metadata['status']) === REMOVED_DOCUMENT_STATUS) {
+    return undefined;
+  }
   const content = asString(metadata.metadata[INGEST_BODY_METADATA_KEY]);
   if (content === undefined) {
     return undefined;

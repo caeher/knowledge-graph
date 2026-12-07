@@ -9,6 +9,13 @@ export type {
   GraphPipelinePreset,
 } from './graph-builder/graph-builder-types.js';
 export type {
+  GraphSyncChangeKind,
+  GraphSyncEntry,
+  GraphSyncOptions,
+  GraphSyncReport,
+  GraphSyncSource,
+} from './graph-builder/sync-types.js';
+export type {
   CommunityDetectionOptions,
   CommunityDetectionResult,
   CreateKnowledgeGraphOptions,

@@ -78,7 +78,13 @@ export class StageArtifactStore {
       case 'global':
         return matchGlobalScope(scope, artifact);
       case 'document':
-        return matchDocumentScope(scope, artifact, documentId, documents);
+        return matchDocumentScope(
+          scope,
+          artifact,
+          documentId,
+          chunkId,
+          documents,
+        );
       case 'chunk':
         return matchChunkScope(scope, artifact, documentId, chunkId, documents);
       default: {
@@ -162,6 +168,41 @@ function chunkIdsOf(
   return chunks?.map((chunk) => chunk.id) ?? values.keys();
 }
 
+function sliceDocumentOutputForChunk(
+  output: unknown,
+  chunkId: string | undefined,
+): unknown {
+  if (chunkId === undefined || output === null || typeof output !== 'object') {
+    return output;
+  }
+  const record = output as Record<string, unknown>;
+  const nested = record['chunking'];
+  const rawChunks =
+    nested !== null && typeof nested === 'object' && 'chunks' in nested
+      ? (nested as { chunks: unknown }).chunks
+      : record['chunks'];
+  if (!Array.isArray(rawChunks)) {
+    return output;
+  }
+  const match = rawChunks.find(
+    (entry) =>
+      entry !== null &&
+      typeof entry === 'object' &&
+      'id' in entry &&
+      (entry as { id: unknown }).id === chunkId,
+  );
+  if (match === undefined) {
+    return output;
+  }
+  return {
+    ...record,
+    chunk: match,
+    ...(nested !== null && typeof nested === 'object'
+      ? { chunking: { ...nested, chunks: [match] } }
+      : { chunks: [match] }),
+  };
+}
+
 function matchGlobalScope(
   scope: StageScope,
   artifact: GlobalArtifact,
@@ -182,6 +223,7 @@ function matchDocumentScope(
   scope: StageScope,
   artifact: DocumentArtifact,
   documentId?: string,
+  chunkId?: string,
   documents?: readonly PipelineDocument[],
 ): unknown {
   switch (scope) {
@@ -193,7 +235,9 @@ function matchDocumentScope(
     case 'document':
       return documentId ? artifact.values.get(documentId) : undefined;
     case 'chunk':
-      return documentId ? artifact.values.get(documentId) : undefined;
+      return documentId
+        ? sliceDocumentOutputForChunk(artifact.values.get(documentId), chunkId)
+        : undefined;
     default: {
       const _exhaustive: never = scope;
       return _exhaustive;

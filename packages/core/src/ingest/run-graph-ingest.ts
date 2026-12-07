@@ -22,12 +22,13 @@ import {
   type SourceProvider,
 } from '@knowledge-graph/contracts';
 import type { EventBus } from '@knowledge-graph/event-system';
-import { sha256Hex } from '@knowledge-graph/graph-model';
+import { sha256Hex, type JsonObject } from '@knowledge-graph/graph-model';
 
 import {
   INGEST_BODY_METADATA_KEY,
   INGEST_TYPE_METADATA_KEY,
   INLINE_DOCUMENT_URI_PREFIX,
+  SOURCE_FINGERPRINT_METADATA_KEY,
 } from '../graph-builder/ingest-document-keys.js';
 import type { ProviderRegistry } from '../provider-registry-types.js';
 
@@ -118,13 +119,16 @@ async function resolveStatus(
   return 'updated';
 }
 
-async function persistIngestedDocument(
+export async function persistIngestedDocument(
   deps: GraphIngestServiceDeps,
   payload: SourceDocumentPayload | IngestDocumentInput,
   ctx: ProcessingContext,
   options?: {
     readonly documentId?: string | undefined;
     readonly ingestType?: string | undefined;
+    readonly fingerprint?: JsonObject | undefined;
+    readonly forceStatus?: IngestDocumentStatus | undefined;
+    readonly emitEvents?: boolean | undefined;
   },
 ): Promise<GraphIngestReportEntry> {
   const byteLength = payload.byteLength ?? contentByteLength(payload);
@@ -133,12 +137,9 @@ async function persistIngestedDocument(
   const documentId =
     options?.documentId ??
     (await deriveIngestDocumentId(ctx.workspace.root, payload.origin.uri));
-  const resolvedStatus = await resolveStatus(
-    documentId,
-    checksum,
-    ctx,
-    deps.storage,
-  );
+  const resolvedStatus =
+    options?.forceStatus ??
+    (await resolveStatus(documentId, checksum, ctx, deps.storage));
 
   const title =
     payload.title ??
@@ -159,7 +160,9 @@ async function persistIngestedDocument(
   const eventName =
     resolvedStatus === 'ingested' ? 'document:added' : 'document:updated';
 
-  if (resolvedStatus !== 'unchanged') {
+  const shouldWrite =
+    resolvedStatus !== 'unchanged' || options?.fingerprint !== undefined;
+  if (shouldWrite) {
     await deps.storage.upsertDocumentMetadata(
       [
         {
@@ -186,12 +189,24 @@ async function persistIngestedDocument(
             ...(options?.ingestType === undefined
               ? {}
               : { [INGEST_TYPE_METADATA_KEY]: options.ingestType }),
+            ...(options?.fingerprint === undefined
+              ? {}
+              : { [SOURCE_FINGERPRINT_METADATA_KEY]: options.fingerprint }),
           },
           updatedAt: now,
         },
       ],
       ctx,
     );
+
+    if (options?.emitEvents === false || resolvedStatus === 'unchanged') {
+      return {
+        documentId,
+        origin: payload.origin,
+        checksum,
+        status: resolvedStatus,
+      };
+    }
 
     deps.events.emit(eventName, {
       document: {

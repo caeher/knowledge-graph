@@ -33,6 +33,11 @@ import type {
   GraphPipelinePreset,
 } from './graph-builder/graph-builder-types.js';
 import type {
+  GraphSyncOptions,
+  GraphSyncReport,
+  GraphSyncSource,
+} from './graph-builder/sync-types.js';
+import type {
   EntityMergeInput,
   EntityMergeProposeResult,
   EntityMergeResult,
@@ -43,6 +48,13 @@ import type {
 import type { GraphBacklink } from './relationships/list-relationship-backlinks.js';
 
 export type { GraphBacklink } from './relationships/list-relationship-backlinks.js';
+export type {
+  GraphSyncChangeKind,
+  GraphSyncEntry,
+  GraphSyncOptions,
+  GraphSyncReport,
+  GraphSyncSource,
+} from './graph-builder/sync-types.js';
 import type {
   ProviderFactory,
   ProviderRegistration,
@@ -245,6 +257,14 @@ export interface KnowledgeGraph extends AsyncDisposable {
     input: GraphIngestInput,
     options?: GraphIngestOptions,
   ): Promise<GraphIngestReport>;
+  /**
+   * Detecta altas, cambios, movimientos y bajas de un `source` y solo
+   * reprocesa lo que cambió. `dryRun` clasifica sin escribir.
+   */
+  sync(
+    source: GraphSyncSource,
+    options?: GraphSyncOptions,
+  ): Promise<GraphSyncReport>;
   /**
    * Ejecuta el pipeline de extracción y persiste nodos y relaciones.
    * Omite etapas opcionales sin provider y es idempotente si nada cambió.

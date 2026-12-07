@@ -76,7 +76,18 @@ export async function createStageCacheSession(options: {
   );
   const contentHashes = new Map<string, Promise<string | undefined>>();
 
-  const contentHashOf = (document: PipelineDocument | undefined) => {
+  const contentHashOf = (
+    document: PipelineDocument | undefined,
+    item: StageItemContext | undefined,
+  ) => {
+    if (item?.kind === 'chunk') {
+      const chunkHash = document?.chunks?.find(
+        (chunk) => chunk.id === item.chunkId,
+      )?.contentHash;
+      if (chunkHash !== undefined) {
+        return Promise.resolve(chunkHash);
+      }
+    }
     if (document === undefined) {
       return undefined;
     }
@@ -121,7 +132,7 @@ export async function createStageCacheSession(options: {
           stageInput: input,
           item,
           ...ownHashes.get(stage.id)!,
-          contentHash: await contentHashOf(document),
+          contentHash: await contentHashOf(document, item),
           stagesById,
           configHashesByStageId,
         }),
