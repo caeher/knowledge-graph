@@ -82,6 +82,13 @@ export {
   parseStandardSchema,
   parseStandardSchemaSync,
 } from './validation.js';
+export {
+  assertEmbeddingVectorSpacesCompatible,
+  embeddingVectorSpacesCompatible,
+  requireEmbeddingVectorSpace,
+  type EmbeddingNormalization,
+  type EmbeddingVectorSpace,
+} from './embedding-vector-space.js';
 export { assertCapability, supports } from './provider-capabilities.js';
 export type {
   ProcessingContext,

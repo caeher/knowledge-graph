@@ -77,6 +77,10 @@ capacidad no está declarada.
 Los estados de ciclo de vida exportados son: `registered`, `initializing`, `ready`, `failed`
 y `disposed`.
 
+Los providers `embedding` pueden declarar `embeddingVectorSpace` (`model`, `dimensions`,
+`normalization`) para cadenas de fallback intercambiables. `assertEmbeddingVectorSpacesCompatible`
+falla en tiempo de configuración si los espacios no coinciden.
+
 ## Dependencias
 
 Depende de `@knowledge-graph/graph-model` solo para tipos JSON en serialización segura.

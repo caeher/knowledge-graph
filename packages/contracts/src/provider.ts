@@ -1,3 +1,4 @@
+import type { EmbeddingVectorSpace } from './embedding-vector-space.js';
 import type { CapabilityForKind, ProviderKind } from './provider-kinds.js';
 import type {
   ProviderDisposeFn,
@@ -12,6 +13,10 @@ export interface Provider<K extends ProviderKind = ProviderKind> {
   readonly kind: K;
   readonly capabilities: readonly CapabilityForKind<K>[];
   readonly execution: ProviderExecution;
+  /**
+   * Espacio vectorial declarado; obligatorio para providers `embedding` usados en fallback.
+   */
+  readonly embeddingVectorSpace?: EmbeddingVectorSpace | undefined;
   readonly initialize?: ProviderInitializeFn | undefined;
   readonly healthCheck?: ProviderHealthCheckFn | undefined;
   readonly dispose?: ProviderDisposeFn | undefined;
