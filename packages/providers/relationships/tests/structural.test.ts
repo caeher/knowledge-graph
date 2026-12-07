@@ -113,7 +113,8 @@ describe('structural note graph', () => {
       },
     ];
 
-    const { mentions, synthesized, nodes, warnings } = await extractVault(notes);
+    const { mentions, synthesized, nodes, warnings } =
+      await extractVault(notes);
     expect(warnings).toEqual([]);
 
     const contains = mentions.filter((item) => item.type === 'CONTAINS');
@@ -144,7 +145,9 @@ describe('structural note graph', () => {
 
     const graph = createKnowledgeGraph({ workspace: 'vault' });
     await graph.initialize();
-    const uniqueNodes = [...new Map(nodes.map((node) => [node.id, node])).values()];
+    const uniqueNodes = [
+      ...new Map(nodes.map((node) => [node.id, node])).values(),
+    ];
     await graph.nodes.addMany(uniqueNodes);
     await graph.edges.addMany(
       synthesized.edges.map((edge) => ({
@@ -228,9 +231,9 @@ describe('structural note graph', () => {
       ctx,
     );
     expect(second.mentions.some((item) => item.source === 'alpha')).toBe(false);
-    expect(first.mentions.find((item) => item.type === 'REFERENCES')?.target).toBe(
-      upgraded.id,
-    );
+    expect(
+      first.mentions.find((item) => item.type === 'REFERENCES')?.target,
+    ).toBe(upgraded.id);
   });
 
   it('reports ambiguous links instead of picking one at random', async () => {
@@ -268,7 +271,8 @@ describe('structural note graph', () => {
       {
         id: 'doc',
         path: 'notes/unique.md',
-        content: '---\ntitle: Unique Title\naliases:\n  - Nickname\n---\n# Unique Title',
+        content:
+          '---\ntitle: Unique Title\naliases:\n  - Nickname\n---\n# Unique Title',
       },
       {
         id: 'by-title',

@@ -44,10 +44,7 @@ const RECORDS: readonly VectorRecord[] = [
 ];
 
 async function seed(storage: VectorStorageProvider): Promise<void> {
-  await storage.ensureCollection(
-    { name: COLLECTION, vectorSpace: SPACE },
-    ctx,
-  );
+  await storage.ensureCollection({ name: COLLECTION, vectorSpace: SPACE }, ctx);
   await storage.upsert(COLLECTION, RECORDS, ctx);
 }
 
@@ -134,7 +131,9 @@ function createBruteForceExactSearch(): VectorStorageProvider {
           metadata: record.metadata,
         });
       }
-      return scored.sort((left, right) => right.score - left.score).slice(0, query.limit);
+      return scored
+        .sort((left, right) => right.score - left.score)
+        .slice(0, query.limit);
     },
     async count() {
       return 0;
@@ -165,9 +164,11 @@ describe('semantic similarity relationships', () => {
       true,
     );
     expect(result.mentions.every((item) => item.directed === false)).toBe(true);
-    expect(result.mentions.some((item) => item.target === 'doc-c' || item.source === 'doc-c')).toBe(
-      false,
-    );
+    expect(
+      result.mentions.some(
+        (item) => item.target === 'doc-c' || item.source === 'doc-c',
+      ),
+    ).toBe(false);
     expect(
       result.mentions.some(
         (item) =>
