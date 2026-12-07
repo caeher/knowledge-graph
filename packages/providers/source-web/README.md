@@ -1,0 +1,47 @@
+# @knowledge-graph/provider-source-web
+
+Providers `source` remotos para páginas web y APIs HTTP JSON. Incluye rastreo acotado, sitemap,
+paginación y peticiones condicionales (`ETag` / `Last-Modified`).
+
+## Web
+
+```ts
+import { createWebSourceProvider } from '@knowledge-graph/provider-source-web';
+
+const web = createWebSourceProvider({
+  discovery: { mode: 'urls', urls: ['https://example.com/docs/intro'] },
+  limits: { maxPages: 50, maxDepth: 2 },
+  respectRobots: true,
+});
+```
+
+Modos de descubrimiento: `urls`, `sitemap` y `crawl` (mismo dominio o lista explícita de hosts).
+
+## API HTTP
+
+```ts
+import { createHttpApiSourceProvider } from '@knowledge-graph/provider-source-web';
+
+const api = createHttpApiSourceProvider({
+  url: 'https://api.example.com/items',
+  pagination: { type: 'query', param: 'page', maxPages: 5, startPage: 1 },
+  transformResponse: (payload) => {
+    const items = (payload as { items: { body: string; title: string }[] })
+      .items;
+    return items.map((item) => ({
+      content: item.body,
+      title: item.title,
+      mimeType: 'text/plain',
+    }));
+  },
+});
+```
+
+## Seguridad
+
+Por defecto se bloquean hosts privados y locales (protección SSRF), también tras redirecciones.
+Para pruebas con un servidor local, usa `allowPrivateAddresses: true`.
+
+## Entorno
+
+Node.js (`execution: 'remote'`). Permite inyectar `fetch` para pruebas sin red pública.
