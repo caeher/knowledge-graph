@@ -1,0 +1,44 @@
+# @knowledge-graph/provider-parser-html
+
+Provider `parser` para **HTML**: convierte páginas en {@link ParsedDocument} según el contrato de
+`@knowledge-graph/contracts`, con extracción opcional del contenido principal (Mozilla Readability)
+y metadatos de cabecera (Open Graph, JSON-LD, URL canónica, autoría y fecha).
+
+## Uso
+
+```ts
+import { createHtmlDocumentParserProvider } from '@knowledge-graph/provider-parser-html';
+import { selectDocumentParser } from '@knowledge-graph/contracts';
+
+const html = createHtmlDocumentParserProvider({
+  extractMainContent: true,
+});
+
+const parser = selectDocumentParser([html], {
+  content: '<html><body><article><h1>Hola</h1></article></body></html>',
+  mimeType: 'text/html',
+  origin: { uri: 'https://example.com/page.html' },
+});
+
+const { document, warnings } = await parser!.parse(
+  {
+    content: '<html>…</html>',
+    mimeType: 'text/html',
+    origin: { uri: 'https://example.com/page.html' },
+  },
+  ctx,
+);
+```
+
+## Comportamiento
+
+- **Sin ejecución de scripts** ni descarga de recursos externos: el HTML se analiza con `linkedom`.
+- Se eliminan `script`, `style`, `noscript`, nodos ocultos y marcas `aria-hidden`.
+- Con `extractMainContent: true` (por defecto), Readability aísla el artículo principal.
+- Los enlaces relativos se resuelven con `origin.uri` o la URL canónica del documento.
+- Metadatos estructurados se exponen en `document.metadata.frontmatter` (`author`, `publishedAt`,
+  `language`, `canonicalUrl`, `openGraph`, `jsonLd`).
+
+## Entorno
+
+Solo **Node.js** (`execution: 'local'`).

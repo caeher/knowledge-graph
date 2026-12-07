@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>API Reference — KnowledgeGraph</title>
+    <meta property="og:title" content="API Reference" />
+    <meta property="og:locale" content="en_US" />
+    <link rel="canonical" href="/docs/api/reference.html" />
+  </head>
+  <body>
+    <nav class="toc">
+      <a href="../index.html">Home</a>
+      <a href="reference.html">API</a>
+    </nav>
+    <div id="content">
+      <h1>API Reference</h1>
+      <p>
+        Install with <code>pnpm add @knowledge-graph/contracts</code>. See also
+        <a href="./ingest.html">ingest guide</a>.
+      </p>
+      <h2>Endpoints</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Path</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>GET</td>
+            <td>/health</td>
+          </tr>
+          <tr>
+            <td>POST</td>
+            <td>/ingest</td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>Limits</h2>
+      <ol>
+        <li>Rate limit: 100 req/min</li>
+        <li>Max payload: 5 MiB</li>
+      </ol>
+      <hr />
+      <p>
+        External spec:
+        <a href="https://example.org/specs/kg/1.0">version 1.0</a>.
+      </p>
+    </div>
+    <noscript>Enable JavaScript for search.</noscript>
+  </body>
+</html>
