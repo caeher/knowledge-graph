@@ -98,6 +98,24 @@ export {
   type EmbeddingNormalization,
   type EmbeddingVectorSpace,
 } from './embedding-vector-space.js';
+export {
+  deriveIngestDocumentId,
+  isAsyncIterableIngestDocuments,
+  isGraphIngestSourceInput,
+  isIngestDocumentInput,
+  type GraphIngestInput,
+  type GraphIngestOptions,
+  type GraphIngestReport,
+  type GraphIngestReportEntry,
+  type GraphIngestSourceInput,
+  type IngestDocumentInput,
+  type IngestDocumentRegistryMetadata,
+  type IngestDocumentStatus,
+  type SourceDocumentOrigin,
+  type SourceDocumentPayload,
+  type SourceListingEntry,
+  type SourceProvider,
+} from './source/index.js';
 export { assertCapability, supports } from './provider-capabilities.js';
 export type {
   ProcessingContext,

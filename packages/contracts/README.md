@@ -88,6 +88,13 @@ falla en tiempo de configuración si los espacios no coinciden.
 sugerido desde el `context` de un error; `createRateLimitProviderError` marca un 429 como
 `retryable` con `retryAfterMs`.
 
+## Fuentes documentales (`SourceProvider`)
+
+Contrato portable para listar y leer documentos de origen (carpetas, APIs, etc.). `list()` expone
+un iterador asíncrono perezoso; `read()` materializa contenido, tipo MIME, huella y fecha de
+modificación. La ingesta del núcleo (`graph.ingest`) acepta documentos inline, listas, iteradores
+o un provider `source` registrado por nombre y persiste metadatos mediante `GraphStorageProvider`.
+
 ## Almacenamiento de grafo (`GraphStorageProvider`)
 
 Contrato portable para persistir nodos, aristas, comunidades, metadatos de documentos y
