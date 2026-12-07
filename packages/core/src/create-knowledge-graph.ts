@@ -15,6 +15,7 @@ import {
   type GraphTypeRegistry,
 } from '@knowledge-graph/graph-model';
 
+import { createGraphQueryFacade } from './create-graph-query-facade.js';
 import { createExecutionId } from './execution-id.js';
 import type {
   CreateKnowledgeGraphOptions,
@@ -178,6 +179,11 @@ function createKnowledgeGraphView(
     },
     get edges() {
       return edges;
+    },
+
+    query() {
+      assertNotDisposed(shared);
+      return createGraphQueryFacade(graph);
     },
 
     async initialize(): Promise<void> {

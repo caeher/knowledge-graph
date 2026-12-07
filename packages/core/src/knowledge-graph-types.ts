@@ -6,6 +6,7 @@ import type {
   ProviderKind,
   ProviderWorkspace,
 } from '@knowledge-graph/contracts';
+import type { FluentGraphQuery } from '@knowledge-graph/query-engine';
 import type { EventBus } from '@knowledge-graph/event-system';
 import type {
   EdgeInput,
@@ -112,6 +113,8 @@ export interface KnowledgeGraph extends AsyncDisposable {
   readonly events: EventBus;
   readonly nodes: GraphNodesFacade;
   readonly edges: GraphEdgesFacade;
+  /** Consultas fluidas tipadas sobre el grafo del espacio de trabajo actual. */
+  query(): FluentGraphQuery;
   readonly lifecycle: KnowledgeGraphLifecycleState;
   initialize(): Promise<void>;
   healthCheck(): Promise<KnowledgeGraphHealthReport>;
