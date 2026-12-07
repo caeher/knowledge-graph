@@ -104,3 +104,12 @@ export type {
   ProviderLifecycleState,
 } from './provider-lifecycle.js';
 export type { Provider } from './provider.js';
+export type {
+  Community,
+  GraphEdge,
+  GraphMetadata,
+  GraphNode,
+  GraphSnapshot,
+  JsonObject,
+  JsonValue,
+} from '@knowledge-graph/graph-model';
