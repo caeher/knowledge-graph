@@ -1,0 +1,41 @@
+# @knowledge-graph/provider-relationships
+
+Provider `relationship` para el grafo de notas al estilo Obsidian: estructura
+`CONTAINS`, wikilinks y enlaces Markdown `REFERENCES`, etiquetas y entidades
+`MENTIONS`, nodos pendientes y backlinks a partir de las relaciones entrantes.
+
+## Uso
+
+```ts
+import { createStructuralRelationshipProvider } from '@knowledge-graph/provider-relationships';
+
+const relationships = createStructuralRelationshipProvider({
+  workspaceId: 'vault',
+});
+
+await relationships.catalog.register({
+  id: 'alpha',
+  path: 'alpha.md',
+  title: 'Alpha',
+});
+
+const result = await relationships.extract(
+  {
+    documentId: 'alpha',
+    chunkId: 'chunk-0',
+    text,
+    chunkRange: { start: 0, end: text.length },
+    parsed,
+    path: 'alpha.md',
+    title: 'Alpha',
+  },
+  ctx,
+);
+```
+
+Los backlinks se leen con `graph.backlinks(id)`: recorre `REFERENCES` de entrada
+y no guarda aristas inversas. Un enlace a una nota que aún no existe reutiliza el
+mismo identificador cuando esa nota se crea después, sin reprocesar el resto.
+
+Los destinos ambiguos (mismo título o alias en varias notas) se informan y no se
+resuelven al azar.

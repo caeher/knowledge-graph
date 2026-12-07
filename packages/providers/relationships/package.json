@@ -1,0 +1,32 @@
+{
+  "name": "@knowledge-graph/provider-relationships",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint src tests",
+    "test": "vitest run --typecheck -c vitest.config.ts"
+  },
+  "dependencies": {
+    "@knowledge-graph/contracts": "workspace:*",
+    "@knowledge-graph/core": "workspace:*",
+    "@knowledge-graph/graph-model": "workspace:*",
+    "@knowledge-graph/pipeline": "workspace:*"
+  },
+  "devDependencies": {
+    "@knowledge-graph/event-system": "workspace:*",
+    "@knowledge-graph/provider-chunking": "workspace:*",
+    "@knowledge-graph/provider-parser-markdown": "workspace:*",
+    "@knowledge-graph/storage-memory": "workspace:*",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.14"
+  }
+}

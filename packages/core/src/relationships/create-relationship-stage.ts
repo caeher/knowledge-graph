@@ -1,11 +1,13 @@
 import {
   KnowledgeGraphConfigurationError,
+  type ParsedDocument,
   type RelationshipEntityRef,
   type RelationshipProvider,
+  type RelationshipWarning,
+  type SourceTextRange,
 } from '@knowledge-graph/contracts';
 import { defineStage, flattenStageInput } from '@knowledge-graph/pipeline';
 import type { GraphEdge } from '@knowledge-graph/graph-model';
-import type { SourceTextRange } from '@knowledge-graph/contracts';
 import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
 
 export interface RelationshipStageChunk {
@@ -24,6 +26,9 @@ export interface RelationshipStageEntityChunkResult {
 
 export interface RelationshipStageInput extends StageInputBag {
   readonly documentId?: string | undefined;
+  readonly path?: string | undefined;
+  readonly title?: string | undefined;
+  readonly aliases?: readonly string[] | undefined;
   readonly chunks?: readonly RelationshipStageChunk[] | undefined;
   readonly chunk?:
     | { readonly chunking: { readonly chunks: readonly RelationshipStageChunk[] } }
@@ -31,11 +36,14 @@ export interface RelationshipStageInput extends StageInputBag {
   readonly entities?:
     | { readonly entities: readonly RelationshipStageEntityChunkResult[] }
     | undefined;
+  readonly parse?: { readonly document?: ParsedDocument | undefined } | undefined;
+  readonly normalize?: { readonly parsed?: ParsedDocument | undefined } | undefined;
 }
 
 export interface RelationshipStageOutput extends StageInputBag {
   readonly relationships: readonly GraphEdge[];
   readonly prunedRelationshipIds: readonly string[];
+  readonly warnings: readonly RelationshipWarning[];
 }
 
 export interface CreateRelationshipStageOptions {
@@ -67,7 +75,7 @@ export function createRelationshipExtractionStage(
     dependsOn: ['chunk'],
     cacheConfig,
     run: async (ctx, bag, item) => {
-      const input = flattenStageInput(bag, 'chunk');
+      const input = flattenStageInput(bag, 'chunk', 'normalize', 'parse');
       const documentId = input.documentId ?? item?.documentId;
       const chunks = input.chunks ?? input.chunk?.chunking.chunks;
       if (documentId === undefined || chunks === undefined) {
@@ -76,25 +84,35 @@ export function createRelationshipExtractionStage(
         );
       }
 
+      const parsed = input.normalize?.parsed ?? input.parse?.document;
       const entitiesByChunk = new Map<string, readonly RelationshipEntityRef[]>();
       for (const entry of input.entities?.entities ?? []) {
         entitiesByChunk.set(entry.chunkId, entry.entities);
       }
 
       const mentions = [];
+      const warnings: RelationshipWarning[] = [];
       for (const chunk of chunks) {
+        const entities = entitiesByChunk.get(chunk.id);
         const extractInput = {
           documentId,
           chunkId: chunk.id,
           text: chunk.text,
           chunkRange: chunk.range,
-          entities: entitiesByChunk.get(chunk.id),
+          ...(entities !== undefined ? { entities } : {}),
+          ...(parsed !== undefined ? { parsed } : {}),
+          ...(input.path !== undefined ? { path: input.path } : {}),
+          ...(input.title !== undefined ? { title: input.title } : {}),
+          ...(input.aliases !== undefined ? { aliases: input.aliases } : {}),
         };
         for (const provider of providers) {
           const result = await provider.extract(extractInput, ctx, {
             allowedTypes,
           });
           mentions.push(...result.mentions);
+          if (result.warnings !== undefined) {
+            warnings.push(...result.warnings);
+          }
         }
       }
 
@@ -102,6 +120,7 @@ export function createRelationshipExtractionStage(
       return {
         relationships: synthesized.edges,
         prunedRelationshipIds: synthesized.prunedIds,
+        warnings,
       };
     },
   });

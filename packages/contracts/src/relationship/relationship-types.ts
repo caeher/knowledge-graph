@@ -1,6 +1,6 @@
 import type { ProvenanceOrigin } from '@knowledge-graph/graph-model';
 
-import type { SourceTextRange } from '../parse/parse-types.js';
+import type { ParsedDocument, SourceTextRange } from '../parse/parse-types.js';
 
 /** Método concreto que produjo la mención de relación. */
 export type RelationshipExtractionMethod =
@@ -47,22 +47,52 @@ export interface RelationshipMention {
   readonly textRange?: SourceTextRange | undefined;
 }
 
+export type RelationshipWarningCode =
+  | 'ambiguous-link'
+  | 'unresolved-link'
+  | 'missing-entity'
+  | 'missing-quote'
+  | 'disallowed-type'
+  | 'pending-type';
+
+export interface RelationshipWarning {
+  readonly code: RelationshipWarningCode;
+  readonly message: string;
+  readonly target?: string | undefined;
+  readonly range?: SourceTextRange | undefined;
+}
+
 export interface ExtractRelationshipsInput {
   readonly documentId: string;
   readonly chunkId: string;
   readonly text: string;
   readonly chunkRange: SourceTextRange;
   readonly entities?: readonly RelationshipEntityRef[] | undefined;
+  /** Documento parseado; los extractores estructurales leen enlaces, secciones y etiquetas. */
+  readonly parsed?: ParsedDocument | undefined;
+  /** Ruta o identificador de archivo para resolver wikilinks y enlaces relativos. */
+  readonly path?: string | undefined;
+  readonly title?: string | undefined;
+  readonly aliases?: readonly string[] | undefined;
 }
 
 export interface ExtractRelationshipsOptions {
   readonly allowedTypes?: readonly string[] | undefined;
 }
 
+export interface RelationshipDiscardCounts {
+  readonly missingEntity: number;
+  readonly missingQuote: number;
+  readonly disallowedType: number;
+  readonly total: number;
+}
+
 export interface ExtractRelationshipsResult {
   readonly documentId: string;
   readonly chunkId: string;
   readonly mentions: readonly RelationshipMention[];
+  readonly warnings?: readonly RelationshipWarning[] | undefined;
+  readonly discarded?: RelationshipDiscardCounts | undefined;
 }
 
 export function isRelationshipExtractionMethod(
@@ -74,5 +104,18 @@ export function isRelationshipExtractionMethod(
     value === 'llm' ||
     value === 'structural' ||
     value === 'pattern'
+  );
+}
+
+export function isRelationshipWarningCode(
+  value: string,
+): value is RelationshipWarningCode {
+  return (
+    value === 'ambiguous-link' ||
+    value === 'unresolved-link' ||
+    value === 'missing-entity' ||
+    value === 'missing-quote' ||
+    value === 'disallowed-type' ||
+    value === 'pending-type'
   );
 }

@@ -162,14 +162,18 @@ export {
 } from './analytics/index.js';
 export {
   isRelationshipExtractionMethod,
+  isRelationshipWarningCode,
   type ExtractRelationshipsInput,
   type ExtractRelationshipsOptions,
   type ExtractRelationshipsResult,
+  type RelationshipDiscardCounts,
   type RelationshipEntityRef,
   type RelationshipExtractionMethod,
   type RelationshipMention,
   type RelationshipProvider,
   type RelationshipVerificationStatus,
+  type RelationshipWarning,
+  type RelationshipWarningCode,
 } from './relationship/index.js';
 export {
   deriveIngestDocumentId,

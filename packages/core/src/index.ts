@@ -139,6 +139,10 @@ export {
 } from './relationships/is-protected-relationship.js';
 export { pruneRelationships } from './relationships/relationship-pruning.js';
 export {
+  listRelationshipBacklinks,
+  type GraphBacklink,
+} from './relationships/list-relationship-backlinks.js';
+export {
   COMMUNITY_MATCH_THRESHOLD,
   matchCommunityIdentities,
   type CommunityIdentityAssignment,

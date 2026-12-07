@@ -35,6 +35,9 @@ import type {
   EntityMergeReviewCandidateInput,
   EntitySplitResult,
 } from './entity-identity/entity-identity-types.js';
+import type { GraphBacklink } from './relationships/list-relationship-backlinks.js';
+
+export type { GraphBacklink } from './relationships/list-relationship-backlinks.js';
 import type {
   ProviderFactory,
   ProviderRegistration,
@@ -212,6 +215,11 @@ export interface KnowledgeGraph extends AsyncDisposable {
   readonly vectors: GraphVectorsFacade;
   /** Consultas fluidas tipadas sobre el grafo del espacio de trabajo actual. */
   query(): FluentGraphQuery;
+  /**
+   * Referencias `REFERENCES` entrantes hacia `id`, con el fragmento de texto donde
+   * aparece cada una. No duplica aristas inversas.
+   */
+  backlinks(id: string): Promise<readonly GraphBacklink[]>;
   /** Captura el grafo completo o el subgrafo definido por una consulta. */
   snapshot(options?: GraphSnapshotOptions): Promise<GraphSnapshot>;
   /** Serializa el grafo o un subgrafo en JSON versionado o JSON Lines. */

@@ -117,6 +117,19 @@ importers:
         specifier: ^4.0.14
         version: 4.1.12(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11))
 
+  packages/graph-view:
+    dependencies:
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../graph-model
+    devDependencies:
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11))
+
   packages/memory-engine:
     dependencies:
       '@knowledge-graph/contracts':
@@ -520,6 +533,40 @@ importers:
       pdfkit:
         specifier: 0.21.0
         version: 0.21.0
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11))
+
+  packages/providers/relationships:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@knowledge-graph/core':
+        specifier: workspace:*
+        version: link:../../core
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../../graph-model
+      '@knowledge-graph/pipeline':
+        specifier: workspace:*
+        version: link:../../pipeline
+    devDependencies:
+      '@knowledge-graph/event-system':
+        specifier: workspace:*
+        version: link:../../event-system
+      '@knowledge-graph/provider-chunking':
+        specifier: workspace:*
+        version: link:../chunking
+      '@knowledge-graph/provider-parser-markdown':
+        specifier: workspace:*
+        version: link:../parser-markdown
+      '@knowledge-graph/storage-memory':
+        specifier: workspace:*
+        version: link:../../storage/memory
       typescript:
         specifier: ~5.9.3
         version: 5.9.3

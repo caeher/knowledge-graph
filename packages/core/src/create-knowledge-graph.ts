@@ -21,6 +21,7 @@ import {
 import { runDetectCommunities } from './communities/detect-communities.js';
 import { createGraphQueryFacade } from './create-graph-query-facade.js';
 import { runGraphIngest } from './ingest/run-graph-ingest.js';
+import { listRelationshipBacklinks } from './relationships/list-relationship-backlinks.js';
 import {
   runGraphExport,
   runGraphImport,
@@ -265,6 +266,18 @@ function createKnowledgeGraphView(
     query() {
       assertNotDisposed(shared);
       return createGraphQueryFacade(graph);
+    },
+
+    async backlinks(id: string) {
+      assertNotDisposed(shared);
+      const storage = graph.requireProvider(
+        'graph-storage',
+      ) as GraphStorageProvider;
+      return listRelationshipBacklinks(
+        storage,
+        id,
+        graph.createProcessingContext(),
+      );
     },
 
     async snapshot(options?: GraphSnapshotOptions) {
