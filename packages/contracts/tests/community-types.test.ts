@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   isCommunityDetectionAlgorithm,
+  isCommunityNamingMethod,
   isCommunityQualityFunction,
 } from '../src/index.js';
 
@@ -19,5 +20,11 @@ describe('community contract guards', () => {
     expect(isCommunityQualityFunction('modularity')).toBe(true);
     expect(isCommunityQualityFunction('cpm')).toBe(true);
     expect(isCommunityQualityFunction('surprise')).toBe(false);
+  });
+
+  it('accepts keywords and llm naming methods', () => {
+    expect(isCommunityNamingMethod('keywords')).toBe(true);
+    expect(isCommunityNamingMethod('llm')).toBe(true);
+    expect(isCommunityNamingMethod('manual')).toBe(false);
   });
 });

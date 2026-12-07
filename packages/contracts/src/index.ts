@@ -132,6 +132,7 @@ export {
 } from './entity/index.js';
 export {
   isCommunityDetectionAlgorithm,
+  isCommunityNamingMethod,
   isCommunityQualityFunction,
   type CommunityDetectionAlgorithm,
   type CommunityDetectionOptions,
@@ -139,6 +140,7 @@ export {
   type CommunityDetectInput,
   type CommunityGraphEdge,
   type CommunityGraphNode,
+  type CommunityNamingMethod,
   type CommunityProvider,
   type CommunityQualityFunction,
   type DetectedCommunity,

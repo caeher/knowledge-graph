@@ -138,3 +138,9 @@ export {
   isProtectedRelationship,
 } from './relationships/is-protected-relationship.js';
 export { pruneRelationships } from './relationships/relationship-pruning.js';
+export {
+  COMMUNITY_MATCH_THRESHOLD,
+  matchCommunityIdentities,
+  type CommunityIdentityAssignment,
+  type CommunityIdentityKind,
+} from './communities/community-identity.js';

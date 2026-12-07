@@ -225,7 +225,8 @@ coordenadas de layout.
   pesos, tipos de relación y modo de componentes).
 - Capacidades: `louvain`, `leiden`, `label-propagation`, `connected-components`,
   `girvan-newman`. Leiden admite `qualityFunction` `modularity` o `cpm`;
-  Girvan-Newman exige `maxCommunities`.
+  Girvan-Newman exige `maxCommunities`. El núcleo puede nombrar comunidades con
+  `naming: 'keywords'` o `'llm'`.
 - El resultado incluye asignación, métricas opcionales, jerarquía opcional
   (`parentId`, `level`), parámetros usados y huella del grafo.
 

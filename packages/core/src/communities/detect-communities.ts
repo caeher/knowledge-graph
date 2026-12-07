@@ -4,8 +4,10 @@ import {
   type CommunityGraphEdge,
   type CommunityGraphNode,
   type CommunityProvider,
+  type DetectedCommunity,
   type GraphStoragePage,
   type GraphStorageProvider,
+  type LlmProvider,
   type ProcessingContext,
 } from '@knowledge-graph/contracts';
 import type { EventBus } from '@knowledge-graph/event-system';
@@ -15,9 +17,20 @@ import {
   type CommunityInput,
   type GraphEdge,
   type GraphNode,
+  type JsonObject,
+  type JsonValue,
 } from '@knowledge-graph/graph-model';
 
 import type { GraphEventBuffer } from '../manual-graph/graph-event-buffer.js';
+import type { ProviderRegistry } from '../provider-registry-types.js';
+import {
+  isManualCommunityName,
+  matchCommunityIdentities,
+  membersEqual,
+} from './community-identity.js';
+import { distinctiveKeywords } from './community-keywords.js';
+import { computeCommunityMetrics } from './community-metrics.js';
+import { resolveCommunityName } from './community-naming.js';
 
 const LIST_PAGE_SIZE = 512;
 
@@ -26,6 +39,7 @@ export interface DetectCommunitiesDeps {
   readonly community: CommunityProvider;
   readonly events: EventBus;
   readonly eventBuffer: GraphEventBuffer | undefined;
+  readonly registry: ProviderRegistry;
   readonly createContext: () => ProcessingContext;
 }
 
@@ -59,38 +73,114 @@ function toCommunityEdges(edges: readonly GraphEdge[]): CommunityGraphEdge[] {
   }));
 }
 
-function toCommunityInput(
+function emitCommunity(
+  deps: DetectCommunitiesDeps,
+  type: 'community:detected' | 'community:updated',
+  community: Community,
+): void {
+  if (deps.eventBuffer === undefined) {
+    deps.events.emit(type, { community });
+    return;
+  }
+  deps.eventBuffer.emit(deps.events, type, { community });
+}
+
+function tryLlm(registry: ProviderRegistry): LlmProvider | undefined {
+  if (registry.list('llm').length === 0) {
+    return undefined;
+  }
+  return registry.get('llm') as LlmProvider;
+}
+
+function jsonKeywords(keywords: readonly string[]): JsonValue {
+  return [...keywords];
+}
+
+function communityChanged(previous: Community, next: Community): boolean {
+  if (previous.label !== next.label) {
+    return true;
+  }
+  if (!membersEqual(previous.memberNodeIds, next.memberNodeIds)) {
+    return true;
+  }
+  return previous.properties['size'] !== next.properties['size'];
+}
+
+async function enrichCommunity(
+  detected: DetectedCommunity,
+  stableId: string,
+  parentId: string | undefined,
+  nodes: readonly GraphNode[],
+  edges: readonly GraphEdge[],
   result: CommunityDetectionResult,
-  detected: CommunityDetectionResult['communities'][number],
-): CommunityInput {
-  const properties: Community['properties'] = {
+  options: CommunityDetectionOptions | undefined,
+  previous: Community | undefined,
+  deps: DetectCommunitiesDeps,
+  ctx: ProcessingContext,
+): Promise<CommunityInput> {
+  const directed = options?.directed ?? false;
+  const memberSet = new Set(detected.memberNodeIds);
+  const memberNodes = nodes.filter((node) => memberSet.has(node.id));
+  const otherNodes = nodes.filter((node) => !memberSet.has(node.id));
+  const metrics = computeCommunityMetrics(
+    detected.memberNodeIds,
+    nodes,
+    edges,
+    directed,
+  );
+  const keywords = distinctiveKeywords(memberNodes, otherNodes);
+  const representativeLabels = metrics.representativeNodeIds.map((id) => {
+    const node = memberNodes.find((item) => item.id === id);
+    return node?.label ?? id;
+  });
+  let label: string;
+  let namingOrigin: string;
+  if (
+    previous !== undefined &&
+    isManualCommunityName(previous) &&
+    previous.label !== undefined
+  ) {
+    label = previous.label;
+    namingOrigin = 'manual';
+  } else {
+    const named = await resolveCommunityName(keywords, representativeLabels, {
+      naming: options?.naming ?? 'keywords',
+      llm: tryLlm(deps.registry),
+      ctx,
+      memberLabels: memberNodes.map((node) => node.label),
+    });
+    label = named.label;
+    namingOrigin = named.origin;
+  }
+
+  const properties: JsonObject = {
     algorithm: result.algorithm,
-    size: detected.memberNodeIds.length,
+    size: metrics.size,
+    internalDensity: metrics.internalDensity,
+    conductance: metrics.conductance,
+    externalConnections: metrics.externalConnections,
+    keywords: jsonKeywords(keywords),
+    representativeNodeIds: [...metrics.representativeNodeIds],
+    namingOrigin,
     ...(detected.level === undefined ? {} : { level: detected.level }),
-    ...(detected.parentId === undefined ? {} : { parentId: detected.parentId }),
-    ...(detected.metrics === undefined ? {} : { metrics: detected.metrics }),
+    ...(parentId === undefined ? {} : { parentId }),
+    ...(detected.metrics === undefined ? {} : { detected: detected.metrics }),
   };
-  const metadata: Community['metadata'] = {
+  const metadata: JsonObject = {
     graphFingerprint: result.graphFingerprint,
     parameters: result.parameters,
+    namingOrigin,
     ...(result.modularity === undefined
       ? {}
       : { modularity: result.modularity }),
   };
   return {
-    id: detected.id,
+    id: stableId,
+    label,
     memberNodeIds: detected.memberNodeIds,
     properties,
     metadata,
   };
-}
-
-function emitDetected(deps: DetectCommunitiesDeps, community: Community): void {
-  if (deps.eventBuffer === undefined) {
-    deps.events.emit('community:detected', { community });
-    return;
-  }
-  deps.eventBuffer.emit(deps.events, 'community:detected', { community });
 }
 
 export async function runDetectCommunities(
@@ -117,23 +207,74 @@ export async function runDetectCommunities(
   const existing = await listAll((cursor) =>
     deps.storage.listCommunities({ limit: LIST_PAGE_SIZE, cursor }, ctx),
   );
-  if (existing.length > 0) {
-    await deps.storage.deleteCommunities(
-      existing.map((community) => community.id),
+  const assignments = matchCommunityIdentities(result.communities, existing);
+  const stableByIncoming = new Map(
+    assignments.map((item) => [item.incomingId, item.stableId]),
+  );
+  const assignmentByIncoming = new Map(
+    assignments.map((item) => [item.incomingId, item]),
+  );
+
+  const records: CommunityInput[] = [];
+  const detectedCommunities: DetectedCommunity[] = [];
+  for (const incoming of result.communities) {
+    const assignment = assignmentByIncoming.get(incoming.id);
+    const stableId = assignment?.stableId ?? incoming.id;
+    const parentId =
+      incoming.parentId === undefined
+        ? undefined
+        : (stableByIncoming.get(incoming.parentId) ?? incoming.parentId);
+    const record = await enrichCommunity(
+      incoming,
+      stableId,
+      parentId,
+      nodes,
+      edges,
+      result,
+      options,
+      assignment?.previous,
+      deps,
       ctx,
     );
+    records.push(record);
+    detectedCommunities.push({
+      id: stableId,
+      memberNodeIds: incoming.memberNodeIds,
+      ...(parentId === undefined ? {} : { parentId }),
+      ...(incoming.level === undefined ? {} : { level: incoming.level }),
+      label: record.label,
+      metrics: record.properties,
+    });
   }
 
-  const records = result.communities.map((community) =>
-    toCommunityInput(result, community),
-  );
+  const nextIds = new Set(records.map((record) => record.id));
+  const removed = existing
+    .map((community) => community.id)
+    .filter((id) => !nextIds.has(id));
+  if (removed.length > 0) {
+    await deps.storage.deleteCommunities(removed, ctx);
+  }
   if (records.length > 0) {
     await deps.storage.upsertCommunities(records, ctx);
   }
 
+  const existingById = new Map(
+    existing.map((community) => [community.id, community]),
+  );
   for (const record of records) {
-    emitDetected(deps, normalizeCommunityInput(record));
+    const community = normalizeCommunityInput(record);
+    const previous = existingById.get(record.id);
+    if (previous === undefined) {
+      emitCommunity(deps, 'community:detected', community);
+      continue;
+    }
+    if (communityChanged(previous, community)) {
+      emitCommunity(deps, 'community:updated', community);
+    }
   }
 
-  return result;
+  return {
+    ...result,
+    communities: detectedCommunities,
+  };
 }

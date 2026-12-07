@@ -194,4 +194,209 @@ describe('graph.detectCommunities', () => {
       b.communities.map((community) => [...community.memberNodeIds].sort()),
     );
   });
+
+  it('names communities from distinctive keywords without an LLM', async () => {
+    const graph = await graphWithCommunities();
+    await graph.nodes.add({
+      id: 'js1',
+      type: 'technology',
+      label: 'JavaScript runtime engine',
+    });
+    await graph.nodes.add({
+      id: 'js2',
+      type: 'technology',
+      label: 'Node.js javascript runtime',
+    });
+    await graph.nodes.add({
+      id: 'js3',
+      type: 'technology',
+      label: 'V8 javascript engine',
+    });
+    await graph.nodes.add({
+      id: 'db1',
+      type: 'technology',
+      label: 'PostgreSQL database storage',
+    });
+    await graph.nodes.add({
+      id: 'db2',
+      type: 'technology',
+      label: 'SQL database replica',
+    });
+    await graph.nodes.add({
+      id: 'db3',
+      type: 'technology',
+      label: 'Relational database storage',
+    });
+    for (const [source, target] of [
+      ['js1', 'js2'],
+      ['js1', 'js3'],
+      ['js2', 'js3'],
+      ['db1', 'db2'],
+      ['db1', 'db3'],
+      ['db2', 'db3'],
+      ['js1', 'db1'],
+    ] as const) {
+      await graph.edges.add({
+        source,
+        target,
+        type: 'RELATED_TO',
+        directed: false,
+      });
+    }
+
+    const result = await graph.detectCommunities({
+      algorithm: 'louvain',
+      seed: 2,
+      directed: false,
+    });
+    const labels = result.communities.map((community) => community.label ?? '');
+    expect(labels.every((label) => label.length > 0)).toBe(true);
+    const joined = labels.join(' ').toLowerCase();
+    expect(joined).toMatch(/javascript|runtime|engine/);
+    expect(joined).toMatch(/database|postgresql|storage/);
+  });
+
+  it('preserves ids of communities that barely change after adding a node', async () => {
+    const graph = await graphWithCommunities();
+    for (const id of ['a1', 'a2', 'a3', 'b1', 'b2', 'b3']) {
+      await graph.nodes.add({ id, type: 'concept', label: id });
+    }
+    for (const [source, target] of [
+      ['a1', 'a2'],
+      ['a1', 'a3'],
+      ['a2', 'a3'],
+      ['b1', 'b2'],
+      ['b1', 'b3'],
+      ['b2', 'b3'],
+      ['a1', 'b1'],
+    ] as const) {
+      await graph.edges.add({
+        source,
+        target,
+        type: 'RELATED_TO',
+        directed: false,
+      });
+    }
+
+    const first = await graph.detectCommunities({
+      algorithm: 'louvain',
+      seed: 11,
+      directed: false,
+    });
+    const bCommunity = first.communities.find((community) =>
+      community.memberNodeIds.includes('b1'),
+    );
+    expect(bCommunity).toBeDefined();
+
+    const detected = vi.fn();
+    const updated = vi.fn();
+    graph.events.on('community:detected', detected);
+    graph.events.on('community:updated', updated);
+
+    await graph.nodes.add({ id: 'a4', type: 'concept', label: 'a4' });
+    await graph.edges.add({
+      source: 'a1',
+      target: 'a4',
+      type: 'RELATED_TO',
+      directed: false,
+    });
+    await graph.edges.add({
+      source: 'a2',
+      target: 'a4',
+      type: 'RELATED_TO',
+      directed: false,
+    });
+    await graph.edges.add({
+      source: 'a3',
+      target: 'a4',
+      type: 'RELATED_TO',
+      directed: false,
+    });
+
+    const second = await graph.detectCommunities({
+      algorithm: 'louvain',
+      seed: 11,
+      directed: false,
+    });
+    const stillB = second.communities.find((community) =>
+      community.memberNodeIds.includes('b1'),
+    );
+    expect(stillB?.id).toBe(bCommunity?.id);
+    expect(updated).toHaveBeenCalled();
+    expect(
+      updated.mock.calls.some((call) => {
+        const payload = call[0] as { community: { id: string } };
+        return payload.community.id === stillB?.id;
+      }),
+    ).toBe(false);
+  });
+
+  it('does not emit community:updated when the partition is unchanged', async () => {
+    const graph = await graphWithCommunities();
+    await graph.nodes.add({ id: 'p1', type: 'concept', label: 'p1' });
+    await graph.nodes.add({ id: 'p2', type: 'concept', label: 'p2' });
+    await graph.edges.add({
+      source: 'p1',
+      target: 'p2',
+      type: 'RELATED_TO',
+      directed: false,
+    });
+    await graph.detectCommunities({
+      algorithm: 'connected-components',
+      directed: false,
+    });
+
+    const detected = vi.fn();
+    const updated = vi.fn();
+    graph.events.on('community:detected', detected);
+    graph.events.on('community:updated', updated);
+    await graph.detectCommunities({
+      algorithm: 'connected-components',
+      directed: false,
+    });
+    expect(detected).not.toHaveBeenCalled();
+    expect(updated).not.toHaveBeenCalled();
+  });
+
+  it('keeps a manual name when communities are recalculated', async () => {
+    const graph = await graphWithCommunities();
+    await graph.nodes.add({ id: 'p1', type: 'concept', label: 'alpha term' });
+    await graph.nodes.add({ id: 'p2', type: 'concept', label: 'alpha term' });
+    await graph.edges.add({
+      source: 'p1',
+      target: 'p2',
+      type: 'RELATED_TO',
+      directed: false,
+    });
+    const first = await graph.detectCommunities({
+      algorithm: 'connected-components',
+      directed: false,
+    });
+    const community = first.communities[0]!;
+    const storage = graph.requireProvider(
+      'graph-storage',
+    ) as GraphStorageProvider;
+    const ctx = graph.createProcessingContext();
+    const stored = await storage.getCommunities([community.id], ctx);
+    const current = stored[0]!;
+    await storage.upsertCommunities(
+      [
+        {
+          id: current.id,
+          label: 'Manual Cluster',
+          memberNodeIds: current.memberNodeIds,
+          properties: { ...current.properties, namingOrigin: 'manual' },
+          metadata: { ...current.metadata, namingOrigin: 'manual' },
+        },
+      ],
+      ctx,
+    );
+
+    const second = await graph.detectCommunities({
+      algorithm: 'connected-components',
+      directed: false,
+    });
+    expect(second.communities[0]?.id).toBe(community.id);
+    expect(second.communities[0]?.label).toBe('Manual Cluster');
+  });
 });

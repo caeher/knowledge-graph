@@ -305,6 +305,7 @@ function createKnowledgeGraphView(
           community: graph.requireProvider('community') as CommunityProvider,
           events: shared.events,
           eventBuffer,
+          registry: shared.registry,
           createContext: () => graph.createProcessingContext(),
         },
         options,

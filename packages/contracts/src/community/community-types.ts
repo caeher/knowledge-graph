@@ -11,6 +11,9 @@ export type CommunityDetectionAlgorithm =
 /** Función de calidad para Leiden (y resolución de Louvain). */
 export type CommunityQualityFunction = 'modularity' | 'cpm';
 
+/** Origen del nombre de una comunidad. */
+export type CommunityNamingMethod = 'keywords' | 'llm';
+
 export interface CommunityGraphNode {
   readonly id: string;
 }
@@ -42,6 +45,8 @@ export interface CommunityDetectionOptions {
    * Obligatorio cuando `algorithm` es `girvan-newman`.
    */
   readonly maxCommunities?: number | undefined;
+  /** `keywords` (predeterminado) o `llm` si hay un provider registrado. */
+  readonly naming?: CommunityNamingMethod | undefined;
 }
 
 export interface DetectedCommunity {
@@ -49,6 +54,7 @@ export interface DetectedCommunity {
   readonly memberNodeIds: readonly string[];
   readonly parentId?: string | undefined;
   readonly level?: number | undefined;
+  readonly label?: string | undefined;
   readonly metrics?: JsonObject | undefined;
 }
 
@@ -83,4 +89,10 @@ export function isCommunityQualityFunction(
   value: string,
 ): value is CommunityQualityFunction {
   return value === 'modularity' || value === 'cpm';
+}
+
+export function isCommunityNamingMethod(
+  value: string,
+): value is CommunityNamingMethod {
+  return value === 'keywords' || value === 'llm';
 }
