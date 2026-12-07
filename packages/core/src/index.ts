@@ -4,6 +4,7 @@ export type {
   CreateKnowledgeGraphOptions,
   GraphEdgesFacade,
   GraphNodesFacade,
+  ManualEdgeInput,
   KnowledgeGraph,
   KnowledgeGraphHealthReport,
   KnowledgeGraphLifecycleState,

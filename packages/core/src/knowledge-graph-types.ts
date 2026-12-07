@@ -7,6 +7,14 @@ import type {
   ProviderWorkspace,
 } from '@knowledge-graph/contracts';
 import type { EventBus } from '@knowledge-graph/event-system';
+import type {
+  EdgeInput,
+  GraphEdge,
+  GraphNode,
+  GraphTypeRegistry,
+  GraphTypeRegistryOptions,
+  NodeInput,
+} from '@knowledge-graph/graph-model';
 
 import type {
   ProviderFactory,
@@ -35,6 +43,11 @@ export type KnowledgeGraphProvidersConfig = {
 /** Configuración declarativa del pipeline; ampliada en issues posteriores. */
 export interface KnowledgeGraphPipelineConfig {
   readonly id?: string | undefined;
+  /**
+   * Colecciones vectoriales donde borrar embeddings al eliminar nodos.
+   * La colección `nodes` siempre se incluye.
+   */
+  readonly vectorCollections?: readonly string[] | undefined;
 }
 
 export interface CreateKnowledgeGraphOptions {
@@ -44,19 +57,43 @@ export interface CreateKnowledgeGraphOptions {
   readonly limits?: Partial<KnowledgeGraphLimits> | undefined;
   readonly logger?: Logger | undefined;
   readonly events?: EventBus | undefined;
+  /** Registro de tipos o opciones para crear el registro por defecto en modo abierto. */
+  readonly types?: GraphTypeRegistry | GraphTypeRegistryOptions | undefined;
 }
 
 export type KnowledgeGraphLifecycleState =
   'created' | 'initializing' | 'ready' | 'disposed';
 
-/** Punto de anclaje para la API manual de nodos (issue #18). */
+/** Entrada manual de relación; `id` se deriva si se omite. */
+export type ManualEdgeInput = Omit<EdgeInput, 'id'> & {
+  readonly id?: string | undefined;
+};
+
+/** API de construcción manual de nodos sobre el almacenamiento del grafo. */
 export interface GraphNodesFacade {
   readonly graph: KnowledgeGraph;
+  add(input: NodeInput): Promise<GraphNode>;
+  addMany(inputs: readonly NodeInput[]): Promise<readonly GraphNode[]>;
+  upsert(input: NodeInput): Promise<GraphNode>;
+  get(id: string): Promise<GraphNode | undefined>;
+  has(id: string): Promise<boolean>;
+  update(id: string, patch: Partial<Omit<NodeInput, 'id'>>): Promise<GraphNode>;
+  remove(id: string): Promise<boolean>;
 }
 
-/** Punto de anclaje para la API manual de relaciones (issue #18). */
+/** API de construcción manual de relaciones sobre el almacenamiento del grafo. */
 export interface GraphEdgesFacade {
   readonly graph: KnowledgeGraph;
+  add(input: ManualEdgeInput): Promise<GraphEdge>;
+  addMany(inputs: readonly ManualEdgeInput[]): Promise<readonly GraphEdge[]>;
+  upsert(input: ManualEdgeInput): Promise<GraphEdge>;
+  get(id: string): Promise<GraphEdge | undefined>;
+  has(id: string): Promise<boolean>;
+  update(
+    id: string,
+    patch: Partial<Omit<ManualEdgeInput, 'id' | 'source' | 'target'>>,
+  ): Promise<GraphEdge>;
+  remove(id: string): Promise<boolean>;
 }
 
 export interface KnowledgeGraphHealthReport {
@@ -84,4 +121,9 @@ export interface KnowledgeGraph extends AsyncDisposable {
     readonly signal?: AbortSignal | undefined;
     readonly executionId?: string | undefined;
   }): ProcessingContext;
+  /**
+   * Agrupa operaciones en una transacción de almacenamiento cuando el provider la declara;
+   * los eventos se publican al confirmar y se omiten si hay rollback.
+   */
+  transaction<T>(fn: (graph: KnowledgeGraph) => Promise<T>): Promise<T>;
 }

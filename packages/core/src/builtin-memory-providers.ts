@@ -91,14 +91,18 @@ function createBuiltinGraphStorage(): GraphStorageProvider {
       });
     },
 
-    async deleteNodes(
-      ids: readonly string[],
-      _options,
-      ctx: ProcessingContext,
-    ) {
+    async deleteNodes(ids: readonly string[], options, ctx: ProcessingContext) {
       const state = ensureWorkspace(ctx);
+      const cascade = options?.cascade === true;
       for (const id of ids) {
         state.nodes.delete(id);
+        if (cascade) {
+          for (const [edgeId, edge] of state.edges) {
+            if (edge.source === id || edge.target === id) {
+              state.edges.delete(edgeId);
+            }
+          }
+        }
       }
     },
 

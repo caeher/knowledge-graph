@@ -27,8 +27,24 @@ const tenant = graph.workspace('tenant-a');
 ```
 
 `graph.workspace` expone `root` y actúa como función (`graph.workspace('child')`) para vistas
-aisladas sobre el mismo almacenamiento. `graph.nodes` y `graph.edges` anclan la API manual
-(issue #18). `requireProvider(kind)` falla con la categoría faltante si no hay registro.
+aisladas sobre el mismo almacenamiento.
+
+### Construcción manual
+
+`graph.nodes` y `graph.edges` exponen `add`, `addMany`, `upsert`, `get`, `update`, `remove` y
+`has`. Las operaciones validan tipos con el registro (`options.types` o modo abierto por defecto),
+comprueban extremos en relaciones y añaden procedencia `manual`. Al borrar un nodo se eliminan en
+cascada las relaciones incidentes y los vectores asociados (colección `nodes` y las de
+`pipeline.vectorCollections`). Los eventos `node:*` y `relationship:*` se emiten al confirmar cada
+operación; con `graph.transaction()` se agrupan hasta el `commit` del almacenamiento cuando declara
+la capacidad `transactions`.
+
+```ts
+await graph.nodes.add({ id: 'laravel', label: 'Laravel', type: 'technology' });
+await graph.edges.add({ source: 'laravel', target: 'php', type: 'WRITTEN_IN' });
+```
+
+`requireProvider(kind)` falla con la categoría faltante si no hay registro.
 
 ## Logging
 

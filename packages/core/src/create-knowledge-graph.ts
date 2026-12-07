@@ -1,13 +1,19 @@
 import {
   KnowledgeGraphConfigurationError,
   normalizeKnowledgeGraphLimits,
+  type GraphStorageProvider,
   type Logger,
   type ProcessingContext,
   type Provider,
   type ProviderKind,
   type ProviderWorkspace,
+  type VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 import { createEventBus, type EventBus } from '@knowledge-graph/event-system';
+import {
+  createGraphTypeRegistry,
+  type GraphTypeRegistry,
+} from '@knowledge-graph/graph-model';
 
 import { createExecutionId } from './execution-id.js';
 import type {
@@ -15,10 +21,15 @@ import type {
   KnowledgeGraph,
   KnowledgeGraphHealthReport,
   KnowledgeGraphLifecycleState,
-  KnowledgeGraphPipelineConfig,
   KnowledgeGraphWorkspace,
 } from './knowledge-graph-types.js';
 import { registerKnowledgeGraphProviders } from './knowledge-graph-provider-config.js';
+import {
+  createManualGraphEdgesFacade,
+  createManualGraphNodesFacade,
+} from './manual-graph/create-manual-graph-facades.js';
+import { GraphEventBuffer } from './manual-graph/graph-event-buffer.js';
+import { runGraphTransaction } from './manual-graph/run-graph-transaction.js';
 import { createNoopLogger } from './noop-logger.js';
 import { createProviderRegistry } from './provider-registry.js';
 import type { ProviderRegistry } from './provider-registry-types.js';
@@ -29,8 +40,29 @@ interface KnowledgeGraphSharedState {
   readonly events: EventBus;
   readonly logger: Logger;
   readonly limits: ReturnType<typeof normalizeKnowledgeGraphLimits>;
-  readonly pipeline: KnowledgeGraphPipelineConfig | undefined;
+  readonly pipeline: CreateKnowledgeGraphOptions['pipeline'];
+  readonly types: GraphTypeRegistry;
+  readonly eventBuffer: GraphEventBuffer;
   lifecycle: KnowledgeGraphLifecycleState;
+}
+
+function resolveTypeRegistry(
+  input: CreateKnowledgeGraphOptions['types'],
+): GraphTypeRegistry {
+  if (input === undefined) {
+    return createGraphTypeRegistry();
+  }
+  if (typeof input === 'object' && 'assertValidNode' in input) {
+    return input;
+  }
+  return createGraphTypeRegistry(input);
+}
+
+function tryVectorStorage(registry: ProviderRegistry) {
+  if (registry.list('vector-storage').length === 0) {
+    return undefined;
+  }
+  return registry.get('vector-storage');
 }
 
 function normalizeWorkspace(
@@ -94,6 +126,34 @@ function createKnowledgeGraphView(
   shared: KnowledgeGraphSharedState,
   workspace: ProviderWorkspace,
 ): KnowledgeGraph {
+  const graphRef: { current: KnowledgeGraph | null } = { current: null };
+
+  const manualFacadeDeps = {
+    get graph(): KnowledgeGraph {
+      if (graphRef.current === null) {
+        throw new KnowledgeGraphConfigurationError(
+          'KnowledgeGraph manual API is not ready yet.',
+        );
+      }
+      return graphRef.current;
+    },
+    get storage(): GraphStorageProvider {
+      return shared.registry.get('graph-storage') as GraphStorageProvider;
+    },
+    get vectorStorage(): VectorStorageProvider | undefined {
+      return tryVectorStorage(shared.registry) as
+        VectorStorageProvider | undefined;
+    },
+    types: shared.types,
+    limits: shared.limits,
+    events: shared.events,
+    eventBuffer: shared.eventBuffer,
+    vectorCollections: shared.pipeline?.vectorCollections ?? [],
+  };
+
+  const nodes = createManualGraphNodesFacade(manualFacadeDeps);
+  const edges = createManualGraphEdgesFacade(manualFacadeDeps);
+
   const graph: KnowledgeGraph = {
     get workspace() {
       return createWorkspaceAccessor(shared, workspace);
@@ -114,10 +174,10 @@ function createKnowledgeGraphView(
       return shared.lifecycle;
     },
     get nodes() {
-      return { graph };
+      return nodes;
     },
     get edges() {
-      return { graph };
+      return edges;
     },
 
     async initialize(): Promise<void> {
@@ -173,11 +233,28 @@ function createKnowledgeGraphView(
       };
     },
 
+    async transaction<T>(
+      fn: (scopedGraph: KnowledgeGraph) => Promise<T>,
+    ): Promise<T> {
+      assertNotDisposed(shared);
+      const storage = graph.requireProvider(
+        'graph-storage',
+      ) as GraphStorageProvider;
+      return runGraphTransaction(
+        graph,
+        storage,
+        shared.events,
+        shared.eventBuffer,
+        fn,
+      );
+    },
+
     async [Symbol.asyncDispose](): Promise<void> {
       await graph.dispose();
     },
   };
 
+  graphRef.current = graph;
   return graph;
 }
 
@@ -198,6 +275,8 @@ export function createKnowledgeGraph(
     logger,
     limits,
     pipeline: options.pipeline,
+    types: resolveTypeRegistry(options.types),
+    eventBuffer: new GraphEventBuffer(),
     lifecycle: 'created',
   };
 
