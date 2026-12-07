@@ -63,3 +63,12 @@ export {
   type SemanticSimilarityRelationshipProvider,
   type SemanticSimilarityRelationshipProviderOptions,
 } from './create-semantic-similarity-relationship-provider.js';
+export {
+  DEFAULT_LLM_RELATIONSHIP_PROMPT,
+  DEFAULT_LLM_RELATIONSHIP_TYPES,
+  extractLlmRelationships,
+} from './extract-llm-relationships.js';
+export {
+  createLlmRelationshipProvider,
+  type LlmRelationshipProviderOptions,
+} from './create-llm-relationship-provider.js';

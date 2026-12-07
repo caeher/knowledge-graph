@@ -4,6 +4,8 @@ import {
 } from '@knowledge-graph/contracts';
 
 import { createCompositeRelationshipProvider } from './create-composite-relationship-provider.js';
+import type { LlmRelationshipProviderOptions } from './create-llm-relationship-provider.js';
+import { createLlmRelationshipProvider } from './create-llm-relationship-provider.js';
 import type { CooccurrenceRelationshipProviderOptions } from './create-cooccurrence-relationship-provider.js';
 import { createCooccurrenceRelationshipProvider } from './create-cooccurrence-relationship-provider.js';
 import type { RulesRelationshipProviderOptions } from './create-rules-relationship-provider.js';
@@ -20,6 +22,7 @@ export interface CreateRelationshipProviderOptions {
   readonly cooccurrence?: CooccurrenceRelationshipProviderOptions | undefined;
   readonly rules?: RulesRelationshipProviderOptions | undefined;
   readonly similarity?: SemanticSimilarityRelationshipProviderOptions | undefined;
+  readonly llm?: LlmRelationshipProviderOptions | undefined;
 }
 
 /**
@@ -43,6 +46,9 @@ export function createRelationshipProvider(
     members.push(
       createSemanticSimilarityRelationshipProvider(options.similarity),
     );
+  }
+  if (options.llm !== undefined) {
+    members.push(createLlmRelationshipProvider(options.llm));
   }
 
   if (members.length === 0) {

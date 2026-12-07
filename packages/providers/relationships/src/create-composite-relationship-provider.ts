@@ -4,6 +4,7 @@ import type {
   ExtractRelationshipsResult,
   ProcessingContext,
   RelationshipCapability,
+  RelationshipDiscardCounts,
   RelationshipProvider,
   RelationshipWarning,
 } from '@knowledge-graph/contracts';
@@ -43,14 +44,37 @@ export function createCompositeRelationshipProvider(
       const warnings: RelationshipWarning[] = batches.flatMap(
         (batch) => batch.warnings ?? [],
       );
+      const discarded = mergeDiscarded(batches.map((batch) => batch.discarded));
       return {
         documentId: input.documentId,
         chunkId: input.chunkId,
         mentions,
         ...(warnings.length > 0 ? { warnings } : {}),
+        ...(discarded.total > 0 ? { discarded } : {}),
       };
     },
   };
+}
+
+function mergeDiscarded(
+  counts: readonly (RelationshipDiscardCounts | undefined)[],
+): RelationshipDiscardCounts {
+  const merged = {
+    missingEntity: 0,
+    missingQuote: 0,
+    disallowedType: 0,
+    total: 0,
+  };
+  for (const item of counts) {
+    if (item === undefined) {
+      continue;
+    }
+    merged.missingEntity += item.missingEntity;
+    merged.missingQuote += item.missingQuote;
+    merged.disallowedType += item.disallowedType;
+    merged.total += item.total;
+  }
+  return merged;
 }
 
 function mergeCapabilities(

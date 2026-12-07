@@ -86,6 +86,23 @@ it('marca relaciones inferidas como no confirmadas', async () => {
   );
 });
 
+it('deja las relaciones LLM sin verificar aunque el origen sea extracted', async () => {
+  const { edges } = await synthesizeRelationships([
+    mention({
+      source: 'a',
+      target: 'b',
+      type: 'DEPENDS_ON',
+      documentId: 'd',
+      chunkId: 'c',
+      origin: 'extracted',
+      method: 'llm',
+    }),
+  ]);
+  expect(edges[0]?.metadata[RELATIONSHIP_VERIFICATION_METADATA_KEY]).toBe(
+    'inferred',
+  );
+});
+
 it('no aumenta peso ni confianza al reprocesar la misma evidencia', async () => {
   const base = mention({
     source: 'a',

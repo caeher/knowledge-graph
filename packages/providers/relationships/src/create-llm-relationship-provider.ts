@@ -1,0 +1,65 @@
+import type {
+  DelimitedDocumentPromptTemplate,
+  ExtractRelationshipsInput,
+  ExtractRelationshipsOptions,
+  ExtractRelationshipsResult,
+  LlmInvocationBudgetTracker,
+  LlmProvider,
+  ProcessingContext,
+  RelationshipProvider,
+} from '@knowledge-graph/contracts';
+import type { ProviderExecutor } from '@knowledge-graph/core';
+
+import { extractLlmRelationships } from './extract-llm-relationships.js';
+
+export interface LlmRelationshipProviderOptions {
+  readonly name?: string | undefined;
+  readonly version?: string | undefined;
+  readonly llm: LlmProvider;
+  readonly executor?: ProviderExecutor | undefined;
+  readonly promptTemplate?: DelimitedDocumentPromptTemplate | undefined;
+  readonly budget?: LlmInvocationBudgetTracker | undefined;
+  readonly allowedTypes?: readonly string[] | undefined;
+  readonly openTypes?: boolean | undefined;
+  readonly confidence?: number | undefined;
+}
+
+export function createLlmRelationshipProvider(
+  options: LlmRelationshipProviderOptions,
+): RelationshipProvider {
+  const name = options.name ?? 'llm-relationships';
+  const version = options.version ?? '1.0.0';
+
+  return {
+    name,
+    version,
+    kind: 'relationship',
+    execution: 'remote',
+    capabilities: ['llm'],
+
+    extract(
+      input: ExtractRelationshipsInput,
+      ctx: ProcessingContext,
+      callOptions?: ExtractRelationshipsOptions | undefined,
+    ): Promise<ExtractRelationshipsResult> {
+      return extractLlmRelationships({
+        input,
+        llm: options.llm,
+        ctx,
+        providerName: name,
+        allowedTypes: callOptions?.allowedTypes ?? options.allowedTypes,
+        ...(options.executor !== undefined ? { executor: options.executor } : {}),
+        ...(options.promptTemplate !== undefined
+          ? { promptTemplate: options.promptTemplate }
+          : {}),
+        ...(options.budget !== undefined ? { budget: options.budget } : {}),
+        ...(options.openTypes !== undefined
+          ? { openTypes: options.openTypes }
+          : {}),
+        ...(options.confidence !== undefined
+          ? { confidence: options.confidence }
+          : {}),
+      });
+    },
+  };
+}

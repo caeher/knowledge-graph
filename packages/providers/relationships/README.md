@@ -53,3 +53,10 @@ por fragmento. `createRulesRelationshipProvider` acepta reglas declarativas
 `VectorStorageProvider` de búsqueda exacta, agrega similitud de chunks a
 documentos (`SIMILAR_TO` no dirigida) y conserva los chunks y el modelo que la
 justifican. El coste es lineal en K, no en el cuadrado de elementos.
+
+## Extracción LLM
+
+`createLlmRelationshipProvider` limita las relaciones a las entidades detectadas
+y a los tipos permitidos, exige una cita presente en el chunk y marca el
+resultado como no verificado. El modo abierto propone tipos nuevos pendientes de
+aceptación. Las pruebas usan respuestas grabadas (alucinación e inyección).

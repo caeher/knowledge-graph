@@ -14,6 +14,9 @@ export function deriveRelationshipVerificationStatus(
   ) {
     return 'confirmed';
   }
+  if (provenance.some((item) => item.method === 'llm')) {
+    return 'inferred';
+  }
   if (
     provenance.every(
       (item) => item.origin === 'inferred' || item.origin === 'semantic',
