@@ -179,6 +179,17 @@ El núcleo expone {@link invokeStructuredLlm} en `@knowledge-graph/core` para va
 reintentar reparaciones acotadas y rechazar evidencia no presente en el texto fuente antes
 de devolver un valor al pipeline.
 
+## Entidades (`EntityProvider`)
+
+Contrato portable para menciones con tipo, confianza, rango en el chunk y procedencia
+(provider + método).
+
+- Operación: `extract` sobre el texto de un chunk con {@link EntityExtractionSchema} opcional.
+- Tipos admitidos: `person`, `organization`, `location`, `technology`, `concept`.
+- Capacidades declaradas (`EntityCapability`): `dictionary`, `rules`, `llm` y `composite`.
+
+Las implementaciones viven en `@knowledge-graph/provider-entities`.
+
 ## Caché (`CacheProvider`)
 
 Contrato portable para reutilizar resultados costosos (embeddings, extracciones LLM, etc.)

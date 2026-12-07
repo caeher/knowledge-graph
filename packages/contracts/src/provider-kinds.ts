@@ -13,7 +13,7 @@ export type ParserCapability =
   | 'pagination';
 export type ChunkingCapability =
   'normalization' | 'fixed-size' | 'recursive' | 'semantic';
-export type EntityCapability = never;
+export type EntityCapability = 'dictionary' | 'rules' | 'llm' | 'composite';
 export type KeywordCapability = 'tf-idf' | 'yake' | 'incremental-corpus';
 export type EmbeddingCapability = 'batch';
 export type RelationshipCapability = never;

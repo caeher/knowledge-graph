@@ -117,6 +117,18 @@ export {
   type EmbeddingTextKind,
 } from './embedding/index.js';
 export {
+  ENTITY_EXTRACTION_TYPES,
+  isEntityExtractionType,
+  type EntityExtractionMethod,
+  type EntityExtractionSchema,
+  type EntityExtractionType,
+  type EntityMention,
+  type EntityProvider,
+  type ExtractEntitiesInput,
+  type ExtractEntitiesOptions,
+  type ExtractEntitiesResult,
+} from './entity/index.js';
+export {
   deriveIngestDocumentId,
   isAsyncIterableIngestDocuments,
   isGraphIngestSourceInput,
