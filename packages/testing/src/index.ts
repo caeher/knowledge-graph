@@ -20,4 +20,11 @@ export {
   type LlmConformanceFactoryResult,
   type LlmConformanceObservability,
 } from './llm/conformance.js';
+export {
+  defineEmbeddingConformanceSuite,
+  type DefineEmbeddingConformanceSuiteOptions,
+  type EmbeddingConformanceFactory,
+  type EmbeddingConformanceFactoryResult,
+  type EmbeddingConformanceObservability,
+} from './embedding/conformance.js';
 export { createTestProcessingContext } from './processing-context.js';
