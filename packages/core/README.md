@@ -57,6 +57,34 @@ const llm = registry.get('llm');
 `embedding`, la cadena se valida contra `embeddingVectorSpace` compatible.
 `runComposed` ejecuta varios providers de una categoría y fusiona resultados.
 
+## Ejecutor de providers
+
+`createProviderExecutor` aplica timeout, cancelación (`AbortSignal`), reintentos con espera
+exponencial y variación solo ante errores `retryable` (respetando `Retry-After` en el
+contexto), límites de concurrencia y tasa por provider, y división en lotes según
+`maxBatchSize` conservando el orden. Las excepciones se normalizan a errores de `contracts`.
+
+```ts
+import { createProviderExecutor } from '@knowledge-graph/core';
+
+const executor = createProviderExecutor({
+  defaultTimeoutMs: 30_000,
+  defaultLimits: { maxConcurrent: 4, requestsPerMinute: 120 },
+});
+
+const value = await executor.execute(
+  provider,
+  (signal) => providerClient.call(signal),
+  {
+    signal: abortController.signal,
+  },
+);
+
+const batch = await executor.executeBatch(provider, items, (chunk, signal) =>
+  providerClient.embedMany(chunk, signal),
+);
+```
+
 ## Dependencias
 
 `@knowledge-graph/contracts` y `@knowledge-graph/event-system`. No importa providers,

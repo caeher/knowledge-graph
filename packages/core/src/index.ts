@@ -15,6 +15,16 @@ export { isLogLevelEnabled, normalizeLogLevelFilter } from './log-level.js';
 export { createNoopLogger } from './noop-logger.js';
 export { createNoopTracer } from './noop-tracer.js';
 export { toProviderLogger } from './provider-logger.js';
+export { createProviderExecutor } from './provider-executor.js';
+export {
+  DEFAULT_PROVIDER_RETRY_POLICY,
+  type CreateProviderExecutorOptions,
+  type ProviderBatchOutcome,
+  type ProviderBatchResult,
+  type ProviderExecutor,
+  type ProviderExecutorRunOptions,
+  type ProviderRetryPolicy,
+} from './provider-executor-types.js';
 export { createProviderRegistry } from './provider-registry.js';
 export type {
   CreateProviderRegistryOptions,
