@@ -1,6 +1,7 @@
 # @knowledge-graph/provider-gemini
 
-Provider `LlmProvider` para la API [Gemini](https://ai.google.dev/gemini-api/docs) de Google.
+Providers para la API [Gemini](https://ai.google.dev/gemini-api/docs) de Google:
+`LlmProvider` y `EmbeddingProvider` (`batchEmbedContents`).
 
 ## Uso
 
@@ -18,6 +19,28 @@ const llm = createGeminiLlmProvider({
 
 El modelo se define en la URL de la API (`defaultModel` o `input.model`).
 Las capacidades declaradas se infieren del modelo por defecto.
+
+## Embeddings
+
+```ts
+import { createSecretRef } from '@knowledge-graph/contracts';
+import { createGeminiEmbeddingProvider } from '@knowledge-graph/provider-gemini';
+
+const embedding = createGeminiEmbeddingProvider({
+  apiKey: createSecretRef('gemini', () => process.env.GEMINI_API_KEY ?? ''),
+  defaultModel: 'gemini-embedding-001',
+  embeddingVectorSpace: {
+    model: 'gemini-embedding-001',
+    dimensions: 768,
+    normalization: 'none',
+  },
+  outputDimensionality: 768,
+  documentTaskType: 'RETRIEVAL_DOCUMENT',
+  queryTaskType: 'RETRIEVAL_QUERY',
+});
+```
+
+Los tipos de tarea (`RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY`) distinguen documento y consulta sin prefijos de texto.
 
 ## Pruebas
 
