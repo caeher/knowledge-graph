@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import type { GraphNode, JsonObject } from '@knowledge-graph/graph-model';
+import type { GraphSnapshot, JsonObject } from '@knowledge-graph/graph-model';
 import jsonld from 'jsonld';
 import { describe, expect, it } from 'vitest';
 
@@ -20,8 +20,15 @@ const offline = {
     Promise.reject(new Error(`Unexpected download: ${url}`)),
 };
 
-const byId = (nodes: readonly GraphNode[]): GraphNode[] =>
-  [...nodes].sort((left, right) => (left.id < right.id ? -1 : 1));
+/** En RDF el orden de recursos y miembros no significa nada. */
+const unordered = (snapshot: GraphSnapshot): GraphSnapshot => ({
+  ...snapshot,
+  nodes: [...snapshot.nodes].sort((a, b) => (a.id < b.id ? -1 : 1)),
+  communities: snapshot.communities.map((community) => ({
+    ...community,
+    memberNodeIds: [...community.memberNodeIds].sort(),
+  })),
+});
 
 describe('JSON-LD serializer', () => {
   it('round-trips a snapshot including parallel relationships', () => {
@@ -128,11 +135,7 @@ describe('JSON-LD serializer', () => {
     );
     for (const rewritten of [expanded, flattened, fromRdf, compacted]) {
       const restored = importJsonLd(JSON.stringify(rewritten));
-      // Aplanar ordena los recursos: en RDF su orden no significa nada.
-      expect({ ...restored, nodes: byId(restored.nodes) }).toEqual({
-        ...snapshot,
-        nodes: byId(snapshot.nodes),
-      });
+      expect(unordered(restored)).toEqual(unordered(snapshot));
     }
   });
 

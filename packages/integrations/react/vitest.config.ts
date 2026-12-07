@@ -8,7 +8,7 @@ export default defineConfig({
   root,
   resolve: {
     alias: {
-      react: path.resolve(root, 'tests/shims/react.ts'),
+      '@knowledge-graph/integration-react': path.resolve(root, 'src/index.ts'),
       '@knowledge-graph/interaction-controller': path.resolve(
         root,
         '../../interaction-controller/dist/index.js',

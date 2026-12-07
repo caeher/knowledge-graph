@@ -1,11 +1,11 @@
 # Ejemplo Vue
 
-Sirve la carpeta del paquete (después de `pnpm build` en el monorepo) y abre
-`example/index.html`. Vue entra por CDN (`esm.sh`); es `peerDependency` y no
-está instalado en este paquete.
+Compila el monorepo y sirve la carpeta `packages`, porque el ejemplo carga
+también los paquetes de los que depende. Vue entra por CDN (`esm.sh`).
 
 ```sh
-npx --yes serve ..
+pnpm build
+npx --yes serve packages
 ```
 
-Luego visita `/example/`.
+Luego visita `/integrations/vue/example/`.

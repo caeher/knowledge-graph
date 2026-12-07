@@ -4,7 +4,7 @@ import type { InteractionController } from '@knowledge-graph/interaction-control
 import { interactionControllerKey, missingControllerError } from './keys.js';
 
 export function useInteractionController(): InteractionController {
-  const controller = inject(interactionControllerKey);
+  const controller = inject(interactionControllerKey, undefined);
   if (controller === undefined) {
     throw missingControllerError();
   }

@@ -88,6 +88,26 @@ describe('interaction state', () => {
     expect(controller.getSnapshot().highlightedNeighbors).toEqual(['n-4']);
   });
 
+  it('discards aborted requests and keeps the projection identity', async () => {
+    const controller = createInteractionController({ graph: sampleGraph() });
+    const projection = controller.project();
+    const abort = new AbortController();
+    const { signal } = abort;
+    const before = controller.getSnapshot();
+    const requests = [
+      controller.highlightNeighbors(['n-a'], { signal }),
+      controller.highlightPath('n-a', 'n-c', { signal }),
+      controller.loadNeighbors(['n-a'], { signal }),
+    ];
+    abort.abort();
+    await Promise.all(requests);
+    expect(controller.getSnapshot()).toBe(before);
+    controller.dispatch({ type: 'hover', nodeId: 'n-a' });
+    expect(controller.project()).toBe(projection);
+    controller.dispatch({ type: 'hide', nodeIds: ['n-a'] });
+    expect(controller.project()).not.toBe(projection);
+  });
+
   it('does not deliver an old state after a newer one', () => {
     const controller = createInteractionController();
     const seen: number[] = [];

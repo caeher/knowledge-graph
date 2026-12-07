@@ -50,15 +50,23 @@ export interface InteractionController {
   batch(actions: readonly InteractionAction[]): InteractionState;
   setGraph(snapshot: GraphSnapshot | undefined): InteractionState;
   setSource(source: GraphQuerySource | undefined): void;
+  /** Conserva su identidad mientras no cambie lo que se ve. */
   project(): InteractionProjection;
   collapseCommunity(communityId: string): InteractionState;
   expandCommunity(communityId: string): InteractionState;
   setPositions(positions: InteractionPositions): InteractionState;
-  loadNeighbors(nodeIds?: readonly string[]): Promise<InteractionState>;
-  highlightNeighbors(nodeIds?: readonly string[]): Promise<InteractionState>;
+  loadNeighbors(
+    nodeIds?: readonly string[],
+    options?: InteractionRequestOptions,
+  ): Promise<InteractionState>;
+  highlightNeighbors(
+    nodeIds?: readonly string[],
+    options?: InteractionRequestOptions,
+  ): Promise<InteractionState>;
   highlightPath(
     fromNodeId: string,
     toNodeId: string,
+    options?: InteractionRequestOptions,
   ): Promise<InteractionState>;
   search(query: string): InteractionState;
   back(): InteractionState;
@@ -84,6 +92,24 @@ const NAVIGATION_TYPES: ReadonlySet<InteractionAction['type']> = new Set([
 ]);
 
 const MAX_HISTORY = 100;
+
+/** Lo único que lee la proyección: pasar el cursor o seleccionar no la cambia. */
+const PROJECTION_FIELDS = [
+  'filters',
+  'hiddenNodeIds',
+  'collapsedCommunityIds',
+  'focusNodeId',
+  'depth',
+  'expandedNodeIds',
+  'showIsolatedNodes',
+  'showInterCommunityEdges',
+  'positions',
+] as const satisfies readonly (keyof InteractionState)[];
+
+export interface InteractionRequestOptions {
+  /** Si se aborta, la respuesta se descarta sin tocar el estado. */
+  readonly signal?: AbortSignal | undefined;
+}
 
 function catalogFromWorking(
   working: WorkingGraph,
@@ -129,10 +155,12 @@ export function createInteractionController(
   let movingViewport = false;
   // Identifican la última petición para descartar respuestas tardías.
   let graphEpoch = 0;
+  let projectionEpoch = 0;
   let neighborsRequest = 0;
   let pathRequest = 0;
   let projected:
     | {
+        readonly epoch: number;
         readonly state: InteractionState;
         readonly projection: InteractionProjection;
       }
@@ -194,6 +222,7 @@ export function createInteractionController(
 
   /** El grafo cambió: el estado estrena referencia aunque sus valores no varíen. */
   const graphChanged = (): InteractionState => {
+    projectionEpoch += 1;
     state = {
       ...reduceInteractionState(state, { type: 'restore', state }, catalog),
     };
@@ -311,16 +340,20 @@ export function createInteractionController(
       }
     },
     project(): InteractionProjection {
-      if (projected?.state !== state) {
-        projected = {
+      const current = projected;
+      if (
+        current === undefined ||
+        current.epoch !== projectionEpoch ||
+        PROJECTION_FIELDS.some((field) => current.state[field] !== state[field])
+      ) {
+        const projection = projectVisibleGraph(
+          workingGraphToSnapshot(working),
           state,
-          projection: projectVisibleGraph(
-            workingGraphToSnapshot(working),
-            state,
-          ),
-        };
+        );
+        projected = { epoch: projectionEpoch, state, projection };
+        return projection;
       }
-      return projected.projection;
+      return current.projection;
     },
     collapseCommunity(communityId: string): InteractionState {
       return apply({ type: 'collapse-community', communityId }, true);
@@ -333,6 +366,7 @@ export function createInteractionController(
     },
     async loadNeighbors(
       nodeIds?: readonly string[],
+      options: InteractionRequestOptions = {},
     ): Promise<InteractionState> {
       const querySource = resolveSource();
       const seeds =
@@ -365,7 +399,7 @@ export function createInteractionController(
           communities.push(community);
         }
       }
-      if (epoch !== graphEpoch) {
+      if (epoch !== graphEpoch || options.signal?.aborted === true) {
         return state;
       }
       mergeWorkingGraph(
@@ -381,6 +415,7 @@ export function createInteractionController(
     },
     async highlightNeighbors(
       nodeIds?: readonly string[],
+      options: InteractionRequestOptions = {},
     ): Promise<InteractionState> {
       const seeds =
         nodeIds === undefined || nodeIds.length === 0
@@ -394,7 +429,11 @@ export function createInteractionController(
         return apply({ type: 'highlight-neighbors', nodeIds: [] }, false);
       }
       const neighbors = await neighborIdsFor(querySource, seeds, state.depth);
-      if (request !== neighborsRequest || epoch !== graphEpoch) {
+      if (
+        request !== neighborsRequest ||
+        epoch !== graphEpoch ||
+        options.signal?.aborted === true
+      ) {
         return state;
       }
       return apply({ type: 'highlight-neighbors', nodeIds: neighbors }, false);
@@ -402,6 +441,7 @@ export function createInteractionController(
     async highlightPath(
       fromNodeId: string,
       toNodeId: string,
+      options: InteractionRequestOptions = {},
     ): Promise<InteractionState> {
       const querySource = resolveSource();
       pathRequest += 1;
@@ -411,7 +451,11 @@ export function createInteractionController(
         return apply({ type: 'highlight-path', nodeIds: [] }, false);
       }
       const path = await pathIdsFor(querySource, fromNodeId, toNodeId);
-      if (request !== pathRequest || epoch !== graphEpoch) {
+      if (
+        request !== pathRequest ||
+        epoch !== graphEpoch ||
+        options.signal?.aborted === true
+      ) {
         return state;
       }
       return apply({ type: 'highlight-path', nodeIds: path }, false);

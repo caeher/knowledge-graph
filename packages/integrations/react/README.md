@@ -23,5 +23,7 @@ const controller = createInteractionController({ graph });
 Un selector no vuelve a renderizar el componente si su valor no cambia. Las
 consultas se cancelan al desmontar o al cambiar las dependencias.
 
-Ejemplo ejecutable en `example/` (React llega por CDN; no hace falta instalarlo
-en este paquete).
+Pasa el `signal` de la consulta al controlador para que descarte la respuesta:
+`(store, signal) => store.highlightNeighbors(ids, { signal })`.
+
+Ejemplo ejecutable en `example/` (React llega por CDN).

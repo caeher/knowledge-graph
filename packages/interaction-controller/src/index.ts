@@ -2,6 +2,7 @@ export { createInteractionController } from './create-interaction-controller.js'
 export type {
   CreateInteractionControllerOptions,
   InteractionController,
+  InteractionRequestOptions,
 } from './create-interaction-controller.js';
 export {
   COMMUNITY_AGGREGATE_PREFIX,

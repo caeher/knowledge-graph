@@ -8,7 +8,7 @@ export default defineConfig({
   root,
   resolve: {
     alias: {
-      vue: path.resolve(root, 'tests/shims/vue.ts'),
+      '@knowledge-graph/integration-vue': path.resolve(root, 'src/index.ts'),
       '@knowledge-graph/interaction-controller': path.resolve(
         root,
         '../../interaction-controller/dist/index.js',

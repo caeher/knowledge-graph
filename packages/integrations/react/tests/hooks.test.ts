@@ -1,142 +1,211 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { act, createElement, StrictMode, type ReactElement } from 'react';
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderHook } from './shims/react.js';
 import {
+  InteractionProvider,
   useGraphView,
-  useInteractionController,
   useInteractionQuery,
   useInteractionSearch,
   useInteractionSelector,
+  type InteractionController,
 } from '../src/index.js';
-import { createController, providerWrapper } from './fixtures.js';
+import { createController } from './fixtures.js';
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+let root: Root;
+let container: HTMLElement;
+
+beforeEach(() => {
+  container = document.createElement('div');
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+});
+
+function tree(
+  controller: InteractionController,
+  ...components: (() => ReactElement | string)[]
+): ReactElement {
+  return createElement(
+    InteractionProvider,
+    { controller },
+    ...components.map((component, key) => createElement(component, { key })),
+  );
+}
+
+async function render(element: ReactElement): Promise<void> {
+  await act(async () => {
+    root.render(element);
+    await Promise.resolve();
+  });
+}
+
+/** Cuenta las suscripciones que siguen abiertas. */
+function trackSubscriptions(controller: InteractionController): () => number {
+  let live = 0;
+  const { subscribe } = controller;
+  controller.subscribe = (listener) => {
+    live += 1;
+    const stop = subscribe(listener);
+    return () => {
+      live -= 1;
+      stop();
+    };
+  };
+  return () => live;
+}
 
 describe('react integration', () => {
-  it('is a thin wrapper: dispatch and selectors go through the controller', async () => {
+  it('renders only the components whose selection changes', async () => {
     const controller = createController();
-    const view = renderHook(
-      () => ({
-        controller: useInteractionController(),
-        selection: useInteractionSelector((state) => state.selection),
+    const renders = { selection: 0, zoom: 0, view: 0 };
+    await render(
+      tree(
+        controller,
+        () => {
+          renders.selection += 1;
+          // Un objeto nuevo en cada lectura no debe provocar renders.
+          const { ids } = useInteractionSelector((state) => ({
+            ids: state.selection,
+          }));
+          return ids.join();
+        },
+        () => {
+          renders.zoom += 1;
+          return String(useInteractionSelector((s) => s.viewport.zoom));
+        },
+        () => {
+          renders.view += 1;
+          return String(useGraphView().elements.nodes.length);
+        },
+      ),
+    );
+    expect(container.textContent).toBe('13');
+    const before = { ...renders };
+    act(() => {
+      controller.dispatch({ type: 'set-viewport', viewport: { zoom: 4 } });
+    });
+    expect(container.textContent).toBe('43');
+    expect(renders).toEqual({ ...before, zoom: before.zoom + 1 });
+    act(() => {
+      controller.dispatch({ type: 'select', nodeIds: ['n-a'] });
+    });
+    expect(container.textContent).toBe('n-a43');
+    act(() => {
+      controller.dispatch({ type: 'hide', nodeIds: ['n-a'] });
+    });
+    expect(container.textContent).toBe('n-a42');
+  });
+
+  it('keeps one subscription per hook in strict mode and none after', async () => {
+    const controller = createController();
+    const live = trackSubscriptions(controller);
+    const signals: AbortSignal[] = [];
+    const component = () => {
+      const selection = useInteractionSelector((state) => state.selection);
+      useGraphView();
+      useInteractionQuery((_store, signal) => {
+        signals.push(signal);
+        return new Promise(() => undefined);
+      }, []);
+      return selection.join();
+    };
+    await render(createElement(StrictMode, null, tree(controller, component)));
+    expect(live()).toBe(2);
+    expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
+    act(() => {
+      controller.dispatch({ type: 'select', nodeIds: ['n-a'] });
+    });
+    expect(live()).toBe(2);
+    await render(createElement('div'));
+    expect(live()).toBe(0);
+    expect(signals.every((signal) => signal.aborted)).toBe(true);
+  });
+
+  it('cancels a query when its parameters or controller change', async () => {
+    const answers = new Map<string, (value: string) => void>();
+    const signals = new Map<string, AbortSignal>();
+    const show = (key: string) => () => {
+      const result = useInteractionQuery<string>(
+        (_store, signal) => {
+          signals.set(key, signal);
+          return new Promise((resolve) => answers.set(key, resolve));
+        },
+        [key],
+      );
+      return `${result.status}:${result.data ?? ''}`;
+    };
+    const Query = ({ id }: { readonly id: string }) => show(id)();
+    const element = (controller: InteractionController, id: string) =>
+      createElement(
+        InteractionProvider,
+        { controller },
+        createElement(Query, { id }),
+      );
+    const controller = createController();
+    await render(element(controller, 'one'));
+    await render(element(controller, 'two'));
+    expect(signals.get('one')?.aborted).toBe(true);
+    await act(async () => {
+      answers.get('two')?.('fresh');
+      answers.get('one')?.('stale');
+      await Promise.resolve();
+    });
+    expect(container.textContent).toBe('success:fresh');
+    const previous = signals.get('two');
+    await render(element(createController(), 'two'));
+    expect(previous?.aborted).toBe(true);
+    expect(container.textContent).toBe('loading:');
+  });
+
+  it('reports synchronous failures as query errors', async () => {
+    await render(
+      tree(createController(), () => {
+        const { error } = useInteractionQuery(() => {
+          throw new Error('sync');
+        }, []);
+        return String(error);
       }),
-      { wrapper: providerWrapper(controller) },
     );
-    expect(view.result.current.controller).toBe(controller);
-    controller.dispatch({ type: 'select', nodeIds: ['n-a'] });
-    await view.act(() => undefined);
-    expect(view.result.current.selection).toEqual(['n-a']);
-    expect(controller.getSnapshot().selection).toEqual(['n-a']);
+    expect(container.textContent).toBe('Error: sync');
   });
 
-  it('does not re-render a component for unused state changes', async () => {
+  it('searches through the controller', async () => {
     const controller = createController();
-    const wrapper = providerWrapper(controller);
-    const selection = renderHook(
-      () => useInteractionSelector((state) => state.selection),
-      { wrapper },
-    );
-    const zoom = renderHook(
-      () => useInteractionSelector((state) => state.viewport.zoom),
-      { wrapper },
-    );
-    const selectionRenders = selection.renderCount();
-    controller.dispatch({ type: 'set-viewport', viewport: { zoom: 3 } });
-    await zoom.act(() => undefined);
-    await selection.act(() => undefined);
-    expect(zoom.result.current).toBe(3);
-    expect(selection.result.current).toEqual([]);
-    expect(selection.renderCount()).toBe(selectionRenders);
+    await render(tree(controller, () => useInteractionSearch('love').join()));
+    expect(container.textContent).toBe('n-a');
   });
 
-  it('does not leak subscriptions in strict mode', () => {
+  it('renders on the server without subscribing and hydrates', async () => {
     const controller = createController();
-    let live = 0;
-    const original = controller.select.bind(controller);
-    controller.select = ((selector, listener, equals) => {
-      live += 1;
-      const stop = original(selector, listener, equals);
-      return () => {
-        live -= 1;
-        stop();
-      };
-    }) as typeof controller.select;
-
-    const view = renderHook(
-      () => useInteractionSelector((state) => state.selection),
-      { wrapper: providerWrapper(controller), strict: true },
-    );
-    expect(live).toBe(1);
-    view.unmount();
-    expect(live).toBe(0);
-  });
-
-  it('cancels queries on unmount and when parameters change', async () => {
-    const controller = createController();
-    let resolveFirst: ((value: string) => void) | undefined;
-    const first = new Promise<string>((resolve) => {
-      resolveFirst = resolve;
+    const live = trackSubscriptions(controller);
+    controller.dispatch({ type: 'select', nodeIds: ['n-b'] });
+    const before = controller.getSnapshot();
+    const element = tree(controller, () => {
+      const { ids } = useInteractionSelector((s) => ({ ids: s.selection }));
+      useInteractionSearch('ada');
+      return `${ids.join()}${String(useGraphView().elements.nodes.length)}`;
     });
-    let request: (
-      inner: typeof controller,
-      signal: AbortSignal,
-    ) => Promise<string> = (_inner, signal) => {
-      void signal;
-      return first;
-    };
-    let deps: readonly unknown[] = ['one'];
-    const view = renderHook(() => useInteractionQuery(request, deps), {
-      wrapper: providerWrapper(controller),
+    const html = renderToString(element);
+    expect(html).toBe('n-b3');
+    expect(live()).toBe(0);
+    expect(controller.getSnapshot()).toBe(before);
+
+    const errors = vi.fn();
+    container.innerHTML = html;
+    await act(async () => {
+      root = hydrateRoot(container, element, { onRecoverableError: errors });
+      await Promise.resolve();
     });
-    expect(view.result.current.status).toBe('loading');
-
-    const second = Promise.resolve('fresh');
-    request = (_inner, signal) => {
-      expect(signal.aborted).toBe(false);
-      return second;
-    };
-    deps = ['two'];
-    view.rerender();
-    await view.act(async () => {
-      await second;
-    });
-    resolveFirst?.('stale');
-    await view.act(() => undefined);
-    expect(view.result.current.data).toBe('fresh');
-    expect(view.result.current.status).toBe('success');
-
-    view.unmount();
-    const afterUnmount = new Promise<string>(() => undefined);
-    request = () => afterUnmount;
-    deps = ['three'];
-    expect(() => view.unmount()).not.toThrow();
-  });
-
-  it('runs search through the controller', () => {
-    const controller = createController();
-    const view = renderHook(() => useInteractionSearch('love'), {
-      wrapper: providerWrapper(controller),
-    });
-    expect(view.result.current).toEqual(['n-a']);
-    expect(controller.getSnapshot().searchResults).toEqual(['n-a']);
-  });
-
-  it('projects a graph view without touching the DOM', () => {
-    const controller = createController();
-    const view = renderHook(() => useGraphView(), {
-      wrapper: providerWrapper(controller),
-    });
-    expect(view.result.current.elements.nodes.map((node) => node.id)).toEqual(
-      expect.arrayContaining(['n-a', 'n-b']),
-    );
-  });
-
-  it('is safe to render on the server without a document', () => {
-    expect('document' in globalThis).toBe(false);
-    const controller = createController();
-    const view = renderHook(
-      () => useInteractionSelector((state) => state.selection),
-      { wrapper: providerWrapper(controller), ssr: true },
-    );
-    expect(view.result.current).toEqual([]);
-    expect(view.renderCount()).toBe(1);
+    expect(errors).not.toHaveBeenCalled();
+    expect(container.textContent).toBe('n-b3');
   });
 });
