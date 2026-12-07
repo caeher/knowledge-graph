@@ -203,6 +203,18 @@ opcional y procedencia documental (provider + método + chunk).
 El motor de consolidación, umbrales y poda vive en `@knowledge-graph/core`
 (`createRelationshipEngine`, `createRelationshipExtractionStage`).
 
+## Análisis (`AnalyticsProvider`)
+
+Contrato portable para métricas de centralidad y resultados por nodo como
+anotaciones separadas del modelo (`properties`).
+
+- Operación: `run` sobre un subgrafo (`nodes`, `edges`) y una lista de métricas
+  tipadas (`AnalyticsMetricRequest`).
+- Capacidades: `degree`, `pagerank`, `betweenness`, `betweenness-sampling`,
+  `closeness`, `eigenvector`.
+
+Implementación de referencia en `@knowledge-graph/provider-analytics`.
+
 ## Caché (`CacheProvider`)
 
 Contrato portable para reutilizar resultados costosos (embeddings, extracciones LLM, etc.)

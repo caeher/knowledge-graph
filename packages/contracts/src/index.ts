@@ -131,6 +131,21 @@ export {
   type ExtractEntitiesResult,
 } from './entity/index.js';
 export {
+  isAnalyticsAlgorithm,
+  type AnalyticsAlgorithm,
+  type AnalyticsAlgorithmOptions,
+  type AnalyticsEdgeAnnotation,
+  type AnalyticsGlobalAnnotation,
+  type AnalyticsGraphEdge,
+  type AnalyticsGraphNode,
+  type AnalyticsMetricRequest,
+  type AnalyticsNodeAnnotation,
+  type AnalyticsProvider,
+  type AnalyticsRunInput,
+  type AnalyticsRunOptions,
+  type AnalyticsRunResult,
+} from './analytics/index.js';
+export {
   isRelationshipExtractionMethod,
   type ExtractRelationshipsInput,
   type ExtractRelationshipsOptions,
