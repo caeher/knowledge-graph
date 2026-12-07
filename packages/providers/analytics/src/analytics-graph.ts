@@ -96,3 +96,15 @@ export function freezeEdgeSnapshot(
     ...(edge.weight === undefined ? {} : { weight: edge.weight }),
   }));
 }
+
+export function snapshotAnalyticsGraph(
+  nodes: readonly AnalyticsGraphNode[],
+  edges: readonly AnalyticsGraphEdge[],
+  options: AnalyticsAlgorithmOptions = {},
+): BuiltAnalyticsGraph {
+  return buildAnalyticsGraph(
+    freezeNodeSnapshot(nodes),
+    freezeEdgeSnapshot(edges),
+    options,
+  );
+}

@@ -1,4 +1,7 @@
 import type {
+  AnalyticsAlgorithmOptions,
+  AnalyticsGraphEdge,
+  AnalyticsGraphNode,
   AnalyticsProvider,
   AnalyticsRunInput,
   AnalyticsRunOptions,
@@ -13,15 +16,53 @@ import {
 } from './analytics-graph.js';
 import { computeAnalyticsGraphFingerprint } from './graph-fingerprint.js';
 import { runAnalyticsMetric } from './run-analytics-metric.js';
+import {
+  analyzeNeighborhood,
+  computeStructuralMetrics,
+  findWeightedPaths,
+  predictLinks,
+} from './structural-api.js';
+import type {
+  LinkPredictionRequest,
+  LinkSuggestion,
+  NeighborhoodAnalysis,
+  NeighborhoodRequest,
+  StructuralMetrics,
+  WeightedPath,
+  WeightedPathRequest,
+} from './structural-types.js';
 
 export interface CreateAnalyticsProviderOptions {
   readonly name?: string | undefined;
   readonly version?: string | undefined;
 }
 
+export interface BuiltinAnalyticsProvider extends AnalyticsProvider {
+  computeStructuralMetrics(
+    nodes: readonly AnalyticsGraphNode[],
+    edges: readonly AnalyticsGraphEdge[],
+    options?: AnalyticsAlgorithmOptions,
+  ): StructuralMetrics;
+  findWeightedPaths(
+    nodes: readonly AnalyticsGraphNode[],
+    edges: readonly AnalyticsGraphEdge[],
+    options: WeightedPathRequest,
+  ): readonly WeightedPath[];
+  predictLinks(
+    nodes: readonly AnalyticsGraphNode[],
+    edges: readonly AnalyticsGraphEdge[],
+    options?: LinkPredictionRequest,
+  ): readonly LinkSuggestion[];
+  analyzeNeighborhood(
+    nodes: readonly AnalyticsGraphNode[],
+    edges: readonly AnalyticsGraphEdge[],
+    options: NeighborhoodRequest,
+  ): NeighborhoodAnalysis | undefined;
+}
+
 export function createAnalyticsProvider(
   options: CreateAnalyticsProviderOptions = {},
-): AnalyticsProvider {
+): BuiltinAnalyticsProvider {
   const name = options.name ?? 'builtin';
   const version = options.version ?? '1.0.0';
 
@@ -76,5 +117,9 @@ export function createAnalyticsProvider(
         globalAnnotations: [],
       };
     },
+    computeStructuralMetrics,
+    findWeightedPaths,
+    predictLinks,
+    analyzeNeighborhood,
   };
 }
