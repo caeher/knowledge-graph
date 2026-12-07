@@ -81,6 +81,13 @@ Los providers `embedding` pueden declarar `embeddingVectorSpace` (`model`, `dime
 `normalization`) para cadenas de fallback intercambiables. `assertEmbeddingVectorSpacesCompatible`
 falla en tiempo de configuración si los espacios no coinciden.
 
+## Límites de invocación y Retry-After
+
+`ProviderInvocationLimits` describe `maxConcurrent`, `requestsPerMinute`, `tokensPerMinute` y
+`maxBatchSize` (por defecto alineado con `maxBatchItems`). `readRetryAfterMs` lee el intervalo
+sugerido desde el `context` de un error; `createRateLimitProviderError` marca un 429 como
+`retryable` con `retryAfterMs`.
+
 ## Dependencias
 
 Depende de `@knowledge-graph/graph-model` solo para tipos JSON en serialización segura.
