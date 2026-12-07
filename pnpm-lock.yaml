@@ -155,6 +155,25 @@ importers:
         specifier: ^4.0.14
         version: 4.1.12(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11))
 
+  packages/providers/keywords:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@knowledge-graph/pipeline':
+        specifier: workspace:*
+        version: link:../../pipeline
+      '@knowledge-graph/provider-chunking':
+        specifier: workspace:*
+        version: link:../chunking
+    devDependencies:
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11))
+
   packages/providers/parser-docx:
     dependencies:
       '@knowledge-graph/contracts':
