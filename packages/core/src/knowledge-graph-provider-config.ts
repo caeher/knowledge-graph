@@ -4,6 +4,7 @@ import {
   type ProviderKind,
 } from '@knowledge-graph/contracts';
 
+import { registerBuiltinSerializationProvider } from './builtin-json-serialization.js';
 import { registerBuiltinMemoryProvider } from './builtin-memory-providers.js';
 import type {
   KnowledgeGraphProviderCategoryInput,
@@ -19,6 +20,7 @@ const DEFAULT_MEMORY_KINDS = [
   'graph-storage',
   'vector-storage',
   'cache',
+  'serialization',
 ] as const satisfies readonly ProviderKind[];
 
 const CATEGORY_ALIAS_TO_KIND = {
@@ -168,7 +170,11 @@ export function registerKnowledgeGraphProviders(
 ): void {
   for (const kind of DEFAULT_MEMORY_KINDS) {
     if (!configDeclaresKind(config, kind)) {
-      registerBuiltinMemoryProvider(registry, kind);
+      if (kind === 'serialization') {
+        registerBuiltinSerializationProvider(registry);
+      } else {
+        registerBuiltinMemoryProvider(registry, kind);
+      }
     }
   }
 

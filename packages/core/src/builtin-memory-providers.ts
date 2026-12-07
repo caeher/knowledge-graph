@@ -9,9 +9,12 @@ import {
 } from '@knowledge-graph/contracts';
 import {
   normalizeEdgeInput,
+  normalizeGraphMetadataInput,
   normalizeNodeInput,
   type EdgeInput,
   type GraphEdge,
+  type GraphMetadata,
+  type GraphMetadataInput,
   type GraphNode,
   type NodeInput,
 } from '@knowledge-graph/graph-model';
@@ -41,6 +44,7 @@ function unsupported(method: string): never {
 }
 
 interface GraphWorkspaceState {
+  metadata: GraphMetadata | null;
   nodes: Map<string, GraphNode>;
   edges: Map<string, GraphEdge>;
 }
@@ -52,7 +56,7 @@ function createBuiltinGraphStorage(): GraphStorageProvider {
     const key = workspaceKey(ctx);
     let state = workspaces.get(key);
     if (state === undefined) {
-      state = { nodes: new Map(), edges: new Map() };
+      state = { metadata: null, nodes: new Map(), edges: new Map() };
       workspaces.set(key, state);
     }
     return state;
@@ -65,12 +69,16 @@ function createBuiltinGraphStorage(): GraphStorageProvider {
     execution: 'local',
     capabilities: ['strong-consistency'],
 
-    async upsertGraphMetadata(): Promise<void> {
-      unsupported('graph metadata');
+    async upsertGraphMetadata(
+      metadata: GraphMetadataInput,
+      ctx: ProcessingContext,
+    ): Promise<void> {
+      const state = ensureWorkspace(ctx);
+      state.metadata = normalizeGraphMetadataInput(metadata);
     },
 
-    async getGraphMetadata() {
-      return null;
+    async getGraphMetadata(ctx: ProcessingContext) {
+      return ensureWorkspace(ctx).metadata;
     },
 
     async upsertNodes(

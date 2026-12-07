@@ -7,6 +7,7 @@ import {
   type Provider,
   type ProviderKind,
   type ProviderWorkspace,
+  type SerializationProvider,
   type VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 import { createEventBus, type EventBus } from '@knowledge-graph/event-system';
@@ -16,9 +17,19 @@ import {
 } from '@knowledge-graph/graph-model';
 
 import { createGraphQueryFacade } from './create-graph-query-facade.js';
+import {
+  runGraphExport,
+  runGraphImport,
+  runGraphSnapshot,
+  type GraphSnapshotServiceDeps,
+} from './graph-snapshot/graph-snapshot-service.js';
 import { createExecutionId } from './execution-id.js';
 import type {
   CreateKnowledgeGraphOptions,
+  GraphExportOptions,
+  GraphImportOptions,
+  GraphImportSource,
+  GraphSnapshotOptions,
   KnowledgeGraph,
   KnowledgeGraphHealthReport,
   KnowledgeGraphLifecycleState,
@@ -155,6 +166,24 @@ function createKnowledgeGraphView(
   const nodes = createManualGraphNodesFacade(manualFacadeDeps);
   const edges = createManualGraphEdgesFacade(manualFacadeDeps);
 
+  const snapshotDeps = (): GraphSnapshotServiceDeps => ({
+    storage: shared.registry.get('graph-storage') as GraphStorageProvider,
+    vectorStorage: tryVectorStorage(shared.registry) as
+      VectorStorageProvider | undefined,
+    serialization: shared.registry.get(
+      'serialization',
+    ) as SerializationProvider,
+    events: shared.events,
+    createContext: () => {
+      if (graphRef.current === null) {
+        throw new KnowledgeGraphConfigurationError(
+          'KnowledgeGraph snapshot API is not ready yet.',
+        );
+      }
+      return graphRef.current.createProcessingContext();
+    },
+  });
+
   const graph: KnowledgeGraph = {
     get workspace() {
       return createWorkspaceAccessor(shared, workspace);
@@ -184,6 +213,21 @@ function createKnowledgeGraphView(
     query() {
       assertNotDisposed(shared);
       return createGraphQueryFacade(graph);
+    },
+
+    async snapshot(options?: GraphSnapshotOptions) {
+      assertNotDisposed(shared);
+      return runGraphSnapshot(snapshotDeps(), options);
+    },
+
+    async export(options?: GraphExportOptions) {
+      assertNotDisposed(shared);
+      return runGraphExport(snapshotDeps(), options);
+    },
+
+    async import(source: GraphImportSource, options?: GraphImportOptions) {
+      assertNotDisposed(shared);
+      return runGraphImport(snapshotDeps(), source, options);
     },
 
     async initialize(): Promise<void> {

@@ -1,10 +1,14 @@
 import type {
+  GraphExportBody,
+  GraphImportMode,
+  GraphSnapshotIncludeOptions,
   KnowledgeGraphLimits,
   Logger,
   ProcessingContext,
   Provider,
   ProviderKind,
   ProviderWorkspace,
+  SerializationFormat,
 } from '@knowledge-graph/contracts';
 import type { FluentGraphQuery } from '@knowledge-graph/query-engine';
 import type { EventBus } from '@knowledge-graph/event-system';
@@ -12,6 +16,7 @@ import type {
   EdgeInput,
   GraphEdge,
   GraphNode,
+  GraphSnapshot,
   GraphTypeRegistry,
   GraphTypeRegistryOptions,
   NodeInput,
@@ -102,6 +107,38 @@ export interface KnowledgeGraphHealthReport {
   readonly providers: ProviderRegistryHealthReport;
 }
 
+export interface GraphSnapshotOptions {
+  readonly query?: FluentGraphQuery | undefined;
+  readonly include?: GraphSnapshotIncludeOptions | undefined;
+}
+
+export interface GraphExportOptions {
+  readonly format?: SerializationFormat | undefined;
+  readonly query?: FluentGraphQuery | undefined;
+  readonly include?: GraphSnapshotIncludeOptions | undefined;
+  readonly destination?: string | undefined;
+}
+
+export interface GraphExportResult {
+  readonly format: SerializationFormat;
+  readonly snapshot: GraphSnapshot;
+  readonly body: GraphExportBody;
+}
+
+export type GraphImportSource =
+  string | readonly string[] | AsyncIterable<string>;
+
+export interface GraphImportOptions {
+  readonly mode?: GraphImportMode | undefined;
+  readonly format?: SerializationFormat | undefined;
+  readonly source?: string | undefined;
+}
+
+export interface GraphImportResult {
+  readonly snapshot: GraphSnapshot;
+  readonly mode: GraphImportMode;
+}
+
 export type KnowledgeGraphWorkspace = ProviderWorkspace &
   ((id: string) => KnowledgeGraph);
 
@@ -115,6 +152,15 @@ export interface KnowledgeGraph extends AsyncDisposable {
   readonly edges: GraphEdgesFacade;
   /** Consultas fluidas tipadas sobre el grafo del espacio de trabajo actual. */
   query(): FluentGraphQuery;
+  /** Captura el grafo completo o el subgrafo definido por una consulta. */
+  snapshot(options?: GraphSnapshotOptions): Promise<GraphSnapshot>;
+  /** Serializa el grafo o un subgrafo en JSON versionado o JSON Lines. */
+  export(options?: GraphExportOptions): Promise<GraphExportResult>;
+  /** Restaura un grafo desde un archivo serializado. */
+  import(
+    source: GraphImportSource,
+    options?: GraphImportOptions,
+  ): Promise<GraphImportResult>;
   readonly lifecycle: KnowledgeGraphLifecycleState;
   initialize(): Promise<void>;
   healthCheck(): Promise<KnowledgeGraphHealthReport>;

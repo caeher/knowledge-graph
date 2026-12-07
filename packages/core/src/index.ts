@@ -3,7 +3,13 @@ export { createExecutionId } from './execution-id.js';
 export type {
   CreateKnowledgeGraphOptions,
   GraphEdgesFacade,
+  GraphExportOptions,
+  GraphExportResult,
+  GraphImportOptions,
+  GraphImportResult,
+  GraphImportSource,
   GraphNodesFacade,
+  GraphSnapshotOptions,
   ManualEdgeInput,
   KnowledgeGraph,
   KnowledgeGraphHealthReport,
