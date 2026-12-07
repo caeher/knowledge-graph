@@ -57,6 +57,9 @@ importers:
       '@knowledge-graph/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@knowledge-graph/event-system':
+        specifier: workspace:*
+        version: link:../event-system
     devDependencies:
       fast-check:
         specifier: ^4.3.0

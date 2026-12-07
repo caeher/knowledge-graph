@@ -1,8 +1,9 @@
-import type { Logger, LogSink } from '@knowledge-graph/contracts';
+import type { Logger, LogSink, Provider } from '@knowledge-graph/contracts';
 import { expectTypeOf, test } from 'vitest';
 
 import {
   createLogSinkFromBindingsLogger,
+  createProviderRegistry,
   createStructuredLogger,
   type BindingsLogger,
 } from '../src/index.js';
@@ -25,4 +26,22 @@ test('BindingsLogger adapts into LogSink and Logger options', () => {
   });
 
   expectTypeOf(logger).toEqualTypeOf<Logger>();
+});
+
+test('ProviderRegistry.get is typed by provider kind', () => {
+  const registry = createProviderRegistry();
+  registry.register({
+    kind: 'llm',
+    name: 'demo',
+    provider: {
+      name: 'demo',
+      version: '1.0.0',
+      kind: 'llm',
+      execution: 'remote',
+      capabilities: ['batch'],
+    },
+  });
+
+  expectTypeOf(registry.get('llm')).toEqualTypeOf<Provider<'llm'>>();
+  expectTypeOf(registry.get('llm', 'demo')).toEqualTypeOf<Provider<'llm'>>();
 });

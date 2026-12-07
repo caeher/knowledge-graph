@@ -15,6 +15,19 @@ export { isLogLevelEnabled, normalizeLogLevelFilter } from './log-level.js';
 export { createNoopLogger } from './noop-logger.js';
 export { createNoopTracer } from './noop-tracer.js';
 export { toProviderLogger } from './provider-logger.js';
+export { createProviderRegistry } from './provider-registry.js';
+export type {
+  CreateProviderRegistryOptions,
+  ProviderCompositionConfig,
+  ProviderCompositionStrategy,
+  ProviderFactory,
+  ProviderFactoryRegistration,
+  ProviderInstanceRegistration,
+  ProviderRegistration,
+  ProviderRegistry,
+  ProviderRegistryHealthEntry,
+  ProviderRegistryHealthReport,
+} from './provider-registry-types.js';
 export {
   createStructuredLogger,
   type StructuredLoggerOptions,

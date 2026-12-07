@@ -16,7 +16,8 @@
     "test": "vitest run --typecheck -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*"
+    "@knowledge-graph/contracts": "workspace:*",
+    "@knowledge-graph/event-system": "workspace:*"
   },
   "devDependencies": {
     "fast-check": "^4.3.0",
