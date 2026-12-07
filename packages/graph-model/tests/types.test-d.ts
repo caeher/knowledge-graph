@@ -1,4 +1,7 @@
 import type {
+  DeriveChunkIdInput,
+  DeriveEdgeIdInput,
+  DeriveNodeIdInput,
   EdgeInput,
   GraphNode,
   InferRegistryEdgeTypes,
@@ -37,6 +40,31 @@ test('GraphNode timestamps are ISO strings, not Date', () => {
   expectTypeOf<GraphNode['createdAt']>().toEqualTypeOf<string>();
   expectTypeOf<GraphNode['updatedAt']>().toEqualTypeOf<string>();
   expectTypeOf<GraphNode>().not.toEqualTypeOf<{ createdAt: Date }>();
+});
+
+test('identity inputs expose stable derivation contracts', () => {
+  const nodeInput = {
+    workspaceId: 'ws',
+    type: 'entity',
+    canonicalKey: 'Acme',
+  } satisfies DeriveNodeIdInput;
+  expectTypeOf(nodeInput.workspaceId).toEqualTypeOf<string>();
+
+  const edgeInput = {
+    sourceId: 'a',
+    targetId: 'b',
+    type: 'KNOWS',
+    directed: false,
+    discriminator: 'mention-1',
+  } satisfies DeriveEdgeIdInput;
+  expectTypeOf(edgeInput.discriminator).toEqualTypeOf<string>();
+
+  const chunkInput = {
+    documentId: 'doc',
+    content: 'text',
+    occurrence: 0,
+  } satisfies DeriveChunkIdInput;
+  expectTypeOf(chunkInput.occurrence).toEqualTypeOf<number>();
 });
 
 test('registry preserves predefined types and extends with custom ones', () => {

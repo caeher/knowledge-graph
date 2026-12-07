@@ -14,6 +14,20 @@ Sin dependencias en tiempo de ejecución; tipos y utilidades puras aptas para na
 
 La versión del esquema vive en `GraphMetadata.schemaVersion` (`GRAPH_MODEL_SCHEMA_VERSION`).
 
+## Identidad determinista
+
+Funciones puras para idempotencia e ingesta incremental (ADR 0004). Los IDs son SHA-256 en
+hexadecimal de una carga JSON canónica (`serializeCanonicalJson` ordena claves de objetos).
+
+- `normalizeCanonicalKey`: NFKC, mayúsculas y espacios colapsados; distingue claves como `C++` y `C#`.
+- `deriveNodeId`: espacio de trabajo, tipo y clave canónica.
+- `deriveEdgeId`: extremos, tipo y discriminador opcional; en aristas no dirigidas se ordenan los extremos.
+- `deriveChunkId`: documento, contenido y número de aparición (sin posición absoluta en el texto).
+- `hashContent` / `hashConfig`: huellas sobre JSON canónico con marcas de esquema distintas.
+
+El digest usa `globalThis.crypto.subtle` (Web Crypto), válido en navegador y Node.js 20+ sin APIs
+solo de servidor en la exportación pública.
+
 ## Registro de tipos
 
 `createGraphTypeRegistry()` incluye los tipos de nodo (minúsculas) y de relación (`UPPER_SNAKE_CASE`)

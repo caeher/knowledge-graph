@@ -5,6 +5,24 @@ export {
   DEFAULT_NODE_WEIGHT,
   GRAPH_MODEL_SCHEMA_VERSION,
 } from './constants.js';
+export { normalizeCanonicalKey } from './canonical-key.js';
+export {
+  canonicalizeJsonValue,
+  serializeCanonicalJson,
+} from './canonical-json.js';
+export { sha256Hex } from './digest.js';
+export type {
+  DeriveChunkIdInput,
+  DeriveEdgeIdInput,
+  DeriveNodeIdInput,
+} from './identity.js';
+export {
+  deriveChunkId,
+  deriveEdgeId,
+  deriveNodeId,
+  hashConfig,
+  hashContent,
+} from './identity.js';
 export type { Community, CommunityInput } from './community.js';
 export { normalizeCommunityInput } from './community.js';
 export type { EdgeInput, GraphEdge } from './edge.js';
