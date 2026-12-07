@@ -52,8 +52,9 @@ export const DEFAULT_EDGE_COLUMNS = {
   id: 'Id',
   source: 'Source',
   target: 'Target',
-  type: 'Type',
-  directed: 'Directed',
+  type: 'Relationship',
+  // Gephi espera aquí `Directed` o `Undirected`.
+  directed: 'Type',
   weight: 'Weight',
   confidence: 'Confidence',
   properties: 'Properties',
@@ -134,6 +135,12 @@ export function filterSnapshot(
         message: 'Provenance records were excluded from this CSV export.',
       });
     }
+  }
+  if (options.includeMetrics === false && options.metrics !== undefined) {
+    losses.push({
+      code: 'metrics-omitted',
+      message: 'Metrics were excluded from this CSV export.',
+    });
   }
   return {
     snapshot: {

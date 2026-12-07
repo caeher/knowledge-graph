@@ -1,145 +1,136 @@
 import {
   normalizeGraphSnapshotInput,
   type CommunityInput,
-  type EdgeInput,
   type GraphMetadataInput,
   type GraphSnapshot,
-  type JsonObject,
   type JsonValue,
-  type NodeInput,
-  type ProvenanceInput,
 } from '@knowledge-graph/graph-model';
 
 import { rgbToHex } from './color.js';
-import type { GexfVisuals } from './options.js';
+import type { GexfPosition, GexfVisuals, NodeMetricsMap } from './options.js';
+import {
+  createEdgeReader,
+  isJsonObject,
+  metricsFromRecord,
+  nodeFromRecord,
+  parseJson,
+  typedValue,
+} from './records.js';
 import {
   XmlSerializationError,
   attribute,
   childElements,
-  findElement,
   localName,
   parseXml,
   textContent,
   type XmlElement,
 } from './xml.js';
 
-function parseJson(value: string, fallback: JsonValue): JsonValue {
-  if (value.length === 0) {
-    return fallback;
-  }
-  try {
-    return JSON.parse(value) as JsonValue;
-  } catch {
-    return fallback;
-  }
-}
-
-function asObject(value: JsonValue): JsonObject {
-  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-    return value;
-  }
-  return {};
-}
-
-function asStringArray(value: JsonValue): string[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  return value.filter((item): item is string => typeof item === 'string');
-}
-
-function asProvenance(value: JsonValue): ProvenanceInput[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  const items: ProvenanceInput[] = [];
-  for (const item of value) {
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
-      continue;
-    }
-    if (typeof item.origin !== 'string') {
-      continue;
-    }
-    items.push(item as unknown as ProvenanceInput);
-  }
-  return items;
-}
-
-function attvalues(element: XmlElement): Map<string, string> {
-  const values = new Map<string, string>();
-  for (const container of childElements(element, 'attvalues')) {
-    for (const att of childElements(container, 'attvalue')) {
-      const id = attribute(att, 'for');
-      const value = attribute(att, 'value');
-      if (id !== undefined && value !== undefined) {
-        values.set(id, value);
-      }
-    }
-  }
-  return values;
-}
-
-function vizOf(element: XmlElement): {
-  position?: GexfVisuals['positions'] extends infer T
-    ? T extends { readonly [id: string]: infer P }
-      ? P
-      : never
-    : never;
-  color?: string;
-  size?: number;
-} {
-  let position: { x: number; y: number; z?: number } | undefined;
-  let color: string | undefined;
-  let size: number | undefined;
-  for (const child of childElements(element)) {
-    switch (localName(child.name)) {
-      case 'position': {
-        const x = Number(attribute(child, 'x') ?? '0');
-        const y = Number(attribute(child, 'y') ?? '0');
-        const zRaw = attribute(child, 'z');
-        if (zRaw === undefined) {
-          position = { x, y };
-        } else {
-          position = { x, y, z: Number(zRaw) };
-        }
-        break;
-      }
-      case 'color': {
-        color = rgbToHex({
-          r: Number(attribute(child, 'r') ?? '0'),
-          g: Number(attribute(child, 'g') ?? '0'),
-          b: Number(attribute(child, 'b') ?? '0'),
-        });
-        break;
-      }
-      case 'size': {
-        size = Number(attribute(child, 'value') ?? '0');
-        break;
-      }
-      default:
-        break;
-    }
-  }
-  const visuals: {
-    position?: { x: number; y: number; z?: number };
-    color?: string;
-    size?: number;
-  } = {};
-  if (position !== undefined) {
-    visuals.position = position;
-  }
-  if (color !== undefined) {
-    visuals.color = color;
-  }
-  if (size !== undefined) {
-    visuals.size = size;
-  }
-  return visuals;
-}
-
 export interface GexfImportResult {
   readonly snapshot: GraphSnapshot;
   readonly visuals: GexfVisuals;
+  /** Métricas por nodo que acompañaban a la exportación. */
+  readonly metrics: NodeMetricsMap;
+}
+
+interface AttributeDefinition {
+  readonly title: string;
+  readonly type: string | undefined;
+  readonly fallback: string | undefined;
+}
+
+type Definitions = ReadonlyMap<string, AttributeDefinition>;
+
+function readDefinitions(graph: XmlElement, domain: string): Definitions {
+  const definitions = new Map<string, AttributeDefinition>();
+  for (const group of childElements(graph, 'attributes')) {
+    if (attribute(group, 'class') !== domain) {
+      continue;
+    }
+    for (const element of childElements(group, 'attribute')) {
+      const id = attribute(element, 'id');
+      if (id !== undefined) {
+        const fallback = childElements(element, 'default')[0];
+        definitions.set(id, {
+          title: attribute(element, 'title') ?? id,
+          type: attribute(element, 'type'),
+          fallback: fallback === undefined ? undefined : textContent(fallback),
+        });
+      }
+    }
+  }
+  return definitions;
+}
+
+function readRecord(
+  element: XmlElement,
+  definitions: Definitions,
+): Map<string, JsonValue> {
+  const record = new Map<string, JsonValue>();
+  for (const { title, type, fallback } of definitions.values()) {
+    if (fallback !== undefined) {
+      record.set(title, typedValue(fallback, type));
+    }
+  }
+  for (const group of childElements(element, 'attvalues')) {
+    for (const item of childElements(group, 'attvalue')) {
+      const id = attribute(item, 'for') ?? attribute(item, 'id');
+      const value = attribute(item, 'value');
+      if (id !== undefined && value !== undefined) {
+        const definition = definitions.get(id);
+        record.set(
+          definition?.title ?? id,
+          typedValue(value, definition?.type),
+        );
+      }
+    }
+  }
+  return record;
+}
+
+function numberAttribute(element: XmlElement, name: string): number {
+  return Number(attribute(element, name) ?? '0');
+}
+
+function positionOf(element: XmlElement): GexfPosition {
+  const position = {
+    x: numberAttribute(element, 'x'),
+    y: numberAttribute(element, 'y'),
+  };
+  return attribute(element, 'z') === undefined
+    ? position
+    : { ...position, z: numberAttribute(element, 'z') };
+}
+
+/** Reúne también los elementos anidados en una jerarquía de nodos. */
+function collect(
+  parent: XmlElement,
+  group: 'nodes' | 'edges',
+  name: 'node' | 'edge',
+): XmlElement[] {
+  const found: XmlElement[] = [];
+  const visit = (element: XmlElement): void => {
+    for (const container of childElements(element, group)) {
+      found.push(...childElements(container, name));
+    }
+    for (const container of childElements(element, 'nodes')) {
+      childElements(container, 'node').forEach(visit);
+    }
+  };
+  visit(parent);
+  return found;
+}
+
+function readMetadata(
+  meta: XmlElement | undefined,
+  stored: JsonValue | undefined,
+): GraphMetadataInput {
+  if (isJsonObject(stored)) {
+    return stored;
+  }
+  const description = meta && childElements(meta, 'description')[0];
+  const text = description === undefined ? '' : textContent(description).trim();
+  return text === '' ? {} : { description: text };
 }
 
 export function importGexf(xml: string): GexfImportResult {
@@ -147,130 +138,107 @@ export function importGexf(xml: string): GexfImportResult {
   if (localName(root.name) !== 'gexf') {
     throw new XmlSerializationError('GEXF root element must be <gexf>.');
   }
-  const graph = findElement(root, 'graph');
+  const graph = childElements(root, 'graph')[0];
   if (graph === undefined) {
     throw new XmlSerializationError('GEXF document is missing <graph>.');
   }
-  const meta = findElement(root, 'meta');
-  const payloadRaw = meta
-    ? childElements(meta).find((child) => localName(child.name) === 'payload')
-    : undefined;
-  const payload = asObject(
-    parseJson(payloadRaw === undefined ? '{}' : textContent(payloadRaw), {}),
-  );
-  const metadataValue = payload.metadata;
-  const metadata: GraphMetadataInput = asObject(
-    typeof metadataValue === 'object' && metadataValue !== null
-      ? (metadataValue as unknown as JsonValue)
-      : {},
-  );
-  const communitiesValue = payload.communities;
-  const communities: CommunityInput[] = Array.isArray(communitiesValue)
-    ? (communitiesValue as unknown as CommunityInput[])
-    : [];
+  const meta = childElements(root, 'meta')[0];
+  const payloadElement = meta && childElements(meta, 'payload')[0];
+  const parsed = payloadElement && parseJson(textContent(payloadElement));
+  const payload = isJsonObject(parsed) ? parsed : {};
+  const communities = payload['communities'];
 
-  const nodesContainer = childElements(graph, 'nodes')[0];
-  const edgesContainer = childElements(graph, 'edges')[0];
-  const positions: { [id: string]: { x: number; y: number; z?: number } } = {};
-  const colors: { [id: string]: string } = {};
-  const sizes: { [id: string]: number } = {};
+  const positions: [string, GexfPosition][] = [];
+  const colors: [string, string][] = [];
+  const sizes: [string, number][] = [];
+  const metrics: [string, { readonly [name: string]: number }][] = [];
 
-  const nodes: NodeInput[] = (
-    nodesContainer === undefined ? [] : childElements(nodesContainer, 'node')
-  ).map((node) => {
-    const id = attribute(node, 'id');
+  const nodeDefinitions = readDefinitions(graph, 'node');
+  const nodes = collect(graph, 'nodes', 'node').map((element) => {
+    const id = attribute(element, 'id');
     if (id === undefined) {
       throw new XmlSerializationError('GEXF node is missing id.');
     }
-    const values = attvalues(node);
-    const viz = vizOf(node);
-    if (viz.position !== undefined) {
-      positions[id] = viz.position;
+    for (const item of childElements(element, 'position')) {
+      positions.push([id, positionOf(item)]);
     }
-    if (viz.color !== undefined) {
-      colors[id] = viz.color;
+    for (const item of childElements(element, 'color')) {
+      colors.push([
+        id,
+        attribute(item, 'hex') ??
+          rgbToHex({
+            r: numberAttribute(item, 'r'),
+            g: numberAttribute(item, 'g'),
+            b: numberAttribute(item, 'b'),
+          }),
+      ]);
     }
-    if (viz.size !== undefined) {
-      sizes[id] = viz.size;
+    for (const item of childElements(element, 'size')) {
+      sizes.push([id, numberAttribute(item, 'value')]);
     }
-    const content = values.get('content');
-    const createdAt = values.get('createdAt');
-    const updatedAt = values.get('updatedAt');
-    let input: NodeInput = {
-      id,
-      type: values.get('type') ?? 'entity',
-      label: attribute(node, 'label') ?? id,
-      aliases: asStringArray(parseJson(values.get('aliases') ?? '[]', [])),
-      weight: Number(values.get('weight') ?? '1'),
-      properties: asObject(parseJson(values.get('properties') ?? '{}', {})),
-      metadata: asObject(parseJson(values.get('metadata') ?? '{}', {})),
-      provenance: asProvenance(parseJson(values.get('provenance') ?? '[]', [])),
-    };
-    if (content !== undefined) {
-      input = { ...input, content };
+    const record = readRecord(element, nodeDefinitions);
+    const values = metricsFromRecord(record);
+    if (values !== undefined) {
+      metrics.push([id, values]);
     }
-    if (createdAt !== undefined) {
-      input = { ...input, createdAt };
+    const label = attribute(element, 'label');
+    if (label !== undefined) {
+      record.set('label', label);
     }
-    if (updatedAt !== undefined) {
-      input = { ...input, updatedAt };
-    }
-    return input;
+    return nodeFromRecord(id, record);
   });
 
-  const edges: EdgeInput[] = (
-    edgesContainer === undefined ? [] : childElements(edgesContainer, 'edge')
-  ).map((edge) => {
-    const id = attribute(edge, 'id');
-    const source = attribute(edge, 'source');
-    const target = attribute(edge, 'target');
-    if (id === undefined || source === undefined || target === undefined) {
-      throw new XmlSerializationError(
-        'GEXF edge is missing id, source or target.',
-      );
+  const edgeDefinitions = readDefinitions(graph, 'edge');
+  // El estándar considera no dirigidas las relaciones que no dicen nada.
+  const defaultType = attribute(graph, 'defaultedgetype') ?? 'undirected';
+  const edgeElements = collect(graph, 'edges', 'edge');
+  const readEdge = createEdgeReader(
+    edgeElements.map((element) => attribute(element, 'id')),
+  );
+  const edges = edgeElements.map((element) => {
+    const source = attribute(element, 'source');
+    const target = attribute(element, 'target');
+    if (source === undefined || target === undefined) {
+      throw new XmlSerializationError('GEXF edge is missing source or target.');
     }
-    const values = attvalues(edge);
-    const edgeType = attribute(edge, 'type');
-    const directedAttr = values.get('directed');
-    const directed =
-      directedAttr === 'false' || edgeType === 'undirected' ? false : true;
-    let input: EdgeInput = {
-      id,
-      source,
-      target,
-      type: values.get('type') ?? 'RELATED_TO',
-      directed,
-      weight: Number(attribute(edge, 'weight') ?? '1'),
-      confidence: Number(values.get('confidence') ?? '1'),
-      properties: asObject(parseJson(values.get('properties') ?? '{}', {})),
-      metadata: asObject(parseJson(values.get('metadata') ?? '{}', {})),
-      provenance: asProvenance(parseJson(values.get('provenance') ?? '[]', [])),
-    };
-    const createdAt = values.get('createdAt');
-    const updatedAt = values.get('updatedAt');
-    if (createdAt !== undefined) {
-      input = { ...input, createdAt };
+    const record = readRecord(element, edgeDefinitions);
+    record.delete('directed');
+    const weight = attribute(element, 'weight');
+    if (weight !== undefined) {
+      record.set('weight', weight);
     }
-    if (updatedAt !== undefined) {
-      input = { ...input, updatedAt };
+    const kind = attribute(element, 'kind') ?? attribute(element, 'label');
+    if (kind !== undefined && !record.has('type')) {
+      record.set('type', kind);
     }
-    return input;
+    return readEdge(
+      {
+        id: attribute(element, 'id'),
+        source,
+        target,
+        directed: (attribute(element, 'type') ?? defaultType) === 'directed',
+      },
+      record,
+    );
   });
-
-  const visuals: GexfVisuals = {
-    ...(Object.keys(positions).length > 0 ? { positions } : {}),
-    ...(Object.keys(colors).length > 0 ? { colors } : {}),
-    ...(Object.keys(sizes).length > 0 ? { sizes } : {}),
-  };
 
   return {
     snapshot: normalizeGraphSnapshotInput({
-      metadata,
+      metadata: readMetadata(meta, payload['metadata']),
       nodes,
       edges,
-      communities,
+      communities: Array.isArray(communities)
+        ? (communities as unknown as CommunityInput[])
+        : [],
     }),
-    visuals,
+    visuals: {
+      ...(positions.length > 0
+        ? { positions: Object.fromEntries(positions) }
+        : {}),
+      ...(colors.length > 0 ? { colors: Object.fromEntries(colors) } : {}),
+      ...(sizes.length > 0 ? { sizes: Object.fromEntries(sizes) } : {}),
+    },
+    metrics: Object.fromEntries(metrics),
   };
 }
 

@@ -5,7 +5,7 @@ import {
   type GraphmlExportOptions,
   type SerializationReport,
 } from './options.js';
-import { escapeXml } from './xml.js';
+import { escapeXml, replaceIllegalCharacters } from './xml.js';
 
 export interface GraphmlExportResult {
   readonly xml: string;
@@ -26,7 +26,7 @@ function keyDecl(
   name: string,
   type: 'string' | 'double' | 'boolean' | 'long',
 ): string {
-  return `<key id="${id}" for="${domain}" attr.name="${name}" attr.type="${type}"/>`;
+  return `<key id="${id}" for="${domain}" attr.name="${escapeXml(name)}" attr.type="${type}"/>`;
 }
 
 export function exportGraphml(
@@ -44,6 +44,7 @@ export function exportGraphml(
       }
     }
   }
+  const metrics = [...metricNames].sort();
   const keys = [
     keyDecl('d_title', 'graph', 'title', 'string'),
     keyDecl('d_description', 'graph', 'description', 'string'),
@@ -71,16 +72,9 @@ export function exportGraphml(
     keyDecl('d_edgeProvenance', 'edge', 'provenance', 'string'),
     keyDecl('d_edgeCreatedAt', 'edge', 'createdAt', 'string'),
     keyDecl('d_edgeUpdatedAt', 'edge', 'updatedAt', 'string'),
-    ...[...metricNames]
-      .sort((left, right) => left.localeCompare(right))
-      .map((name) =>
-        keyDecl(
-          `d_metric_${escapeXml(name)}`,
-          'node',
-          `metric:${name}`,
-          'double',
-        ),
-      ),
+    ...metrics.map((name, index) =>
+      keyDecl(`d_metric_${String(index)}`, 'node', `metric:${name}`, 'double'),
+    ),
   ];
 
   const graphData: string[] = [
@@ -117,10 +111,10 @@ export function exportGraphml(
     if (includeMetrics && options.metrics !== undefined) {
       const values = options.metrics[node.id];
       if (values !== undefined) {
-        for (const name of metricNames) {
+        for (const [index, name] of metrics.entries()) {
           const metric = values[name];
           if (metric !== undefined && Number.isFinite(metric)) {
-            body.push(data(`d_metric_${escapeXml(name)}`, String(metric)));
+            body.push(data(`d_metric_${String(index)}`, String(metric)));
           }
         }
       }
@@ -143,6 +137,15 @@ export function exportGraphml(
     return `<edge id="${escapeXml(edge.id)}" source="${escapeXml(edge.source)}" target="${escapeXml(edge.target)}" directed="${edge.directed ? 'true' : 'false'}">${body.join('')}</edge>`;
   });
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">${keys.join('')}<graph id="G" edgedefault="directed">${graphData.join('')}${nodes.join('')}${edges.join('')}</graph></graphml>`;
-  return { xml, report: filtered.report };
+  const raw = `<?xml version="1.0" encoding="UTF-8"?>\n<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">${keys.join('')}<graph id="G" edgedefault="directed">${graphData.join('')}${nodes.join('')}${edges.join('')}</graph></graphml>`;
+  const xml = replaceIllegalCharacters(raw);
+  const losses = [...filtered.report.losses];
+  if (xml !== raw) {
+    losses.push({
+      code: 'characters-replaced',
+      message:
+        'XML cannot store some control characters; U+FFFD replaces them.',
+    });
+  }
+  return { xml, report: { losses } };
 }

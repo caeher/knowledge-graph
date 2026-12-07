@@ -104,6 +104,12 @@ export function filterSnapshot(
       });
     }
   }
+  if (options.includeMetrics === false && options.metrics !== undefined) {
+    losses.push({
+      code: 'metrics-omitted',
+      message: 'Metrics were excluded from this GEXF export.',
+    });
+  }
   return {
     snapshot: {
       metadata: snapshot.metadata,

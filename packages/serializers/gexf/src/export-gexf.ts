@@ -6,7 +6,7 @@ import {
   type GexfExportOptions,
   type SerializationReport,
 } from './options.js';
-import { escapeXml } from './xml.js';
+import { escapeXml, replaceIllegalCharacters } from './xml.js';
 
 export interface GexfExportResult {
   readonly xml: string;
@@ -38,26 +38,26 @@ export function exportGexf(
     }
   }
 
+  const metrics = [...metricNames].sort();
+  let skippedVisuals = false;
   const nodeAttributes = [
     `<attribute id="type" title="type" type="string"/>`,
     `<attribute id="aliases" title="aliases" type="string"/>`,
     `<attribute id="content" title="content" type="string"/>`,
-    `<attribute id="weight" title="weight" type="float"/>`,
+    `<attribute id="weight" title="weight" type="double"/>`,
     `<attribute id="properties" title="properties" type="string"/>`,
     `<attribute id="metadata" title="metadata" type="string"/>`,
     `<attribute id="provenance" title="provenance" type="string"/>`,
     `<attribute id="createdAt" title="createdAt" type="string"/>`,
     `<attribute id="updatedAt" title="updatedAt" type="string"/>`,
-    ...[...metricNames]
-      .sort((left, right) => left.localeCompare(right))
-      .map(
-        (name) =>
-          `<attribute id="metric_${escapeXml(name)}" title="metric:${escapeXml(name)}" type="float"/>`,
-      ),
+    ...metrics.map(
+      (name, index) =>
+        `<attribute id="metric_${String(index)}" title="metric:${escapeXml(name)}" type="double"/>`,
+    ),
   ];
   const edgeAttributes = [
     `<attribute id="type" title="type" type="string"/>`,
-    `<attribute id="confidence" title="confidence" type="float"/>`,
+    `<attribute id="confidence" title="confidence" type="double"/>`,
     `<attribute id="directed" title="directed" type="boolean"/>`,
     `<attribute id="properties" title="properties" type="string"/>`,
     `<attribute id="metadata" title="metadata" type="string"/>`,
@@ -86,19 +86,23 @@ export function exportGexf(
       values.push(attvalue('content', escapeXml(node.content)));
     }
     if (includeMetrics && options.metrics !== undefined) {
-      const metrics = options.metrics[node.id];
-      if (metrics !== undefined) {
-        for (const name of metricNames) {
-          const metric = metrics[name];
+      const own = options.metrics[node.id];
+      if (own !== undefined) {
+        for (const [index, name] of metrics.entries()) {
+          const metric = own[name];
           if (metric !== undefined && Number.isFinite(metric)) {
-            values.push(attvalue(`metric_${escapeXml(name)}`, String(metric)));
+            values.push(attvalue(`metric_${String(index)}`, String(metric)));
           }
         }
       }
     }
     const viz: string[] = [];
     const position = visuals?.positions?.[node.id];
-    if (position !== undefined) {
+    const finite =
+      position !== undefined &&
+      [position.x, position.y, position.z ?? 0].every(Number.isFinite);
+    skippedVisuals ||= position !== undefined && !finite;
+    if (position !== undefined && finite) {
       const z = position.z === undefined ? '' : ` z="${String(position.z)}"`;
       viz.push(
         `<viz:position x="${String(position.x)}" y="${String(position.y)}"${z}/>`,
@@ -107,6 +111,7 @@ export function exportGexf(
     const hex = visuals?.colors?.[node.id];
     if (hex !== undefined) {
       const rgb = hexToRgb(hex);
+      skippedVisuals ||= rgb === undefined;
       if (rgb !== undefined) {
         viz.push(
           `<viz:color r="${String(rgb.r)}" g="${String(rgb.g)}" b="${String(rgb.b)}"/>`,
@@ -114,6 +119,7 @@ export function exportGexf(
       }
     }
     const size = visuals?.sizes?.[node.id];
+    skippedVisuals ||= size !== undefined && !Number.isFinite(size);
     if (size !== undefined && Number.isFinite(size)) {
       viz.push(`<viz:size value="${String(size)}"/>`);
     }
@@ -135,6 +141,21 @@ export function exportGexf(
     return `<edge id="${escapeXml(edge.id)}" source="${escapeXml(edge.source)}" target="${escapeXml(edge.target)}" type="${kind}" weight="${String(edge.weight)}"><attvalues>${values.join('')}</attvalues></edge>`;
   });
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gexf xmlns="http://www.gexf.net/1.2draft" xmlns:viz="http://www.gexf.net/1.2draft/viz" xmlns:kg="https://knowledge-graph.dev/ns#" version="1.2"><meta><creator>knowledge-graph</creator><description>${escapeXml(graph.metadata.description ?? graph.metadata.title ?? '')}</description><kg:payload>${payload}</kg:payload></meta><graph defaultedgetype="directed" mode="static"><attributes class="node">${nodeAttributes.join('')}</attributes><attributes class="edge">${edgeAttributes.join('')}</attributes><nodes>${nodes.join('')}</nodes><edges>${edges.join('')}</edges></graph></gexf>`;
-  return { xml, report: filtered.report };
+  const raw = `<?xml version="1.0" encoding="UTF-8"?>\n<gexf xmlns="http://www.gexf.net/1.2draft" xmlns:viz="http://www.gexf.net/1.2draft/viz" xmlns:kg="https://knowledge-graph.dev/ns#" version="1.2"><meta><creator>knowledge-graph</creator><description>${escapeXml(graph.metadata.description ?? graph.metadata.title ?? '')}</description><kg:payload>${payload}</kg:payload></meta><graph defaultedgetype="directed" mode="static"><attributes class="node">${nodeAttributes.join('')}</attributes><attributes class="edge">${edgeAttributes.join('')}</attributes><nodes>${nodes.join('')}</nodes><edges>${edges.join('')}</edges></graph></gexf>`;
+  const xml = replaceIllegalCharacters(raw);
+  const losses = [...filtered.report.losses];
+  if (xml !== raw) {
+    losses.push({
+      code: 'characters-replaced',
+      message:
+        'XML cannot store some control characters; U+FFFD replaces them.',
+    });
+  }
+  if (skippedVisuals) {
+    losses.push({
+      code: 'visuals-omitted',
+      message: 'Positions and sizes must be finite and colors hexadecimal.',
+    });
+  }
+  return { xml, report: { losses } };
 }

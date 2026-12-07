@@ -8,8 +8,8 @@ export {
 } from './csv.js';
 export { exportCsv } from './export-csv.js';
 export type { CsvExportResult } from './export-csv.js';
-export { importCsv } from './import-csv.js';
-export type { CsvImportInput } from './import-csv.js';
+export { importCsv, importCsvWithMetrics } from './import-csv.js';
+export type { CsvImportInput, CsvImportResult } from './import-csv.js';
 export {
   DEFAULT_COMMUNITY_COLUMNS,
   DEFAULT_EDGE_COLUMNS,
