@@ -25,7 +25,7 @@ export type VectorStorageCapability =
   | 'post-filter'
   | 'strong-consistency';
 export type LayoutCapability = never;
-export type SerializationCapability = never;
+export type SerializationCapability = 'json' | 'jsonl' | 'streaming';
 export type LlmCapability = 'batch' | 'streaming' | 'structured_output';
 export type RetrievalCapability = never;
 export type CacheCapability = 'namespaces' | 'ttl';
