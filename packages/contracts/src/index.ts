@@ -131,6 +131,17 @@ export {
   type ExtractEntitiesResult,
 } from './entity/index.js';
 export {
+  isCommunityDetectionAlgorithm,
+  type CommunityDetectionAlgorithm,
+  type CommunityDetectionOptions,
+  type CommunityDetectionResult,
+  type CommunityDetectInput,
+  type CommunityGraphEdge,
+  type CommunityGraphNode,
+  type CommunityProvider,
+  type DetectedCommunity,
+} from './community/index.js';
+export {
   isAnalyticsAlgorithm,
   type AnalyticsAlgorithm,
   type AnalyticsAlgorithmOptions,

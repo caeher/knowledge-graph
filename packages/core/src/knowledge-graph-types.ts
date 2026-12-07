@@ -1,4 +1,6 @@
 import type {
+  CommunityDetectionOptions,
+  CommunityDetectionResult,
   GraphExportBody,
   GraphImportMode,
   GraphIngestInput,
@@ -43,6 +45,8 @@ import type { GraphVectorsFacade } from './vectors/create-graph-vectors-facade.j
 
 /** Alias ergonómico de `graph-storage` en la configuración pública. */
 export type {
+  CommunityDetectionOptions,
+  CommunityDetectionResult,
   GraphIngestInput,
   GraphIngestOptions,
   GraphIngestReport,
@@ -222,6 +226,13 @@ export interface KnowledgeGraph extends AsyncDisposable {
     input: GraphIngestInput,
     options?: GraphIngestOptions,
   ): Promise<GraphIngestReport>;
+  /**
+   * Detecta comunidades sobre el grafo persistido, las guarda y emite
+   * `community:detected`. Requiere un provider `community` registrado.
+   */
+  detectCommunities(
+    options?: CommunityDetectionOptions,
+  ): Promise<CommunityDetectionResult>;
   readonly lifecycle: KnowledgeGraphLifecycleState;
   initialize(): Promise<void>;
   healthCheck(): Promise<KnowledgeGraphHealthReport>;

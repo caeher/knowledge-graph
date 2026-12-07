@@ -73,6 +73,9 @@ importers:
         specifier: workspace:*
         version: link:../query-engine
     devDependencies:
+      '@knowledge-graph/provider-communities':
+        specifier: workspace:*
+        version: link:../providers/communities
       '@knowledge-graph/storage-memory':
         specifier: workspace:*
         version: link:../storage/memory
@@ -214,6 +217,25 @@ importers:
       '@knowledge-graph/provider-parser-markdown':
         specifier: workspace:*
         version: link:../parser-markdown
+      fast-check:
+        specifier: ^4.3.0
+        version: 4.11.0
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11))
+
+  packages/providers/communities:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../../graph-model
+    devDependencies:
       fast-check:
         specifier: ^4.3.0
         version: 4.11.0

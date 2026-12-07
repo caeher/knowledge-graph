@@ -1,6 +1,8 @@
 export { createKnowledgeGraph } from './create-knowledge-graph.js';
 export { createExecutionId } from './execution-id.js';
 export type {
+  CommunityDetectionOptions,
+  CommunityDetectionResult,
   CreateKnowledgeGraphOptions,
   GraphEdgesFacade,
   GraphEntitiesFacade,

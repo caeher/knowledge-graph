@@ -24,7 +24,8 @@ export type RelationshipCapability =
   | 'composite';
 export type CodeParserCapability = never;
 export type SimilarityCapability = never;
-export type CommunityCapability = never;
+export type CommunityCapability =
+  'louvain' | 'label-propagation' | 'connected-components';
 export type AnalyticsCapability =
   | 'degree'
   | 'pagerank'

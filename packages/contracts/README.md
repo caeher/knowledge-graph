@@ -215,6 +215,22 @@ anotaciones separadas del modelo (`properties`).
 
 Implementación de referencia en `@knowledge-graph/provider-analytics`.
 
+## Comunidades (`CommunityProvider`)
+
+Contrato portable para particionar un grafo por densidades de relación, sin
+coordenadas de layout.
+
+- Operación: `detect` sobre un subgrafo (`nodes`, `edges`) con
+  {@link CommunityDetectionOptions} (`algorithm`, `resolution`, `seed`,
+  pesos, tipos de relación y modo de componentes).
+- Capacidades: `louvain`, `label-propagation`, `connected-components`.
+- El resultado incluye asignación, métricas opcionales, jerarquía opcional
+  (`parentId`, `level`), parámetros usados y huella del grafo.
+
+Implementación de referencia en `@knowledge-graph/provider-communities`.
+El núcleo expone `graph.detectCommunities()` para persistir la partición y
+emitir `community:detected`.
+
 ## Caché (`CacheProvider`)
 
 Contrato portable para reutilizar resultados costosos (embeddings, extracciones LLM, etc.)

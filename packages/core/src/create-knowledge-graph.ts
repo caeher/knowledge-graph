@@ -1,6 +1,8 @@
 import {
   KnowledgeGraphConfigurationError,
   normalizeKnowledgeGraphLimits,
+  type CommunityDetectionOptions,
+  type CommunityProvider,
   type GraphStorageProvider,
   type Logger,
   type ProcessingContext,
@@ -16,6 +18,7 @@ import {
   type GraphTypeRegistry,
 } from '@knowledge-graph/graph-model';
 
+import { runDetectCommunities } from './communities/detect-communities.js';
 import { createGraphQueryFacade } from './create-graph-query-facade.js';
 import { runGraphIngest } from './ingest/run-graph-ingest.js';
 import {
@@ -290,6 +293,20 @@ function createKnowledgeGraphView(
           createContext: (partial) => graph.createProcessingContext(partial),
         },
         input,
+        options,
+      );
+    },
+
+    async detectCommunities(options?: CommunityDetectionOptions) {
+      assertNotDisposed(shared);
+      return runDetectCommunities(
+        {
+          storage: shared.registry.get('graph-storage') as GraphStorageProvider,
+          community: graph.requireProvider('community') as CommunityProvider,
+          events: shared.events,
+          eventBuffer,
+          createContext: () => graph.createProcessingContext(),
+        },
         options,
       );
     },
