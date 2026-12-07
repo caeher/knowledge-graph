@@ -99,6 +99,25 @@ importers:
         specifier: ^4.0.14
         version: 4.1.12(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7))
 
+  packages/storage/memory:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../../graph-model
+    devDependencies:
+      '@knowledge-graph/testing':
+        specifier: workspace:*
+        version: link:../../testing
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7))
+
   packages/testing:
     dependencies:
       '@knowledge-graph/contracts':
