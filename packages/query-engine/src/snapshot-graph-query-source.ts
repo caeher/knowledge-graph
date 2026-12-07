@@ -108,6 +108,11 @@ export function createSnapshotGraphQuerySource(
         snapshotNodeMatchesQuery(node, resolved),
       ).length;
     },
+    async getCommunity(id) {
+      return options.snapshot.communities.find(
+        (community) => community.id === id,
+      );
+    },
   };
 }
 

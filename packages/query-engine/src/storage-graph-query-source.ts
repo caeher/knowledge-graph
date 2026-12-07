@@ -38,6 +38,10 @@ export function createStorageGraphQuerySource(
       countNodes(query) {
         return storage.countNodes(query, ctx);
       },
+      async getCommunity(id) {
+        const [community] = await storage.getCommunities([id], ctx);
+        return community;
+      },
     };
   }
   const sourceWithNative: GraphQuerySource = {
@@ -58,6 +62,10 @@ export function createStorageGraphQuerySource(
     },
     countNodes(query) {
       return storage.countNodes(query, ctx);
+    },
+    async getCommunity(id) {
+      const [community] = await storage.getCommunities([id], ctx);
+      return community;
     },
     traverseNative(
       query: GraphStorageTraversalQuery,

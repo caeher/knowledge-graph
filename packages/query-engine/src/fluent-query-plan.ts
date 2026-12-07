@@ -15,7 +15,9 @@ export function planFluentQuery(
   const hasWhere = (definition.where?.length ?? 0) > 0;
   const hasTypes = resolveNodeTypes(definition) !== undefined;
 
-  if (definition.nodes?.ids !== undefined) {
+  if (definition.semantic !== undefined || definition.path !== undefined) {
+    // La selección inicial la resuelve semantic-search o shortest-path.
+  } else if (definition.nodes?.ids !== undefined) {
     steps.push({
       id: 'get-nodes',
       description: 'Obtener por lotes los nodos indicados por identificador.',
@@ -60,6 +62,31 @@ export function planFluentQuery(
     }
   }
 
+  if (definition.path !== undefined) {
+    steps.push({
+      id: 'shortest-path',
+      description: 'Resolver la ruta más corta con restricciones de tipo y longitud.',
+      target: 'storage',
+    });
+  }
+
+  if (definition.communityId !== undefined) {
+    steps.push({
+      id: 'community',
+      description: 'Restringir el resultado a los miembros de una comunidad.',
+      target: 'storage',
+    });
+  }
+
+  if (definition.evidence !== undefined) {
+    steps.push({
+      id: 'evidence',
+      description:
+        'Filtrar por origen, proveedor, documento de evidencia y verificación.',
+      target: 'memory',
+    });
+  }
+
   if (definition.semantic !== undefined) {
     steps.push({
       id: 'semantic-search',
@@ -100,6 +127,14 @@ export function planFluentQuery(
     }
   }
 
+  if (definition.metricFilter !== undefined) {
+    steps.push({
+      id: 'metric-filter',
+      description: 'Filtrar por una métrica de analítica ya calculada o ejecutable.',
+      target: 'memory',
+    });
+  }
+
   steps.push({
     id: 'order-results',
     description:
@@ -112,6 +147,20 @@ export function planFluentQuery(
     steps.push({
       id: 'paginate-memory',
       description: 'Aplicar límite y cursor sobre los resultados ordenados.',
+      target: 'memory',
+    });
+  }
+  if (definition.project !== undefined) {
+    steps.push({
+      id: 'project',
+      description: 'Proyectar un subconjunto de campos.',
+      target: 'memory',
+    });
+  }
+  if (definition.aggregate !== undefined) {
+    steps.push({
+      id: 'aggregate',
+      description: 'Calcular agregaciones básicas sobre el conjunto filtrado.',
       target: 'memory',
     });
   }

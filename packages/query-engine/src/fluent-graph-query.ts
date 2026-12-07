@@ -1,4 +1,5 @@
-import type { GraphNode } from '@knowledge-graph/graph-model';
+import { GRAPH_MODEL_SCHEMA_VERSION } from '@knowledge-graph/graph-model';
+import type { GraphNode, GraphSnapshot } from '@knowledge-graph/graph-model';
 
 import {
   countFluentQueryDefinition,
@@ -6,10 +7,20 @@ import {
   streamFluentQueryDefinition,
 } from './fluent-query-execute.js';
 import { planFluentQuery } from './fluent-query-plan.js';
+import {
+  edgeMatchesEvidence,
+  evidenceOptionsToFilter,
+  type GraphFluentEvidenceOptions,
+} from './fluent-evidence.js';
+import { extractSubgraphFromSource } from './subgraph.js';
+import type { GraphFluentMetricFilter } from './fluent-metrics.js';
 import type {
+  GraphFluentAggregate,
   GraphFluentNeighborsOptions,
   GraphFluentNodesSelector,
   GraphFluentOrderBy,
+  GraphFluentPathOptions,
+  GraphFluentProjectField,
   GraphFluentQueryDefinition,
   GraphFluentQueryExplain,
   GraphFluentQueryResult,
@@ -48,6 +59,14 @@ export interface FluentGraphQuery {
     query: string | readonly number[],
     options?: SemanticSearchOptions,
   ): FluentGraphQuery;
+  path(options: GraphFluentPathOptions): FluentGraphQuery;
+  community(id: string): FluentGraphQuery;
+  evidence(options: GraphFluentEvidenceOptions): FluentGraphQuery;
+  verified(): FluentGraphQuery;
+  metric(filter: GraphFluentMetricFilter): FluentGraphQuery;
+  project(fields: readonly GraphFluentProjectField[]): FluentGraphQuery;
+  aggregate(spec: GraphFluentAggregate): FluentGraphQuery;
+  asSubgraph(): Promise<GraphSnapshot>;
   explain(): GraphFluentQueryExplain;
   execute(): Promise<GraphFluentQueryResult>;
   stream(): AsyncGenerator<GraphNode>;
@@ -195,6 +214,107 @@ export function createFluentGraphQuery(
         { ...definition, semantic },
         context,
       );
+    },
+
+    path(options) {
+      return createFluentGraphQuery(
+        source,
+        { ...definition, path: { ...options } },
+        context,
+      );
+    },
+
+    community(id) {
+      return createFluentGraphQuery(
+        source,
+        { ...definition, communityId: id },
+        context,
+      );
+    },
+
+    evidence(options) {
+      return createFluentGraphQuery(
+        source,
+        { ...definition, evidence: evidenceOptionsToFilter(options) },
+        context,
+      );
+    },
+
+    verified() {
+      return createFluentGraphQuery(
+        source,
+        {
+          ...definition,
+          evidence: {
+            ...(definition.evidence ?? {}),
+            excludeInferred: true,
+            verification: 'confirmed',
+          },
+        },
+        context,
+      );
+    },
+
+    metric(filter) {
+      return createFluentGraphQuery(
+        source,
+        { ...definition, metricFilter: filter },
+        context,
+      );
+    },
+
+    project(fields) {
+      return createFluentGraphQuery(
+        source,
+        { ...definition, project: [...fields] },
+        context,
+      );
+    },
+
+    aggregate(spec) {
+      return createFluentGraphQuery(
+        source,
+        { ...definition, aggregate: spec },
+        context,
+      );
+    },
+
+    async asSubgraph() {
+      const result = await executeFluentQueryDefinition(
+        source,
+        { ...definition, limit: undefined, after: undefined },
+        context,
+      );
+      const extracted = await extractSubgraphFromSource(source, {
+        nodeIds: result.nodes.map((node) => node.id),
+        ...(definition.relationshipTypes === undefined
+          ? {}
+          : { edgeTypes: definition.relationshipTypes }),
+      });
+      const now = new Date().toISOString();
+      const snapshot: GraphSnapshot = {
+        metadata: {
+          schemaVersion: GRAPH_MODEL_SCHEMA_VERSION,
+          createdAt: now,
+          updatedAt: now,
+          properties: {},
+        },
+        nodes: result.nodes,
+        edges: extracted.edges.filter((edge) =>
+          edgeMatchesEvidence(edge, definition.evidence),
+        ),
+        communities: [],
+      };
+      if (
+        definition.communityId !== undefined &&
+        source.getCommunity !== undefined
+      ) {
+        const community = await source.getCommunity(definition.communityId);
+        if (community !== undefined) {
+          return { ...snapshot, communities: [community] };
+        }
+      }
+      return snapshot;
     },
 
     explain() {

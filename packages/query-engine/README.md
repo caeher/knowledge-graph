@@ -17,8 +17,9 @@ con `engine.query()`.
 ## Consulta fluida básica
 
 Constructor inmutable encadenable: `nodes`, `where`, `neighbors`, `relationships`,
-`minConfidence`, `minWeight`, `search`, `semantic`, `orderBy`, `limit`, `after`, más
-`execute`, `stream`, `count`, `first` y `explain`.
+`minConfidence`, `minWeight`, `search`, `semantic`, `path`, `community`, `evidence`,
+`verified`, `metric`, `project`, `aggregate`, `orderBy`, `limit`, `after`, más
+`execute`, `stream`, `count`, `first`, `asSubgraph` y `explain`.
 
 ```ts
 const results = await engine
@@ -51,6 +52,19 @@ filtros se trasladan al motor cuando declara `pre-filter` y los operadores; si
 no, se aplican después ampliando candidatos. Un vector de dimensión distinta se
 rechaza antes de consultar. `explain()` indica qué filtros se empujaron. Si no
 se alcanzan `topK` coincidencias existentes, el resultado marca `partial`.
+
+## Rutas, comunidades, métricas y subgrafos
+
+- `.path({ from, to, maxLength, relationshipTypes })` restringe a la ruta más corta.
+- `.community(id)` limita a los miembros de una comunidad.
+- `.orderBy({ field: { metric: 'pagerank' } })` y `.metric({ metric, min, max })`
+  usan anotaciones precalculadas o un `AnalyticsProvider` inyectado. Si la
+  métrica no está calculada, el error lo dice con claridad.
+- `.verified()` y `.evidence({ origin, provider, documentId })` piden solo lo
+  explícito o verificado, excluyendo lo inferido.
+- `.project([...])` y `.aggregate({ count, by })` proyectan campos y cuentan.
+- `.asSubgraph()` devuelve un `GraphSnapshot` parcial. La definición sigue
+  siendo serializable y los resultados, paginables.
 
 ## Recorridos
 

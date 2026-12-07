@@ -35,18 +35,27 @@ export {
 } from './fluent-graph-query.js';
 export { planFluentQuery } from './fluent-query-plan.js';
 export type {
+  GraphFluentAggregate,
   GraphFluentExecutionTarget,
   GraphFluentNeighborsOptions,
   GraphFluentNodesSelector,
   GraphFluentOrderBy,
   GraphFluentOrderField,
+  GraphFluentPathOptions,
   GraphFluentPlanStep,
+  GraphFluentProjectField,
   GraphFluentQueryDefinition,
   GraphFluentQueryExplain,
   GraphFluentQueryPlan,
   GraphFluentQueryResult,
   GraphFluentWherePredicate,
 } from './fluent-query-types.js';
+export type {
+  GraphFluentEvidenceFilter,
+  GraphFluentEvidenceOptions,
+  GraphFluentVerification,
+} from './fluent-evidence.js';
+export type { GraphFluentMetricFilter } from './fluent-metrics.js';
 export {
   createSnapshotGraphQuerySource,
   type SnapshotGraphQuerySourceOptions,

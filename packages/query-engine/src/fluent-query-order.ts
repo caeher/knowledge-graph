@@ -1,9 +1,11 @@
 import {
   compareIds,
   KnowledgeGraphValidationError,
+  type AnalyticsAlgorithm,
 } from '@knowledge-graph/contracts';
 import type { GraphNode } from '@knowledge-graph/graph-model';
 
+import { isMetricOrderField } from './fluent-metrics.js';
 import type { GraphFluentOrderBy } from './fluent-query-types.js';
 
 /** `null` representa un valor ausente o no ordenable; siempre va al final. */
@@ -20,7 +22,14 @@ const CURSOR_PREFIX = 'order:';
 function readOrderValue(
   node: GraphNode,
   { field }: GraphFluentOrderBy,
+  scores:
+    | ReadonlyMap<AnalyticsAlgorithm, ReadonlyMap<string, number>>
+    | undefined,
 ): OrderValue {
+  if (isMetricOrderField(field)) {
+    const value = scores?.get(field.metric)?.get(node.id);
+    return value === undefined ? null : value;
+  }
   const value =
     typeof field === 'object' ? node.properties[field.property] : node[field];
   if (typeof value === 'string' || typeof value === 'number') {
@@ -60,10 +69,13 @@ function invalidCursor(): KnowledgeGraphValidationError {
 /** Orden total de los resultados y cursores coherentes con él. */
 export function createNodeOrder(
   orderBy: readonly GraphFluentOrderBy[] | undefined,
+  scores?:
+    | ReadonlyMap<AnalyticsAlgorithm, ReadonlyMap<string, number>>
+    | undefined,
 ) {
   const orders = orderBy ?? [];
   const keyOf = (node: GraphNode): OrderKey => ({
-    values: orders.map((order) => readOrderValue(node, order)),
+    values: orders.map((order) => readOrderValue(node, order, scores)),
     id: node.id,
   });
   const compare = (left: OrderKey, right: OrderKey): number => {

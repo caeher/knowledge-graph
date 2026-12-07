@@ -1,5 +1,11 @@
-import type { GraphStorageFilter } from '@knowledge-graph/contracts';
-import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
+import type {
+  AnalyticsAlgorithm,
+  GraphStorageFilter,
+} from '@knowledge-graph/contracts';
+import type { GraphEdge, GraphNode, JsonValue } from '@knowledge-graph/graph-model';
+
+import type { GraphFluentEvidenceFilter } from './fluent-evidence.js';
+import type { GraphFluentMetricFilter } from './fluent-metrics.js';
 
 import type {
   GraphFluentSemanticSearch,
@@ -60,7 +66,31 @@ export type GraphFluentOrderField =
   | 'weight'
   | 'createdAt'
   | 'updatedAt'
-  | { readonly property: string };
+  | { readonly property: string }
+  | { readonly metric: AnalyticsAlgorithm };
+
+export interface GraphFluentPathOptions {
+  readonly from: string;
+  readonly to: string;
+  readonly maxLength?: number | undefined;
+  readonly relationshipTypes?: readonly string[] | undefined;
+  readonly direction?: 'out' | 'in' | 'both' | undefined;
+}
+
+export type GraphFluentProjectField =
+  | 'id'
+  | 'label'
+  | 'type'
+  | 'content'
+  | 'weight'
+  | 'properties'
+  | 'metadata'
+  | 'provenance';
+
+export interface GraphFluentAggregate {
+  readonly count?: boolean | undefined;
+  readonly by?: 'type' | 'label' | undefined;
+}
 
 export interface GraphFluentOrderBy {
   readonly field: GraphFluentOrderField;
@@ -83,6 +113,12 @@ export interface GraphFluentQueryDefinition {
   readonly after?: string | undefined;
   readonly search?: GraphFluentTextSearch | undefined;
   readonly semantic?: GraphFluentSemanticSearch | undefined;
+  readonly path?: GraphFluentPathOptions | undefined;
+  readonly communityId?: string | undefined;
+  readonly evidence?: GraphFluentEvidenceFilter | undefined;
+  readonly metricFilter?: GraphFluentMetricFilter | undefined;
+  readonly project?: readonly GraphFluentProjectField[] | undefined;
+  readonly aggregate?: GraphFluentAggregate | undefined;
 }
 
 export type GraphFluentExecutionTarget = 'storage' | 'memory';
@@ -112,6 +148,15 @@ export interface GraphFluentQueryResult {
         readonly matches: readonly SemanticSearchHit[];
         readonly partial: boolean;
         readonly plan: SemanticFilterPlan;
+      }
+    | undefined;
+  readonly projection?:
+    | readonly Readonly<Record<string, JsonValue>>[]
+    | undefined;
+  readonly aggregates?:
+    | {
+        readonly count?: number | undefined;
+        readonly by?: Readonly<Record<string, number>> | undefined;
       }
     | undefined;
 }

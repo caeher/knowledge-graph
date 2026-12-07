@@ -6,7 +6,7 @@ import type {
   GraphStorageTraversalQuery,
   GraphStorageTraversalStep,
 } from '@knowledge-graph/contracts';
-import type { GraphNode } from '@knowledge-graph/graph-model';
+import type { Community, GraphNode } from '@knowledge-graph/graph-model';
 
 /**
  * Vista de grafo sobre la que el motor de consultas opera, sin acoplarse a un
@@ -34,4 +34,5 @@ export interface GraphQuerySource {
     query: GraphStorageListNodesQuery,
   ): Promise<GraphStoragePage<GraphNode>>;
   countNodes?(query: GraphStorageListNodesQuery | undefined): Promise<number>;
+  getCommunity?(id: string): Promise<Community | undefined>;
 }

@@ -2,14 +2,29 @@ import {
   KnowledgeGraphConfigurationError,
   KnowledgeGraphValidationError,
 } from '@knowledge-graph/contracts';
-import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
+import type {
+  GraphEdge,
+  GraphNode,
+  JsonValue,
+} from '@knowledge-graph/graph-model';
 
 import { assertNotCancelled } from './assert-not-cancelled.js';
+import {
+  edgeMatchesEvidence,
+  nodeMatchesEvidence,
+} from './fluent-evidence.js';
+import {
+  metricsNeeded,
+  nodePassesMetricFilter,
+  resolveMetricScores,
+} from './fluent-metrics.js';
 import { createNodeOrder } from './fluent-query-order.js';
 import type {
+  GraphFluentProjectField,
   GraphFluentQueryDefinition,
   GraphFluentQueryResult,
 } from './fluent-query-types.js';
+import { findShortestPath } from './shortest-path.js';
 import { parseFluentWhereClauses } from './fluent-where.js';
 import type { GraphQuerySource } from './graph-query-source.js';
 import { loadNodes } from './load-nodes.js';
@@ -55,6 +70,10 @@ export function canDelegateCount(
     !expandsNeighbors(definition) &&
     definition.search === undefined &&
     definition.semantic === undefined &&
+    definition.path === undefined &&
+    definition.communityId === undefined &&
+    definition.evidence === undefined &&
+    definition.metricFilter === undefined &&
     parseFluentWhereClauses(definition.where).fullyDelegated
   );
 }
@@ -183,6 +202,104 @@ async function selectSemanticNodes(
   return { nodes, semantic: result };
 }
 
+async function selectPathNodes(
+  source: GraphQuerySource,
+  definition: GraphFluentQueryDefinition,
+): Promise<{ readonly nodes: GraphNode[]; readonly edges: readonly GraphEdge[] }> {
+  const path = definition.path;
+  if (path === undefined) {
+    return { nodes: [], edges: [] };
+  }
+  const found = await findShortestPath(source, {
+    fromNodeId: path.from,
+    toNodeId: path.to,
+    ...(path.maxLength === undefined ? {} : { maxDepth: path.maxLength }),
+    ...(path.relationshipTypes === undefined
+      ? {}
+      : { edgeTypes: path.relationshipTypes }),
+    ...(path.direction === undefined ? {} : { direction: path.direction }),
+    signal: source.signal,
+  });
+  if (found === null) {
+    return { nodes: [], edges: [] };
+  }
+  const loaded = await loadNodes(source, found.nodeIds);
+  const where = parseFluentWhereClauses(definition.where);
+  const types = resolveNodeTypes(definition);
+  const nodes = found.nodeIds
+    .map((id) => loaded.get(id))
+    .filter((node): node is GraphNode => node !== undefined)
+    .filter(
+      (node) =>
+        (types === undefined || types.includes(node.type)) &&
+        where.matches(node),
+    );
+  return { nodes, edges: found.edges };
+}
+
+async function filterCommunity(
+  source: GraphQuerySource,
+  definition: GraphFluentQueryDefinition,
+  nodes: GraphNode[],
+): Promise<GraphNode[]> {
+  if (definition.communityId === undefined) {
+    return nodes;
+  }
+  if (source.getCommunity === undefined) {
+    throw new KnowledgeGraphConfigurationError(
+      'This graph query source cannot resolve communities.',
+    );
+  }
+  const community = await source.getCommunity(definition.communityId);
+  if (community === undefined) {
+    return [];
+  }
+  const members = new Set(community.memberNodeIds);
+  return nodes.filter((node) => members.has(node.id));
+}
+
+function projectNode(
+  node: GraphNode,
+  fields: readonly GraphFluentProjectField[],
+): Readonly<Record<string, JsonValue>> {
+  const projected: Record<string, JsonValue> = {};
+  for (const field of fields) {
+    switch (field) {
+      case 'id':
+        projected['id'] = node.id;
+        break;
+      case 'label':
+        projected['label'] = node.label;
+        break;
+      case 'type':
+        projected['type'] = node.type;
+        break;
+      case 'content':
+        projected['content'] = node.content ?? null;
+        break;
+      case 'weight':
+        projected['weight'] = node.weight;
+        break;
+      case 'properties':
+        projected['properties'] = node.properties;
+        break;
+      case 'metadata':
+        projected['metadata'] = node.metadata;
+        break;
+      case 'provenance':
+        projected['provenance'] = JSON.parse(
+          JSON.stringify(node.provenance),
+        ) as JsonValue;
+        break;
+      default: {
+        const _exhaustive: never = field;
+        return _exhaustive;
+      }
+    }
+  }
+  return projected;
+}
+
 export async function executeFluentQueryDefinition(
   source: GraphQuerySource,
   definition: GraphFluentQueryDefinition,
@@ -198,17 +315,25 @@ export async function executeFluentQueryDefinition(
 
   let semanticResult: SemanticSearchResult | undefined;
   let nodes: GraphNode[];
+  let edges: readonly GraphEdge[] = [];
   if (definition.semantic !== undefined) {
     const selected = await selectSemanticNodes(source, definition, context);
     nodes = selected.nodes;
     semanticResult = selected.semantic;
+  } else if (definition.path !== undefined) {
+    const selected = await selectPathNodes(source, definition);
+    nodes = selected.nodes;
+    edges = selected.edges;
   } else {
     nodes = await selectNodes(source, definition);
   }
+  nodes = await filterCommunity(source, definition, nodes);
+  nodes = nodes.filter((node) =>
+    nodeMatchesEvidence(node, definition.evidence),
+  );
   const searched = await applyTextSearch(source, definition, context, nodes);
   nodes = searched.nodes;
   const searchMatches = searched.matches;
-  let edges: readonly GraphEdge[] = [];
   if (expandsNeighbors(definition) && nodes.length > 0) {
     const neighborhood = await expandNeighborhood(source, {
       nodeIds: nodes.map((node) => node.id),
@@ -222,11 +347,73 @@ export async function executeFluentQueryDefinition(
       edgeFilter: (edge) => passesThresholds(edge, definition),
       signal: source.signal,
     });
-    nodes = [...neighborhood.nodes];
-    edges = neighborhood.edges;
+    nodes = [...neighborhood.nodes].filter((node) =>
+      nodeMatchesEvidence(node, definition.evidence),
+    );
+    edges = neighborhood.edges.filter((edge) =>
+      edgeMatchesEvidence(edge, definition.evidence),
+    );
+  } else {
+    edges = edges.filter((edge) => edgeMatchesEvidence(edge, definition.evidence));
   }
 
-  const order = createNodeOrder(definition.orderBy);
+  const neededMetrics = metricsNeeded(
+    definition.orderBy,
+    definition.metricFilter,
+  );
+  if (neededMetrics.length > 0 && nodes.length > 0) {
+    const nodeIds = new Set(nodes.map((node) => node.id));
+    if (edges.length === 0) {
+      const neighbors = await source.getNeighbors({
+        nodeIds: [...nodeIds],
+        direction: 'both',
+        includeNodes: false,
+      });
+      edges = neighbors.edges.filter(
+        (edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target),
+      );
+    } else {
+      edges = edges.filter(
+        (edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target),
+      );
+    }
+  }
+  const metricScores =
+    neededMetrics.length === 0
+      ? new Map()
+      : await resolveMetricScores(
+          nodes,
+          edges,
+          neededMetrics,
+          context.analytics,
+          context.analyticsCtx,
+        );
+  nodes = nodes.filter((node) =>
+    nodePassesMetricFilter(node, definition.metricFilter, metricScores),
+  );
+
+  const aggregates =
+    definition.aggregate === undefined
+      ? undefined
+      : {
+          ...(definition.aggregate.count === false
+            ? {}
+            : { count: nodes.length }),
+          ...(definition.aggregate.by === undefined
+            ? {}
+            : {
+                by: nodes.reduce<Record<string, number>>((counts, node) => {
+                  const key =
+                    definition.aggregate?.by === 'label'
+                      ? node.label
+                      : node.type;
+                  counts[key] = (counts[key] ?? 0) + 1;
+                  return counts;
+                }, {}),
+              }),
+        };
+
+  const order = createNodeOrder(definition.orderBy, metricScores);
   const relevanceOrder =
     (definition.search !== undefined || definition.semantic !== undefined) &&
     (definition.orderBy?.length ?? 0) === 0;
@@ -259,6 +446,7 @@ export async function executeFluentQueryDefinition(
   });
 
   const pageIds = new Set(page.map((node) => node.id));
+  const projectedFields = definition.project;
   return {
     nodes: page,
     edges: pageEdges,
@@ -284,6 +472,12 @@ export async function executeFluentQueryDefinition(
             plan: semanticResult.plan,
           },
         }),
+    ...(projectedFields === undefined
+      ? {}
+      : {
+          projection: page.map((node) => projectNode(node, projectedFields)),
+        }),
+    ...(aggregates === undefined ? {} : { aggregates }),
   };
 }
 
