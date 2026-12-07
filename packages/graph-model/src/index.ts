@@ -34,3 +34,30 @@ export {
   assertConfidenceInRange,
   isConfidenceInRange,
 } from './validation.js';
+export {
+  PREDEFINED_EDGE_TYPES,
+  PREDEFINED_NODE_TYPES,
+  assertCanonicalEdgeTypeName,
+  assertCanonicalNodeTypeName,
+  isCanonicalEdgeTypeName,
+  isCanonicalNodeTypeName,
+  type PredefinedEdgeType,
+  type PredefinedNodeType,
+} from './predefined-types.js';
+export type {
+  EdgeTypeDefinition,
+  NodeTypeDefinition,
+  PropertiesValidator,
+} from './type-definition.js';
+export {
+  GraphTypeRegistryError,
+  type GraphTypeRegistryErrorCode,
+} from './type-registry-errors.js';
+export type {
+  EdgeValidationContext,
+  GraphTypeRegistry,
+  GraphTypeRegistryOptions,
+  InferRegistryEdgeTypes,
+  InferRegistryNodeTypes,
+} from './type-registry.js';
+export { createGraphTypeRegistry } from './type-registry.js';

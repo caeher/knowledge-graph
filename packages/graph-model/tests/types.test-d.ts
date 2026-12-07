@@ -1,4 +1,13 @@
-import type { EdgeInput, GraphNode, NodeInput } from '../src/index.js';
+import type {
+  EdgeInput,
+  GraphNode,
+  InferRegistryEdgeTypes,
+  InferRegistryNodeTypes,
+  NodeInput,
+  PredefinedEdgeType,
+  PredefinedNodeType,
+} from '../src/index.js';
+import { createGraphTypeRegistry } from '../src/index.js';
 import { expectTypeOf, test } from 'vitest';
 
 test('NodeInput keeps required identity fields only', () => {
@@ -28,4 +37,17 @@ test('GraphNode timestamps are ISO strings, not Date', () => {
   expectTypeOf<GraphNode['createdAt']>().toEqualTypeOf<string>();
   expectTypeOf<GraphNode['updatedAt']>().toEqualTypeOf<string>();
   expectTypeOf<GraphNode>().not.toEqualTypeOf<{ createdAt: Date }>();
+});
+
+test('registry preserves predefined types and extends with custom ones', () => {
+  const registry = createGraphTypeRegistry()
+    .registerNodeType({ type: 'language' })
+    .registerEdgeType({ type: 'WRITTEN_IN' });
+
+  type NodeTypes = InferRegistryNodeTypes<typeof registry>;
+  type EdgeTypes = InferRegistryEdgeTypes<typeof registry>;
+
+  expectTypeOf<NodeTypes>().toEqualTypeOf<PredefinedNodeType | 'language'>();
+  expectTypeOf<EdgeTypes>().toEqualTypeOf<PredefinedEdgeType | 'WRITTEN_IN'>();
+  expectTypeOf(registry).not.toBeAny();
 });
