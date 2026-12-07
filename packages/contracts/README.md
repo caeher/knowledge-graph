@@ -130,6 +130,21 @@ Cada colección fija `model`, `dimensions`, `metric` (`cosine`, `dot`, `euclidea
 
 La suite reutilizable vive en `@knowledge-graph/testing` (`defineVectorStorageConformanceSuite`).
 
+## Caché (`CacheProvider`)
+
+Contrato portable para reutilizar resultados costosos (embeddings, extracciones LLM, etc.)
+sin acoplar Redis ni otros motores. Todas las operaciones reciben `ProcessingContext` para
+aislar datos por `workspace.root`.
+
+- Operaciones: `get`, `set`, `getMany`, `setMany`, `delete` e `invalidateByTags`.
+- Opciones de escritura: `ttlMs`, `tags` de invalidación, `namespace` y tamaño aproximado
+  para políticas LRU por memoria.
+- Capacidades declaradas (`CacheCapability`): `ttl` y `namespaces`.
+- `cacheGetOrCompute` deduplica peticiones concurrentes con la misma clave y degrada a
+  recomputo (con registro) si la caché falla al leer o escribir.
+
+La suite reutilizable vive en `@knowledge-graph/testing` (`defineCacheConformanceSuite`).
+
 ## Dependencias
 
 Depende de `@knowledge-graph/graph-model` solo para tipos JSON en serialización segura.

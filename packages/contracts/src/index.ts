@@ -226,3 +226,23 @@ export {
   type VectorStorageProvider,
   type VectorStoredRecord,
 } from './vector-storage/index.js';
+export {
+  assertCacheNamespaceCapability,
+  assertCacheTtlCapability,
+  buildCacheStorageKey,
+  cacheGetOrCompute,
+  DEFAULT_CACHE_NAMESPACE,
+  estimateCacheValueSizeBytes,
+  resolveCacheNamespace,
+  type CacheDeleteOptions,
+  type CacheGetOptions,
+  type CacheGetOrComputeOptions,
+  type CacheInvalidateByTagsOptions,
+  type CacheKey,
+  type CacheLimits,
+  type CacheNamespaceOptions,
+  type CacheProvider,
+  type CacheSetManyEntry,
+  type CacheSetOptions,
+  type CacheValue,
+} from './cache/index.js';
