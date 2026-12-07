@@ -11,7 +11,7 @@ export type ParserCapability =
   | 'pdf'
   | 'docx'
   | 'pagination';
-export type ChunkingCapability = never;
+export type ChunkingCapability = 'normalization' | 'fixed-size' | 'recursive';
 export type EntityCapability = never;
 export type KeywordCapability = never;
 export type EmbeddingCapability = 'batch';

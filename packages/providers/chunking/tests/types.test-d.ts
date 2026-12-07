@@ -1,0 +1,24 @@
+import type { Provider } from '@knowledge-graph/contracts';
+import { expectTypeOf, test } from 'vitest';
+
+import type { ChunkingProvider } from '../src/index.js';
+
+test('ChunkingProvider extiende Provider de chunking', () => {
+  const provider = {
+    name: 'demo-chunking',
+    version: '1.0.0',
+    kind: 'chunking',
+    execution: 'local',
+    capabilities: ['normalization', 'fixed-size', 'recursive'],
+    chunk: async () => ({
+      normalized: {
+        text: '',
+        originalIndices: [],
+        detectedLanguage: 'und',
+      },
+      chunks: [],
+    }),
+  } satisfies ChunkingProvider;
+
+  expectTypeOf(provider).toMatchTypeOf<Provider<'chunking'>>();
+});
