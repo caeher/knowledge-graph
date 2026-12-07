@@ -24,7 +24,13 @@ export function createCommunityProvider(
     name,
     version,
     kind: 'community',
-    capabilities: ['louvain', 'label-propagation', 'connected-components'],
+    capabilities: [
+      'louvain',
+      'leiden',
+      'label-propagation',
+      'connected-components',
+      'girvan-newman',
+    ],
     execution: 'local',
     async detect(
       input: CommunityDetectInput,

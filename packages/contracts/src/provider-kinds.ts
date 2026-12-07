@@ -25,7 +25,11 @@ export type RelationshipCapability =
 export type CodeParserCapability = never;
 export type SimilarityCapability = never;
 export type CommunityCapability =
-  'louvain' | 'label-propagation' | 'connected-components';
+  | 'louvain'
+  | 'leiden'
+  | 'label-propagation'
+  | 'connected-components'
+  | 'girvan-newman';
 export type AnalyticsCapability =
   | 'degree'
   | 'pagerank'

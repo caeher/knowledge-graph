@@ -102,12 +102,14 @@ function expectSamePartition(
 }
 
 describe('createCommunityProvider', () => {
-  it('declares louvain, label-propagation and connected-components', () => {
+  it('declares louvain, leiden, label-propagation, connected-components and girvan-newman', () => {
     expect(provider.kind).toBe('community');
     expect(provider.capabilities).toEqual([
       'louvain',
+      'leiden',
       'label-propagation',
       'connected-components',
+      'girvan-newman',
     ]);
   });
 
@@ -262,7 +264,7 @@ describe('createCommunityProvider', () => {
   it('rejects an unknown algorithm', async () => {
     await expect(
       detect(BARBELL_NODES, BARBELL_EDGES, {
-        algorithm: 'leiden' as CommunityDetectionAlgorithm,
+        algorithm: 'walktrap' as CommunityDetectionAlgorithm,
       }),
     ).rejects.toThrow(/Unknown community detection algorithm/);
   });

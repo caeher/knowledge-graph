@@ -223,7 +223,9 @@ coordenadas de layout.
 - Operación: `detect` sobre un subgrafo (`nodes`, `edges`) con
   {@link CommunityDetectionOptions} (`algorithm`, `resolution`, `seed`,
   pesos, tipos de relación y modo de componentes).
-- Capacidades: `louvain`, `label-propagation`, `connected-components`.
+- Capacidades: `louvain`, `leiden`, `label-propagation`, `connected-components`,
+  `girvan-newman`. Leiden admite `qualityFunction` `modularity` o `cpm`;
+  Girvan-Newman exige `maxCommunities`.
 - El resultado incluye asignación, métricas opcionales, jerarquía opcional
   (`parentId`, `level`), parámetros usados y huella del grafo.
 

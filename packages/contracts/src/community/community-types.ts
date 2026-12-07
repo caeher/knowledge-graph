@@ -2,7 +2,14 @@ import type { JsonObject } from '@knowledge-graph/graph-model';
 
 /** Algoritmos de detección de comunidades del provider integrado. */
 export type CommunityDetectionAlgorithm =
-  'louvain' | 'label-propagation' | 'connected-components';
+  | 'louvain'
+  | 'leiden'
+  | 'label-propagation'
+  | 'connected-components'
+  | 'girvan-newman';
+
+/** Función de calidad para Leiden (y resolución de Louvain). */
+export type CommunityQualityFunction = 'modularity' | 'cpm';
 
 export interface CommunityGraphNode {
   readonly id: string;
@@ -19,7 +26,7 @@ export interface CommunityGraphEdge {
 
 export interface CommunityDetectionOptions {
   readonly algorithm?: CommunityDetectionAlgorithm | undefined;
-  /** Parámetro de resolución para Louvain (γ). */
+  /** Parámetro de resolución para Louvain y Leiden (γ). */
   readonly resolution?: number | undefined;
   readonly seed?: number | undefined;
   readonly directed?: boolean | undefined;
@@ -28,6 +35,13 @@ export interface CommunityDetectionOptions {
   readonly maxIterations?: number | undefined;
   /** `weak` (predeterminado) o `strong` para `connected-components` en grafos dirigidos. */
   readonly componentMode?: 'weak' | 'strong' | undefined;
+  /** Calidad de Leiden: modularidad (predeterminado) o CPM. */
+  readonly qualityFunction?: CommunityQualityFunction | undefined;
+  /**
+   * Corte explícito para Girvan-Newman (número máximo de comunidades).
+   * Obligatorio cuando `algorithm` es `girvan-newman`.
+   */
+  readonly maxCommunities?: number | undefined;
 }
 
 export interface DetectedCommunity {
@@ -58,7 +72,15 @@ export function isCommunityDetectionAlgorithm(
 ): value is CommunityDetectionAlgorithm {
   return (
     value === 'louvain' ||
+    value === 'leiden' ||
     value === 'label-propagation' ||
-    value === 'connected-components'
+    value === 'connected-components' ||
+    value === 'girvan-newman'
   );
+}
+
+export function isCommunityQualityFunction(
+  value: string,
+): value is CommunityQualityFunction {
+  return value === 'modularity' || value === 'cpm';
 }

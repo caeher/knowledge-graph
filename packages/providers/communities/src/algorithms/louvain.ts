@@ -205,7 +205,7 @@ function unfoldAssignments(
   return current;
 }
 
-function computeModularity(
+export function computeModularity(
   graph: WeightedCommunityGraph,
   partition: Map<string, number>,
   resolution: number,
