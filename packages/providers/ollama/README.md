@@ -1,7 +1,7 @@
 # @knowledge-graph/provider-ollama
 
-Provider `LlmProvider` para [Ollama](https://ollama.com/) en local o en red
-(`baseUrl` configurable).
+Providers para [Ollama](https://ollama.com/) en local o en red: `LlmProvider` y
+`EmbeddingProvider` (`/api/embed`), con `baseUrl` configurable.
 
 ## Uso
 
@@ -16,6 +16,29 @@ const llm = createOllamaLlmProvider({
 
 En `initialize` y `healthCheck` se comprueba que el modelo declarado aparece en
 `/api/tags` (desactivable con `verifyModelAvailability: false`).
+
+## Embeddings
+
+```ts
+import { createOllamaEmbeddingProvider } from '@knowledge-graph/provider-ollama';
+
+const embedding = createOllamaEmbeddingProvider({
+  baseUrl: process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434',
+  defaultModel: 'nomic-embed-text',
+  documentPrefix: 'passage: ',
+  queryPrefix: 'query: ',
+  embeddingVectorSpace: {
+    model: 'nomic-embed-text',
+    dimensions: 768,
+    normalization: 'l2',
+  },
+  maxCharacters: 8_192,
+  lengthPolicy: 'fail',
+});
+```
+
+Use `lengthPolicy: 'truncate'` solo si acepta recortar textos largos de forma
+explícita; el valor por defecto es `fail`.
 
 ## Pruebas
 
