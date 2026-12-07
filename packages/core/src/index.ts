@@ -1,4 +1,17 @@
+export { createKnowledgeGraph } from './create-knowledge-graph.js';
 export { createExecutionId } from './execution-id.js';
+export type {
+  CreateKnowledgeGraphOptions,
+  GraphEdgesFacade,
+  GraphNodesFacade,
+  KnowledgeGraph,
+  KnowledgeGraphHealthReport,
+  KnowledgeGraphLifecycleState,
+  KnowledgeGraphPipelineConfig,
+  KnowledgeGraphProviderCategoryInput,
+  KnowledgeGraphProvidersConfig,
+  KnowledgeGraphWorkspace,
+} from './knowledge-graph-types.js';
 export {
   createExecutionTrace,
   type ExecutionTrace,

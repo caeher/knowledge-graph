@@ -1,7 +1,34 @@
 # @knowledge-graph/core
 
-Composición del núcleo público: logging estructurado, propagación de `executionId` y
-trazas opcionales compatibles con OpenTelemetry sin dependencias externas.
+Composición del núcleo público: punto de entrada `createKnowledgeGraph`, logging
+estructurado, propagación de `executionId` y trazas opcionales compatibles con
+OpenTelemetry sin dependencias externas.
+
+## createKnowledgeGraph
+
+`createKnowledgeGraph()` compone el registro de providers, el bus de eventos y el ciclo de
+vida (`initialize`, `healthCheck`, `dispose`, `await using`). Sin argumentos registra
+providers en memoria integrados (`graph-storage`, `vector-storage`, `cache`) respetando
+ADR 0001 (sin importar `storage-*`).
+
+```ts
+import { createKnowledgeGraph } from '@knowledge-graph/core';
+
+const graph = createKnowledgeGraph({
+  providers: {
+    storage: myGraphStorage,
+    vectors: myVectorStorage,
+  },
+});
+
+await graph.initialize();
+const storage = graph.requireProvider('graph-storage');
+const tenant = graph.workspace('tenant-a');
+```
+
+`graph.workspace` expone `root` y actúa como función (`graph.workspace('child')`) para vistas
+aisladas sobre el mismo almacenamiento. `graph.nodes` y `graph.edges` anclan la API manual
+(issue #18). `requireProvider(kind)` falla con la categoría faltante si no hay registro.
 
 ## Logging
 

@@ -60,6 +60,9 @@ importers:
       '@knowledge-graph/event-system':
         specifier: workspace:*
         version: link:../event-system
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../graph-model
     devDependencies:
       fast-check:
         specifier: ^4.3.0

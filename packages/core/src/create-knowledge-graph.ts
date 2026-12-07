@@ -1,0 +1,205 @@
+import {
+  KnowledgeGraphConfigurationError,
+  normalizeKnowledgeGraphLimits,
+  type Logger,
+  type ProcessingContext,
+  type Provider,
+  type ProviderKind,
+  type ProviderWorkspace,
+} from '@knowledge-graph/contracts';
+import { createEventBus, type EventBus } from '@knowledge-graph/event-system';
+
+import { createExecutionId } from './execution-id.js';
+import type {
+  CreateKnowledgeGraphOptions,
+  KnowledgeGraph,
+  KnowledgeGraphHealthReport,
+  KnowledgeGraphLifecycleState,
+  KnowledgeGraphPipelineConfig,
+  KnowledgeGraphWorkspace,
+} from './knowledge-graph-types.js';
+import { registerKnowledgeGraphProviders } from './knowledge-graph-provider-config.js';
+import { createNoopLogger } from './noop-logger.js';
+import { createProviderRegistry } from './provider-registry.js';
+import type { ProviderRegistry } from './provider-registry-types.js';
+import { toProviderLogger } from './provider-logger.js';
+
+interface KnowledgeGraphSharedState {
+  readonly registry: ProviderRegistry;
+  readonly events: EventBus;
+  readonly logger: Logger;
+  readonly limits: ReturnType<typeof normalizeKnowledgeGraphLimits>;
+  readonly pipeline: KnowledgeGraphPipelineConfig | undefined;
+  lifecycle: KnowledgeGraphLifecycleState;
+}
+
+function normalizeWorkspace(
+  workspace: string | ProviderWorkspace | undefined,
+): ProviderWorkspace {
+  if (workspace === undefined) {
+    return { root: 'default' };
+  }
+  if (typeof workspace === 'string') {
+    if (workspace.length === 0) {
+      throw new KnowledgeGraphConfigurationError(
+        'workspace must be a non-empty string when provided as shorthand.',
+      );
+    }
+    return { root: workspace };
+  }
+  if (typeof workspace.root !== 'string' || workspace.root.length === 0) {
+    throw new KnowledgeGraphConfigurationError(
+      'workspace.root must be a non-empty string.',
+      { context: { workspace } },
+    );
+  }
+  return workspace;
+}
+
+function joinWorkspacePath(parent: string, child: string): string {
+  if (parent.endsWith('/')) {
+    return `${parent}${child}`;
+  }
+  return `${parent}/${child}`;
+}
+
+function assertNotDisposed(state: KnowledgeGraphSharedState): void {
+  if (state.lifecycle === 'disposed') {
+    throw new KnowledgeGraphConfigurationError(
+      'KnowledgeGraph instance has been disposed.',
+    );
+  }
+}
+
+function createWorkspaceAccessor(
+  shared: KnowledgeGraphSharedState,
+  workspace: ProviderWorkspace,
+): KnowledgeGraphWorkspace {
+  const workspaceFn = (childId: string): KnowledgeGraph => {
+    assertNotDisposed(shared);
+    if (childId.length === 0) {
+      throw new KnowledgeGraphConfigurationError(
+        'workspace id must be a non-empty string.',
+      );
+    }
+    const childWorkspace = {
+      root: joinWorkspacePath(workspace.root, childId),
+    };
+    return createKnowledgeGraphView(shared, childWorkspace);
+  };
+  return Object.assign(workspaceFn, workspace);
+}
+
+function createKnowledgeGraphView(
+  shared: KnowledgeGraphSharedState,
+  workspace: ProviderWorkspace,
+): KnowledgeGraph {
+  const graph: KnowledgeGraph = {
+    get workspace() {
+      return createWorkspaceAccessor(shared, workspace);
+    },
+    get limits() {
+      return shared.limits;
+    },
+    get pipeline() {
+      return shared.pipeline;
+    },
+    get providers() {
+      return shared.registry;
+    },
+    get events() {
+      return shared.events;
+    },
+    get lifecycle() {
+      return shared.lifecycle;
+    },
+    get nodes() {
+      return { graph };
+    },
+    get edges() {
+      return { graph };
+    },
+
+    async initialize(): Promise<void> {
+      assertNotDisposed(shared);
+      if (shared.lifecycle === 'ready' || shared.lifecycle === 'initializing') {
+        return;
+      }
+      shared.lifecycle = 'initializing';
+      try {
+        await shared.registry.initialize();
+        shared.lifecycle = 'ready';
+      } catch (error) {
+        shared.lifecycle = 'created';
+        throw error;
+      }
+    },
+
+    async healthCheck(): Promise<KnowledgeGraphHealthReport> {
+      assertNotDisposed(shared);
+      const providers = await shared.registry.healthCheck();
+      return { ok: providers.ok, providers };
+    },
+
+    async dispose(): Promise<void> {
+      if (shared.lifecycle === 'disposed') {
+        return;
+      }
+      await shared.registry.dispose();
+      shared.lifecycle = 'disposed';
+    },
+
+    requireProvider<K extends ProviderKind>(kind: K): Provider<K> {
+      assertNotDisposed(shared);
+      if (shared.registry.list(kind).length === 0) {
+        throw new KnowledgeGraphConfigurationError(
+          `No provider registered for category "${String(kind)}". Configure providers.${String(kind)} or the matching alias.`,
+          { context: { kind, category: kind } },
+        );
+      }
+      return shared.registry.get(kind);
+    },
+
+    createProcessingContext(partial?: {
+      readonly signal?: AbortSignal | undefined;
+      readonly executionId?: string | undefined;
+    }): ProcessingContext {
+      assertNotDisposed(shared);
+      return {
+        signal: partial?.signal ?? new AbortController().signal,
+        workspace,
+        executionId: partial?.executionId ?? createExecutionId('kg'),
+        logger: toProviderLogger(shared.logger),
+      };
+    },
+
+    async [Symbol.asyncDispose](): Promise<void> {
+      await graph.dispose();
+    },
+  };
+
+  return graph;
+}
+
+export function createKnowledgeGraph(
+  options: CreateKnowledgeGraphOptions = {},
+): KnowledgeGraph {
+  const limits = normalizeKnowledgeGraphLimits(options.limits);
+  const logger = options.logger ?? createNoopLogger();
+  const events = options.events ?? createEventBus();
+  const workspace = normalizeWorkspace(options.workspace);
+  const registry = createProviderRegistry({ logger, events });
+
+  registerKnowledgeGraphProviders(registry, options.providers);
+
+  const shared: KnowledgeGraphSharedState = {
+    registry,
+    events,
+    logger,
+    limits,
+    pipeline: options.pipeline,
+    lifecycle: 'created',
+  };
+
+  return createKnowledgeGraphView(shared, workspace);
+}
