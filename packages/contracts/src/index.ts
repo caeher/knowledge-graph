@@ -99,6 +99,24 @@ export {
   type EmbeddingVectorSpace,
 } from './embedding-vector-space.js';
 export {
+  buildEmbeddingResultCacheKey,
+  createDeterministicEmbeddingProvider,
+  deriveEmbeddingCollectionName,
+  deriveEmbeddingReindexStagingCollectionName,
+  hashEmbeddingTextForCache,
+  resolveEmbeddingProviderLimits,
+  toVectorCollectionVectorSpace,
+  type BuildEmbeddingResultCacheKeyInput,
+  type CreateDeterministicEmbeddingProviderOptions,
+  type EmbeddingEmbedInput,
+  type EmbeddingEmbedOptions,
+  type EmbeddingEmbedResult,
+  type EmbeddingInputItem,
+  type EmbeddingProvider,
+  type EmbeddingProviderLimits,
+  type EmbeddingTextKind,
+} from './embedding/index.js';
+export {
   deriveIngestDocumentId,
   isAsyncIterableIngestDocuments,
   isGraphIngestSourceInput,

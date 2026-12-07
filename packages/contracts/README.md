@@ -144,6 +144,21 @@ Cada colección fija `model`, `dimensions`, `metric` (`cosine`, `dot`, `euclidea
 
 La suite reutilizable vive en `@knowledge-graph/testing` (`defineVectorStorageConformanceSuite`).
 
+## Embeddings (`EmbeddingProvider`)
+
+Contrato portable para generar vectores sin acoplar OpenAI, Ollama u otros SDK.
+
+- Operación: `embed` con lotes de textos etiquetados como `document` o `query`.
+- `embeddingVectorSpace` describe modelo, dimensión y normalización; una colección
+  vectorial por espacio mediante {@link deriveEmbeddingCollectionName}.
+- `maxBatchSize` limita el tamaño de lote; {@link buildEmbeddingResultCacheKey}
+  permite reutilizar vectores por contenido.
+- {@link createDeterministicEmbeddingProvider} ofrece embeddings deterministas para
+  pruebas sin red.
+
+La suite reutilizable vive en `@knowledge-graph/testing`
+(`defineEmbeddingConformanceSuite`).
+
 ## Modelos de lenguaje (`LlmProvider`)
 
 Contrato portable para generación, streaming opcional, salida estructurada y métricas de
