@@ -66,10 +66,19 @@ export function idFromResourceIri(
   kind: Exclude<ResourceKind, 'graph' | 'provenance'>,
   baseIri: string,
 ): string {
-  const prefix = `${baseIri}${kind === 'relationship' ? 'edge' : kind}/`;
-  if (!iri.startsWith(prefix)) {
-    const slash = iri.lastIndexOf('/');
-    return decodeURIComponent(slash === -1 ? iri : iri.slice(slash + 1));
+  const segment = kind === 'relationship' ? 'edge' : kind;
+  const prefix = `${baseIri}${segment}/`;
+  // Con otra base se reconoce la misma forma; un recurso ajeno conserva su IRI,
+  // porque sólo completa es única.
+  const own = iri.startsWith(prefix)
+    ? iri.slice(prefix.length)
+    : new RegExp(`/${segment}/([^/#?]+)$`).exec(iri)?.[1];
+  if (own === undefined) {
+    return iri;
   }
-  return decodeURIComponent(iri.slice(prefix.length));
+  try {
+    return decodeURIComponent(own);
+  } catch {
+    return own;
+  }
 }

@@ -11,9 +11,8 @@ import {
 } from '@knowledge-graph/graph-model';
 
 import { RdfSerializationError } from './errors.js';
-import { nquadsToQuads } from './nquads.js';
+import { nquadsToQuads, turtleToQuads } from './parser.js';
 import type { RdfQuad, RdfTerm } from './terms.js';
-import { turtleToQuads } from './turtle.js';
 import {
   graphIri,
   idFromResourceIri,
@@ -270,7 +269,9 @@ function edgeFromSubject(
   }
   const directedLiteral = firstLiteral(graph, subject, KG_DIRECTED);
   const directed =
-    directedLiteral === undefined ? undefined : directedLiteral === 'true';
+    directedLiteral === undefined
+      ? undefined
+      : ['true', '1'].includes(directedLiteral);
   const weight = firstNumber(graph, subject, KG_WEIGHT);
   const confidence = firstNumber(graph, subject, KG_CONFIDENCE);
   const createdAt = firstLiteral(graph, subject, KG_CREATED_AT);

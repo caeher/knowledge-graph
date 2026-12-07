@@ -42,10 +42,10 @@ export function escapeXml(value: string): string {
 // XML 1.0 no admite estos caracteres ni siquiera como referencia numérica.
 const ILLEGAL_XML =
   // eslint-disable-next-line no-control-regex
-  /[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿\p{Surrogate}]/gu;
+  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff\p{Surrogate}]/gu;
 
 export function replaceIllegalCharacters(xml: string): string {
-  return xml.replace(ILLEGAL_XML, '�');
+  return xml.replace(ILLEGAL_XML, '\ufffd');
 }
 
 export function localName(name: string): string {
@@ -86,7 +86,7 @@ function parseAttributes(raw: string): { [name: string]: string } {
  * está acotada para que un documento hostil no agote la pila.
  */
 export function parseXml(source: string): XmlElement {
-  const xml = source.replace(/^Feff/, '').replace(/\r\n?/g, '\n');
+  const xml = source.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
   const stack: { name: string; children: (XmlElement | string)[] }[] = [];
   let root: XmlElement | undefined;
   let index = 0;

@@ -19,6 +19,8 @@
     "@knowledge-graph/graph-model": "workspace:*"
   },
   "devDependencies": {
+    "@types/gremlin": "^3.6.7",
+    "gremlin": "3.8.3",
     "typescript": "~5.9.3",
     "vitest": "^4.0.14"
   }

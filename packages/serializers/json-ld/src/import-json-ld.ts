@@ -11,7 +11,12 @@ import {
   type ProvenanceOrigin,
 } from '@knowledge-graph/graph-model';
 
-import { expandJsonLdNode, processContext } from './context.js';
+import {
+  expandJsonLdNode,
+  processContext,
+  type ProcessedContext,
+} from './context.js';
+import { DEFAULT_JSON_LD_CONTEXT } from './default-context.js';
 import { JsonLdSerializationError } from './errors.js';
 import {
   idFromResourceIri,
@@ -63,6 +68,14 @@ const PROVENANCE_ORIGINS: readonly ProvenanceOrigin[] = [
   'manual',
 ];
 
+const MODEL_CLASSES: ReadonlySet<string> = new Set([
+  KG_GRAPH_TYPE,
+  KG_NODE_CLASS,
+  KG_RELATIONSHIP_CLASS,
+  KG_COMMUNITY_CLASS,
+  KG_PROVENANCE_CLASS,
+]);
+
 function isProvenanceOrigin(value: string): value is ProvenanceOrigin {
   return (PROVENANCE_ORIGINS as readonly string[]).includes(value);
 }
@@ -79,16 +92,32 @@ function asObject(value: JsonValue | undefined): JsonObject | undefined {
   return value;
 }
 
-function asString(value: JsonValue | undefined): string | undefined {
-  return typeof value === 'string' ? value : undefined;
+/** En la forma expandida hasta los valores únicos vienen en una lista. */
+function single(value: JsonValue | undefined): JsonValue | undefined {
+  return Array.isArray(value) && value.length === 1 ? value[0] : value;
 }
 
+function asString(value: JsonValue | undefined): string | undefined {
+  const item = single(value);
+  return typeof item === 'string' ? item : undefined;
+}
+
+/** Al pasar por RDF, números y booleanos pueden volver como texto. */
 function asNumber(value: JsonValue | undefined): number | undefined {
-  return typeof value === 'number' ? value : undefined;
+  const item = single(value);
+  const number =
+    typeof item === 'string' && item.trim() !== '' ? Number(item) : item;
+  return typeof number === 'number' && Number.isFinite(number)
+    ? number
+    : undefined;
 }
 
 function asBoolean(value: JsonValue | undefined): boolean | undefined {
-  return typeof value === 'boolean' ? value : undefined;
+  const item = single(value);
+  if (item === 'true' || item === 'false') {
+    return item === 'true';
+  }
+  return typeof item === 'boolean' ? item : undefined;
 }
 
 function asStringArray(value: JsonValue | undefined): string[] {
@@ -177,13 +206,19 @@ function kindOf(node: JsonObject): ResourceKind | undefined {
   return undefined;
 }
 
-function parseDocument(source: JsonLdDocument | string): JsonLdDocument {
-  if (typeof source !== 'string') {
-    return source;
+function parseDocument(
+  source: JsonLdDocument | readonly JsonLdNode[] | string,
+): JsonLdDocument {
+  const parsed: unknown =
+    typeof source === 'string' ? JSON.parse(source) : source;
+  // La forma expandida es una lista de nodos sin contexto.
+  if (Array.isArray(parsed)) {
+    return { '@context': {}, '@graph': parsed as JsonLdNode[] };
   }
-  const parsed: unknown = JSON.parse(source);
-  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new JsonLdSerializationError('JSON-LD document must be an object.');
+  if (parsed === null || typeof parsed !== 'object') {
+    throw new JsonLdSerializationError(
+      'JSON-LD document must be an object or an array of nodes.',
+    );
   }
   const record = parsed as { [key: string]: unknown };
   const graph = record['@graph'];
@@ -191,12 +226,24 @@ function parseDocument(source: JsonLdDocument | string): JsonLdDocument {
     throw new JsonLdSerializationError('JSON-LD document must include @graph.');
   }
   return {
-    '@context':
-      record['@context'] === undefined
-        ? {}
-        : (record['@context'] as JsonLdDocument['@context']),
+    '@context': (record['@context'] ?? {}) as JsonLdDocument['@context'],
     '@graph': graph as JsonLdNode[],
   };
+}
+
+/**
+ * Un contexto propio puede llevar `label` a otro vocabulario. En los nodos de
+ * este modelo los términos conservan su significado, sea cual sea su IRI.
+ */
+function expandNode(
+  node: JsonLdNode,
+  context: ProcessedContext,
+  canonical: ProcessedContext,
+): JsonObject {
+  const expanded = expandJsonLdNode(node, context);
+  return typeList(expanded).some((type) => MODEL_CLASSES.has(type))
+    ? expandJsonLdNode(node, canonical)
+    : expanded;
 }
 
 function provenanceFromNode(node: JsonObject): ProvenanceInput {
@@ -345,13 +392,18 @@ function communityFromJson(node: JsonObject, baseIri: string): CommunityInput {
 }
 
 export function importJsonLd(
-  source: JsonLdDocument | string,
+  source: JsonLdDocument | readonly JsonLdNode[] | string,
   options: JsonLdImportOptions = {},
 ): GraphSnapshot {
   const document = parseDocument(source);
   const context = processContext(document['@context'], options);
+  const defaults = processContext(DEFAULT_JSON_LD_CONTEXT);
+  const canonical: ProcessedContext = {
+    ...context,
+    terms: { ...context.terms, ...defaults.terms },
+  };
   const expanded = document['@graph'].map((node) =>
-    expandJsonLdNode(node, context),
+    expandNode(node, context, canonical),
   );
   const provenanceByIri = new Map<string, ProvenanceInput>();
   const nodes: NodeInput[] = [];

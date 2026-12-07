@@ -96,7 +96,7 @@ print(json.dumps([list(G.nodes),len(G.edges),G.nodes['a"<&']['metric:m"<&']]))`;
   });
 
   it('reads files from other tools', () => {
-    const restored = importGraphml(`<?xml version="1.0"?><?tool x?>
+    const restored = importGraphml(`\ufeff<?xml version="1.0"?><?tool x?>
 <graphml><!-- an entity here -->
 <key id="d0" for="node" attr.name="age" attr.type="int"><default>7</default></key>
 <key id="d1" for="node" yfiles.type="nodegraphics"/>
