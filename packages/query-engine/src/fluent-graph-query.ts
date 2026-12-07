@@ -2,13 +2,15 @@ import { GRAPH_MODEL_SCHEMA_VERSION } from '@knowledge-graph/graph-model';
 import type { GraphNode, GraphSnapshot } from '@knowledge-graph/graph-model';
 
 import {
+  acceptsEdge,
   countFluentQueryDefinition,
   executeFluentQueryDefinition,
+  expandsNeighbors,
+  nonEmpty,
   streamFluentQueryDefinition,
 } from './fluent-query-execute.js';
 import { planFluentQuery } from './fluent-query-plan.js';
 import {
-  edgeMatchesEvidence,
   evidenceOptionsToFilter,
   type GraphFluentEvidenceOptions,
 } from './fluent-evidence.js';
@@ -282,17 +284,26 @@ export function createFluentGraphQuery(
     async asSubgraph() {
       const result = await executeFluentQueryDefinition(
         source,
-        { ...definition, limit: undefined, after: undefined },
+        definition,
         context,
       );
-      const extracted = await extractSubgraphFromSource(source, {
-        nodeIds: result.nodes.map((node) => node.id),
-        ...(definition.relationshipTypes === undefined
-          ? {}
-          : { edgeTypes: definition.relationshipTypes }),
-      });
+      const nodeIds = new Set(result.nodes.map((node) => node.id));
+      // Una ruta o un vecindario ya traen sus relaciones; si no, las internas.
+      const edges =
+        definition.path !== undefined || expandsNeighbors(definition)
+          ? result.edges
+          : (
+              await extractSubgraphFromSource(source, {
+                nodeIds: [...nodeIds],
+                edgeTypes: nonEmpty(definition.relationshipTypes),
+              })
+            ).edges.filter((edge) => acceptsEdge(edge, definition));
+      const community =
+        definition.communityId === undefined
+          ? undefined
+          : await source.getCommunity?.(definition.communityId);
       const now = new Date().toISOString();
-      const snapshot: GraphSnapshot = {
+      return {
         metadata: {
           schemaVersion: GRAPH_MODEL_SCHEMA_VERSION,
           createdAt: now,
@@ -300,21 +311,21 @@ export function createFluentGraphQuery(
           properties: {},
         },
         nodes: result.nodes,
-        edges: extracted.edges.filter((edge) =>
-          edgeMatchesEvidence(edge, definition.evidence),
+        edges: edges.filter(
+          (edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target),
         ),
-        communities: [],
+        communities:
+          community === undefined
+            ? []
+            : [
+                {
+                  ...community,
+                  memberNodeIds: community.memberNodeIds.filter((id) =>
+                    nodeIds.has(id),
+                  ),
+                },
+              ],
       };
-      if (
-        definition.communityId !== undefined &&
-        source.getCommunity !== undefined
-      ) {
-        const community = await source.getCommunity(definition.communityId);
-        if (community !== undefined) {
-          return { ...snapshot, communities: [community] };
-        }
-      }
-      return snapshot;
     },
 
     explain() {

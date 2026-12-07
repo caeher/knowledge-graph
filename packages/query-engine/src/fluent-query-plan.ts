@@ -65,7 +65,8 @@ export function planFluentQuery(
   if (definition.path !== undefined) {
     steps.push({
       id: 'shortest-path',
-      description: 'Resolver la ruta más corta con restricciones de tipo y longitud.',
+      description:
+        'Resolver la ruta más corta con restricciones de tipo y longitud.',
       target: 'storage',
     });
   }
@@ -130,7 +131,8 @@ export function planFluentQuery(
   if (definition.metricFilter !== undefined) {
     steps.push({
       id: 'metric-filter',
-      description: 'Filtrar por una métrica de analítica ya calculada o ejecutable.',
+      description:
+        'Filtrar por una métrica de analítica ya calculada o ejecutable.',
       target: 'memory',
     });
   }

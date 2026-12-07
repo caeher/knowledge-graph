@@ -1,4 +1,7 @@
-import { normalizeEdgeInput, normalizeNodeInput } from '@knowledge-graph/graph-model';
+import {
+  normalizeEdgeInput,
+  normalizeNodeInput,
+} from '@knowledge-graph/graph-model';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -12,7 +15,9 @@ describe('fluent evidence filters', () => {
     id: 'n-explicit',
     type: 'concept',
     label: 'Explicit',
-    provenance: [{ origin: 'explicit', provider: 'manual', documentId: 'doc-1' }],
+    provenance: [
+      { origin: 'explicit', provider: 'manual', documentId: 'doc-1' },
+    ],
   });
   const inferred = normalizeNodeInput({
     id: 'n-inferred',

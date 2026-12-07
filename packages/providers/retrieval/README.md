@@ -15,8 +15,25 @@ La librería **no** genera la respuesta final.
 - filtros **obligatorios** de espacio de trabajo y metadatos, también en la
   expansión
 
-`graph.retrieve(pregunta, { tokenBudget })` es la fachada fluida sobre ese
-provider (`createGraphRag`).
+Registrado en `createKnowledgeGraph({ providers: { retrieval } })`, se usa con
+`graph.retrieve(pregunta, { tokenBudget, metadata })`. Sin una instancia de `core`,
+`createGraphRag` ofrece lo mismo sobre almacenamientos sueltos.
+
+El presupuesto cubre chunks, entidades y relaciones. La evidencia son las citas de
+lo devuelto.
+
+## Control de acceso
+
+`metadata` se exige a cada nodo y relación. Un elemento que no declara esos campos
+hereda los de los documentos de los que procede, así que basta con anotar el nodo
+del documento:
+
+```ts
+await graph.nodes.update(documentId, { metadata: { tenant: 'acme' } });
+await graph.retrieve('¿Quién fundó la empresa?', {
+  metadata: { tenant: 'acme' },
+});
+```
 
 Cada fragmento lleva documento y rango de caracteres. La fusión no compara
 puntuaciones de escalas distintas (BM25 frente a coseno): solo rangos.

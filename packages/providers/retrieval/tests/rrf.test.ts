@@ -10,8 +10,6 @@ function list(
   return {
     source,
     hits: ids.map((nodeId, index) => ({ nodeId, rank: index + 1 })),
-    nodes: new Map(),
-    edges: [],
   };
 }
 

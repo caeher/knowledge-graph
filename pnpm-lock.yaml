@@ -668,6 +668,15 @@ importers:
         specifier: workspace:*
         version: link:../../storage/memory
     devDependencies:
+      '@knowledge-graph/core':
+        specifier: workspace:*
+        version: link:../../core
+      '@knowledge-graph/provider-analytics':
+        specifier: workspace:*
+        version: link:../analytics
+      '@knowledge-graph/provider-entities':
+        specifier: workspace:*
+        version: link:../entities
       '@knowledge-graph/testing':
         specifier: workspace:*
         version: link:../../testing

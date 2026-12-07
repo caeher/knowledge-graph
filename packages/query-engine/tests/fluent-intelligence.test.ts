@@ -66,19 +66,25 @@ async function seedIntelligence(workspace: string) {
         id: 'a',
         type: 'concept',
         label: 'A',
-        provenance: [{ origin: 'explicit', provider: 'manual', documentId: 'doc-1' }],
+        provenance: [
+          { origin: 'explicit', provider: 'manual', documentId: 'doc-1' },
+        ],
       }),
       normalizeNodeInput({
         id: 'b',
         type: 'concept',
         label: 'B',
-        provenance: [{ origin: 'extracted', provider: 'parser', documentId: 'doc-1' }],
+        provenance: [
+          { origin: 'extracted', provider: 'parser', documentId: 'doc-1' },
+        ],
       }),
       normalizeNodeInput({
         id: 'c',
         type: 'concept',
         label: 'C',
-        provenance: [{ origin: 'inferred', provider: 'llm', documentId: 'doc-2' }],
+        provenance: [
+          { origin: 'inferred', provider: 'llm', documentId: 'doc-2' },
+        ],
       }),
     ],
     ctx,
@@ -125,10 +131,18 @@ describe('fluent path, community, metrics and subgraph', () => {
     );
     const result = await engine
       .query()
-      .path({ from: 'a', to: 'c', maxLength: 3, relationshipTypes: ['RELATED_TO'] })
+      .path({
+        from: 'a',
+        to: 'c',
+        maxLength: 3,
+        relationshipTypes: ['RELATED_TO'],
+      })
       .execute();
     expect(result.nodes.map((node) => node.id)).toEqual(['a', 'b', 'c']);
-    expect(result.edges.map((edge) => edge.id).sort()).toEqual(['e-ab', 'e-bc']);
+    expect(result.edges.map((edge) => edge.id).sort()).toEqual([
+      'e-ab',
+      'e-bc',
+    ]);
 
     const tooShort = await engine
       .query()
@@ -243,7 +257,10 @@ describe('fluent path, community, metrics and subgraph', () => {
     expect(result.aggregates?.count).toBe(3);
     expect(result.aggregates?.by?.['concept']).toBe(3);
     expect(result.projection?.[0]).toEqual(
-      expect.objectContaining({ id: expect.any(String), label: expect.any(String) }),
+      expect.objectContaining({
+        id: expect.any(String),
+        label: expect.any(String),
+      }),
     );
     expect(result.projection?.[0]).not.toHaveProperty('type');
   });

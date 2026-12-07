@@ -62,9 +62,9 @@ describe('fluent text search', () => {
 
     const result = await engine.query().search('analisis').execute();
     expect(result.nodes.map((node) => node.id)).toEqual(['n-analisis']);
-    expect(result.search?.matches[0]?.snippets.some((snippet) => snippet.start >= 0)).toBe(
-      true,
-    );
+    expect(
+      result.search?.matches[0]?.snippets.some((snippet) => snippet.start >= 0),
+    ).toBe(true);
     const snippet = result.search?.matches[0]?.snippets[0];
     expect(snippet?.text.toLocaleLowerCase('es')).toContain('an');
   });
@@ -170,7 +170,9 @@ describe('fluent text search', () => {
     });
     index.upsert(node);
     expect(index.search('analisis').map((hit) => hit.nodeId)).toEqual(['solo']);
-    index.upsert(normalizeNodeInput({ id: 'solo', type: 'concept', label: 'otro' }));
+    index.upsert(
+      normalizeNodeInput({ id: 'solo', type: 'concept', label: 'otro' }),
+    );
     expect(index.search('analisis')).toEqual([]);
     index.remove('solo');
     expect(index.size).toBe(0);
@@ -183,13 +185,16 @@ describe('fluent text search', () => {
     const engine = createGraphQueryEngine(
       createStorageGraphQuerySource({ storage, ctx }),
     );
-    const query = engine.query().search('analisis', { mode: 'prefix' }).limit(5);
+    const query = engine
+      .query()
+      .search('analisis', { mode: 'prefix' })
+      .limit(5);
     expect(query.definition.search).toMatchObject({
       text: 'analisis',
       mode: 'prefix',
     });
-    expect(query.explain().plan.steps.some((step) => step.id === 'text-search')).toBe(
-      true,
-    );
+    expect(
+      query.explain().plan.steps.some((step) => step.id === 'text-search'),
+    ).toBe(true);
   });
 });

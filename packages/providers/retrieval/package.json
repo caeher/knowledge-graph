@@ -22,6 +22,9 @@
     "@knowledge-graph/storage-memory": "workspace:*"
   },
   "devDependencies": {
+    "@knowledge-graph/core": "workspace:*",
+    "@knowledge-graph/provider-analytics": "workspace:*",
+    "@knowledge-graph/provider-entities": "workspace:*",
     "@knowledge-graph/testing": "workspace:*",
     "typescript": "~5.9.3",
     "vitest": "^4.0.14"

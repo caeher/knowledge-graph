@@ -479,3 +479,19 @@ export {
   spanOf,
   type ExtractedRun,
 } from './parse/extracted-document-builder.js';
+export type {
+  RetrievalAccessControl,
+  RetrievalCitation,
+  RetrievalEntity,
+  RetrievalFusionReport,
+  RetrievalHit,
+  RetrievalMode,
+  RetrievalProvider,
+  RetrievalRelation,
+  RetrievalRequest,
+  RetrievalReranker,
+  RetrievalResult,
+  RetrievalSourceKind,
+  RetrievalSources,
+  RetrievalWeights,
+} from './retrieval/index.js';

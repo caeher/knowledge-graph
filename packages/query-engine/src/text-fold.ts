@@ -1,4 +1,5 @@
-const TOKEN_PATTERN = /[\p{L}\p{N}]+/gu;
+// Las marcas combinantes forman parte de la palabra (texto NFD, hindi, tailandés).
+const TOKEN_PATTERN = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu;
 
 export interface FoldedToken {
   readonly token: string;
@@ -9,10 +10,13 @@ export interface FoldedToken {
 
 /** Quita acentos y pasa a minúsculas según el idioma. */
 export function foldText(text: string, locale = 'es'): string {
+  // Solo diacríticos: otras marcas son vocales en alfabetos como el devanagari.
   return text
+    .normalize('NFC')
+    .toLocaleLowerCase(locale)
     .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLocaleLowerCase(locale);
+    .replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFC');
 }
 
 export function tokenizeFolded(
@@ -35,39 +39,33 @@ export function tokenizeFolded(
   return tokens;
 }
 
-export function levenshteinAtMost(
+/** Distancia de edición, o `undefined` si supera `maxDistance`. */
+export function boundedLevenshtein(
   left: string,
   right: string,
   maxDistance: number,
-): boolean {
+): number | undefined {
   if (left === right) {
-    return true;
+    return 0;
   }
   if (Math.abs(left.length - right.length) > maxDistance) {
-    return false;
+    return undefined;
   }
-  const rows = left.length + 1;
-  const cols = right.length + 1;
-  let previous = Array.from({ length: cols }, (_, index) => index);
-  for (let i = 1; i < rows; i += 1) {
+  let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= left.length; i += 1) {
     const current = [i];
-    let rowMin = i;
-    for (let j = 1; j < cols; j += 1) {
-      const cost = left[i - 1] === right[j - 1] ? 0 : 1;
-      const value = Math.min(
-        (previous[j] ?? maxDistance + 1) + 1,
-        (current[j - 1] ?? maxDistance + 1) + 1,
-        (previous[j - 1] ?? maxDistance + 1) + cost,
+    for (let j = 1; j <= right.length; j += 1) {
+      current[j] = Math.min(
+        previous[j]! + 1,
+        current[j - 1]! + 1,
+        previous[j - 1]! + (left[i - 1] === right[j - 1] ? 0 : 1),
       );
-      current[j] = value;
-      if (value < rowMin) {
-        rowMin = value;
-      }
     }
-    if (rowMin > maxDistance) {
-      return false;
+    if (Math.min(...current) > maxDistance) {
+      return undefined;
     }
     previous = current;
   }
-  return (previous[right.length] ?? maxDistance + 1) <= maxDistance;
+  const distance = previous[right.length]!;
+  return distance <= maxDistance ? distance : undefined;
 }

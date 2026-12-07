@@ -1,4 +1,5 @@
 import type {
+  AnalyticsRunResult,
   CommunityDetectionOptions,
   CommunityDetectionResult,
   GraphExportBody,
@@ -13,6 +14,9 @@ import type {
   Provider,
   ProviderKind,
   ProviderWorkspace,
+  RetrievalAccessControl,
+  RetrievalRequest,
+  RetrievalResult,
   SerializationFormat,
 } from '@knowledge-graph/contracts';
 import type { FluentGraphQuery } from '@knowledge-graph/query-engine';
@@ -32,6 +36,7 @@ import type {
   GraphBuildReport,
   GraphPipelinePreset,
 } from './graph-builder/graph-builder-types.js';
+import type { GraphAnalysisOptions } from './analytics/run-graph-analysis.js';
 import type { OrphanNodePolicy } from './graph-builder/orphan-node-policy.js';
 import type {
   GraphSyncOptions,
@@ -229,6 +234,16 @@ export interface GraphImportResult {
   readonly mode: GraphImportMode;
 }
 
+/** Opciones de `graph.retrieve()`; el espacio de trabajo se aplica siempre. */
+export interface GraphRetrieveOptions extends Omit<
+  RetrievalRequest,
+  'query' | 'access' | 'sources'
+> {
+  /** Metadatos exigidos a todo lo recuperado, también al expandir el grafo. */
+  readonly metadata?: RetrievalAccessControl['metadata'] | undefined;
+  readonly signal?: AbortSignal | undefined;
+}
+
 export type KnowledgeGraphWorkspace = ProviderWorkspace &
   ((id: string) => KnowledgeGraph);
 
@@ -284,6 +299,19 @@ export interface KnowledgeGraph extends AsyncDisposable {
   detectCommunities(
     options?: CommunityDetectionOptions,
   ): Promise<CommunityDetectionResult>;
+  /**
+   * Calcula métricas de centralidad y las guarda como anotaciones en
+   * `metadata.analytics`. Requiere un provider `analytics` registrado.
+   */
+  analyze(options: GraphAnalysisOptions): Promise<AnalyticsRunResult>;
+  /**
+   * Recupera chunks citables, entidades y relaciones para una pregunta dentro de un
+   * presupuesto de tokens. Requiere un provider `retrieval` registrado.
+   */
+  retrieve(
+    question: string,
+    options?: GraphRetrieveOptions,
+  ): Promise<RetrievalResult>;
   readonly lifecycle: KnowledgeGraphLifecycleState;
   initialize(): Promise<void>;
   healthCheck(): Promise<KnowledgeGraphHealthReport>;

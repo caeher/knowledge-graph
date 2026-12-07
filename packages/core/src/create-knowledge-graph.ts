@@ -1,7 +1,10 @@
 import {
   KnowledgeGraphConfigurationError,
   normalizeKnowledgeGraphLimits,
+  type AnalyticsProvider,
   type CommunityDetectionOptions,
+  type EmbeddingProvider,
+  type RetrievalProvider,
   type CommunityProvider,
   type GraphStorageProvider,
   type Logger,
@@ -13,12 +16,18 @@ import {
   type VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 import { createEventBus, type EventBus } from '@knowledge-graph/event-system';
+import { createTextSearchIndex } from '@knowledge-graph/query-engine';
 import {
   createGraphTypeRegistry,
   type GraphTypeRegistry,
 } from '@knowledge-graph/graph-model';
 
 import { runDetectCommunities } from './communities/detect-communities.js';
+import {
+  runGraphAnalysis,
+  type GraphAnalysisOptions,
+} from './analytics/run-graph-analysis.js';
+import { optionalProvider } from './optional-provider.js';
 import { createGraphQueryFacade } from './create-graph-query-facade.js';
 import type { GraphBuildOptions } from './graph-builder/graph-builder-types.js';
 import { runGraphBuild } from './graph-builder/run-graph-build.js';
@@ -43,6 +52,7 @@ import type {
   GraphImportSource,
   GraphIngestInput,
   GraphIngestOptions,
+  GraphRetrieveOptions,
   GraphSnapshotOptions,
   KnowledgeGraph,
   KnowledgeGraphHealthReport,
@@ -192,6 +202,9 @@ function createKnowledgeGraphView(
       listIndexedVectorCollections(shared.vectorIndexDeps, ctx),
   };
 
+  // Se reutiliza entre consultas: cada búsqueda solo reindexa lo que cambió.
+  const textIndex = createTextSearchIndex();
+
   const nodes = createManualGraphNodesFacade(manualFacadeDeps);
   const edges = createManualGraphEdgesFacade(manualFacadeDeps);
   const entities = createGraphEntitiesFacade(manualFacadeDeps);
@@ -272,7 +285,7 @@ function createKnowledgeGraphView(
 
     query() {
       assertNotDisposed(shared);
-      return createGraphQueryFacade(graph);
+      return createGraphQueryFacade(graph, textIndex);
     },
 
     async backlinks(id: string) {
@@ -366,6 +379,49 @@ function createKnowledgeGraphView(
           createContext: () => graph.createProcessingContext(),
         },
         options,
+      );
+    },
+
+    async analyze(options: GraphAnalysisOptions) {
+      assertNotDisposed(shared);
+      return runGraphAnalysis(
+        {
+          storage: graph.requireProvider(
+            'graph-storage',
+          ) as GraphStorageProvider,
+          analytics: graph.requireProvider('analytics') as AnalyticsProvider,
+          limits: shared.limits,
+          ctx: graph.createProcessingContext(),
+        },
+        options,
+      );
+    },
+
+    async retrieve(question: string, options: GraphRetrieveOptions = {}) {
+      assertNotDisposed(shared);
+      const { metadata, signal, ...request } = options;
+      const ctx = graph.createProcessingContext({ signal });
+      const retrieval = graph.requireProvider('retrieval') as RetrievalProvider;
+      return retrieval.retrieve(
+        {
+          ...request,
+          query: question,
+          access: { workspace: ctx.workspace.root, metadata: metadata ?? {} },
+          sources: {
+            storage: graph.requireProvider(
+              'graph-storage',
+            ) as GraphStorageProvider,
+            vectorStorage: optionalProvider<VectorStorageProvider>(
+              shared.registry,
+              'vector-storage',
+            ),
+            embedding: optionalProvider<EmbeddingProvider>(
+              shared.registry,
+              'embedding',
+            ),
+          },
+        },
+        ctx,
       );
     },
 

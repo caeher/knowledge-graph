@@ -26,70 +26,51 @@ export interface GraphFluentEvidenceFilter {
   readonly excludeInferred?: boolean | undefined;
 }
 
-const INFERRED_ORIGINS: ReadonlySet<ProvenanceOrigin> = new Set([
-  'inferred',
-  'semantic',
-]);
+/** Evidencia deducida por un modelo o por similitud, sin respaldo en la fuente. */
+function isInferred(item: Provenance): boolean {
+  return (
+    item.origin === 'inferred' ||
+    item.origin === 'semantic' ||
+    (item.method === 'llm' &&
+      item.origin !== 'manual' &&
+      item.origin !== 'explicit')
+  );
+}
 
-const EXPLICIT_ORIGINS: ReadonlySet<ProvenanceOrigin> = new Set([
-  'explicit',
-  'extracted',
-  'structural',
-  'manual',
-]);
-
+/** Basta una evidencia no inferida: añadir otra deducida no resta certeza. */
 export function isProvenanceConfirmed(
   provenance: readonly Provenance[],
 ): boolean {
-  if (provenance.some((item) => item.origin === 'manual' || item.origin === 'explicit')) {
-    return true;
-  }
-  if (provenance.length === 0) {
-    return false;
-  }
-  if (provenance.every((item) => INFERRED_ORIGINS.has(item.origin))) {
-    return false;
-  }
-  return true;
+  return provenance.some((item) => !isInferred(item));
+}
+
+function includes<T>(allowed: readonly T[] | undefined, value: T): boolean {
+  return (
+    allowed === undefined || allowed.length === 0 || allowed.includes(value)
+  );
 }
 
 function provenanceMatches(
   provenance: readonly Provenance[],
   filter: GraphFluentEvidenceFilter,
 ): boolean {
-  if (filter.excludeInferred === true) {
-    if (provenance.some((item) => INFERRED_ORIGINS.has(item.origin))) {
-      return false;
-    }
-    if (!provenance.some((item) => EXPLICIT_ORIGINS.has(item.origin))) {
-      return false;
-    }
-  }
-  if (filter.origins !== undefined && filter.origins.length > 0) {
-    if (!provenance.some((item) => filter.origins!.includes(item.origin))) {
-      return false;
-    }
-  }
-  if (filter.providers !== undefined && filter.providers.length > 0) {
-    if (
-      !provenance.some(
-        (item) =>
-          item.provider !== undefined && filter.providers!.includes(item.provider),
-      )
-    ) {
-      return false;
-    }
-  }
-  if (filter.documentIds !== undefined && filter.documentIds.length > 0) {
-    if (
-      !provenance.some(
-        (item) =>
-          item.documentId !== undefined &&
-          filter.documentIds!.includes(item.documentId),
-      )
-    ) {
-      return false;
-    }
+  // Las condiciones se exigen a una misma evidencia, no repartidas entre varias.
+  const hasConditions =
+    filter.excludeInferred === true ||
+    (filter.origins?.length ?? 0) > 0 ||
+    (filter.providers?.length ?? 0) > 0 ||
+    (filter.documentIds?.length ?? 0) > 0;
+  if (
+    hasConditions &&
+    !provenance.some(
+      (item) =>
+        !(filter.excludeInferred === true && isInferred(item)) &&
+        includes<string | undefined>(filter.origins, item.origin) &&
+        includes<string | undefined>(filter.providers, item.provider) &&
+        includes<string | undefined>(filter.documentIds, item.documentId),
+    )
+  ) {
+    return false;
   }
   if (filter.verification !== undefined) {
     const confirmed = isProvenanceConfirmed(provenance);
@@ -145,12 +126,16 @@ export function nodeMatchesEvidence(
   node: GraphNode,
   filter: GraphFluentEvidenceFilter | undefined,
 ): boolean {
-  return filter === undefined ? true : provenanceMatches(node.provenance, filter);
+  return filter === undefined
+    ? true
+    : provenanceMatches(node.provenance, filter);
 }
 
 export function edgeMatchesEvidence(
   edge: GraphEdge,
   filter: GraphFluentEvidenceFilter | undefined,
 ): boolean {
-  return filter === undefined ? true : provenanceMatches(edge.provenance, filter);
+  return filter === undefined
+    ? true
+    : provenanceMatches(edge.provenance, filter);
 }

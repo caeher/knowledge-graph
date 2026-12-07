@@ -1,7 +1,8 @@
+import { compareIds } from '@knowledge-graph/contracts';
 import type { GraphNode } from '@knowledge-graph/graph-model';
 
 import {
-  levenshteinAtMost,
+  boundedLevenshtein,
   tokenizeFolded,
   type FoldedToken,
 } from './text-fold.js';
@@ -13,22 +14,28 @@ import {
 import type {
   TextSearchField,
   TextSearchHit,
+  TextSearchMode,
   TextSearchQueryOptions,
   TextSearchSnippet,
 } from './text-search-types.js';
 
-const DEFAULT_K1 = 1.5;
-const DEFAULT_B = 0.75;
+const DEFAULT_LOCALE = 'es';
+const K1 = 1.5;
+const B = 0.75;
+const MIN_PREFIX_LENGTH = 2;
+const PREFIX_BOOST = 0.6;
+const FUZZY_BOOST = 0.35;
 
 interface IndexedField {
   readonly text: string;
   readonly tokens: readonly FoldedToken[];
+  readonly frequencies: ReadonlyMap<string, number>;
 }
 
 interface IndexedNode {
   readonly nodeId: string;
   readonly fields: Readonly<Record<TextSearchField, IndexedField>>;
-  readonly termFrequencies: ReadonlyMap<string, number>;
+  readonly terms: ReadonlySet<string>;
   readonly length: number;
 }
 
@@ -40,99 +47,64 @@ function termFrequencies(tokens: readonly FoldedToken[]): Map<string, number> {
   return counts;
 }
 
-function collectSnippets(
-  indexed: IndexedNode,
-  queryTokens: readonly string[],
-  mode: TextSearchQueryOptions['mode'],
-): TextSearchSnippet[] {
-  const snippets: TextSearchSnippet[] = [];
-  for (const field of TEXT_SEARCH_FIELDS) {
-    const indexedField = indexed.fields[field];
-    for (const token of indexedField.tokens) {
-      const matched = queryTokens.some((queryToken) => {
-        if (token.folded === queryToken) {
-          return true;
-        }
-        if (
-          allowsPrefix(mode) &&
-          queryToken.length >= 2 &&
-          token.folded.startsWith(queryToken)
-        ) {
-          return true;
-        }
-        if (allowsFuzzy(mode)) {
-          const maxDistance = queryToken.length <= 3 ? 1 : 2;
-          if (levenshteinAtMost(token.folded, queryToken, maxDistance)) {
-            return true;
-          }
-        }
-        return false;
-      });
-      if (matched) {
-        snippets.push({
-          field,
-          text: indexedField.text.slice(token.start, token.end),
-          start: token.start,
-          end: token.end,
-        });
-      }
-    }
+/** Errores admitidos: en una palabra corta, uno solo ya la convierte en otra. */
+function allowedEdits(term: string): number {
+  if (term.length <= 3) {
+    return 0;
   }
-  return snippets;
+  return term.length <= 7 ? 1 : 2;
 }
 
-function allowsPrefix(mode: TextSearchQueryOptions['mode']): boolean {
-  const resolved = mode ?? 'relevance';
-  switch (resolved) {
-    case 'prefix':
-    case 'relevance':
-      return true;
-    case 'fuzzy':
-      return false;
-    default: {
-      const _exhaustive: never = resolved;
-      return _exhaustive;
-    }
-  }
+interface TermMatch {
+  readonly boost: number;
+  /** A igual tipo de coincidencia, gana el término más parecido. */
+  readonly distance: number;
 }
 
-function allowsFuzzy(mode: TextSearchQueryOptions['mode']): boolean {
-  const resolved = mode ?? 'relevance';
-  switch (resolved) {
-    case 'fuzzy':
-    case 'relevance':
-      return true;
-    case 'prefix':
-      return false;
-    default: {
-      const _exhaustive: never = resolved;
-      return _exhaustive;
-    }
-  }
-}
-
-function tokenMatches(
-  documentToken: string,
-  queryToken: string,
-  mode: TextSearchQueryOptions['mode'],
-): 'exact' | 'prefix' | 'fuzzy' | undefined {
-  if (documentToken === queryToken) {
-    return 'exact';
+function matchTerm(
+  term: string,
+  queryTerm: string,
+  mode: TextSearchMode,
+): TermMatch | undefined {
+  if (term === queryTerm) {
+    return { boost: 1, distance: 0 };
   }
   if (
-    allowsPrefix(mode) &&
-    queryToken.length >= 2 &&
-    documentToken.startsWith(queryToken)
+    mode !== 'fuzzy' &&
+    queryTerm.length >= MIN_PREFIX_LENGTH &&
+    term.startsWith(queryTerm)
   ) {
-    return 'prefix';
+    return { boost: PREFIX_BOOST, distance: term.length - queryTerm.length };
   }
-  if (allowsFuzzy(mode)) {
-    const maxDistance = queryToken.length <= 3 ? 1 : 2;
-    if (levenshteinAtMost(documentToken, queryToken, maxDistance)) {
-      return 'fuzzy';
+  if (mode !== 'prefix') {
+    const distance = boundedLevenshtein(
+      term,
+      queryTerm,
+      allowedEdits(queryTerm),
+    );
+    if (distance !== undefined) {
+      return { boost: FUZZY_BOOST, distance };
     }
   }
   return undefined;
+}
+
+function collectSnippets(
+  indexed: IndexedNode,
+  fields: readonly TextSearchField[],
+  matchedTerms: ReadonlySet<string>,
+): TextSearchSnippet[] {
+  return fields.flatMap((field) => {
+    const { text, tokens } = indexed.fields[field];
+    return tokens
+      .filter((token) => matchedTerms.has(token.folded))
+      .map(({ start, end }) => ({
+        field,
+        text: text.slice(start, end),
+        start,
+        end,
+      }));
+  });
 }
 
 /**
@@ -140,17 +112,14 @@ function tokenMatches(
  * a errores. Alternativa cuando el almacenamiento no ofrece búsqueda textual.
  */
 export class TextSearchIndex {
+  /** Idioma con el que se normalizan tanto los nodos como las consultas. */
+  readonly locale: string;
   private readonly documents = new Map<string, IndexedNode>();
   private readonly documentFrequency = new Map<string, number>();
   private totalTokenCount = 0;
-  private readonly locale: string;
-  private readonly k1: number;
-  private readonly b: number;
 
   constructor(options: { readonly locale?: string | undefined } = {}) {
-    this.locale = options.locale ?? 'es';
-    this.k1 = DEFAULT_K1;
-    this.b = DEFAULT_B;
+    this.locale = options.locale ?? DEFAULT_LOCALE;
   }
 
   get size(): number {
@@ -166,25 +135,33 @@ export class TextSearchIndex {
   }
 
   upsert(node: GraphNode): void {
-    this.remove(node.id);
-    const source = nodeTextFields(node);
-    const fields = {} as Record<TextSearchField, IndexedField>;
-    const allTokens: FoldedToken[] = [];
-    for (const field of TEXT_SEARCH_FIELDS) {
-      const text = source.fields[field];
-      const tokens = tokenizeFolded(text, this.locale);
-      fields[field] = { text, tokens };
-      allTokens.push(...tokens);
+    const source = nodeTextFields(node).fields;
+    const existing = this.documents.get(node.id);
+    if (
+      existing !== undefined &&
+      TEXT_SEARCH_FIELDS.every(
+        (field) => existing.fields[field].text === source[field],
+      )
+    ) {
+      return;
     }
-    const frequencies = termFrequencies(allTokens);
-    this.documents.set(node.id, {
-      nodeId: node.id,
-      fields,
-      termFrequencies: frequencies,
-      length: allTokens.length,
-    });
-    this.totalTokenCount += allTokens.length;
-    for (const term of frequencies.keys()) {
+    this.remove(node.id);
+    const fields = {} as Record<TextSearchField, IndexedField>;
+    const terms = new Set<string>();
+    let length = 0;
+    for (const field of TEXT_SEARCH_FIELDS) {
+      const text = source[field];
+      const tokens = tokenizeFolded(text, this.locale);
+      const frequencies = termFrequencies(tokens);
+      fields[field] = { text, tokens, frequencies };
+      length += tokens.length;
+      for (const term of frequencies.keys()) {
+        terms.add(term);
+      }
+    }
+    this.documents.set(node.id, { nodeId: node.id, fields, terms, length });
+    this.totalTokenCount += length;
+    for (const term of terms) {
       this.documentFrequency.set(
         term,
         (this.documentFrequency.get(term) ?? 0) + 1,
@@ -197,7 +174,7 @@ export class TextSearchIndex {
     if (existing === undefined) {
       return false;
     }
-    for (const term of existing.termFrequencies.keys()) {
+    for (const term of existing.terms) {
       const next = (this.documentFrequency.get(term) ?? 0) - 1;
       if (next <= 0) {
         this.documentFrequency.delete(term);
@@ -212,136 +189,120 @@ export class TextSearchIndex {
 
   search(
     query: string,
-    options: TextSearchQueryOptions = {},
+    options: Omit<TextSearchQueryOptions, 'locale'> = {},
   ): TextSearchHit[] {
-    const locale = options.locale ?? this.locale;
     const mode = options.mode ?? 'relevance';
     const weights = resolveFieldWeights(options.fields);
-    const queryTokens = tokenizeFolded(query, locale).map((token) => token.folded);
-    if (queryTokens.length === 0) {
+    const fields = TEXT_SEARCH_FIELDS.filter((field) => weights[field] > 0);
+    const queryTerms = [
+      ...new Set(
+        tokenizeFolded(query, this.locale).map((token) => token.folded),
+      ),
+    ];
+    // Cada término de la consulta se compara una vez con el vocabulario.
+    const matches = queryTerms.map((queryTerm) => {
+      const matched = new Map<string, TermMatch>();
+      for (const term of this.documentFrequency.keys()) {
+        const match = matchTerm(term, queryTerm, mode);
+        if (match !== undefined) {
+          matched.set(term, match);
+        }
+      }
+      return matched;
+    });
+    if (matches.every((matched) => matched.size === 0)) {
       return [];
     }
-    const uniqueQuery = [...new Set(queryTokens)];
-    const avgdl =
-      this.documents.size === 0
-        ? 0
-        : this.totalTokenCount / this.documents.size;
-    const hits: TextSearchHit[] = [];
 
+    const hits: TextSearchHit[] = [];
     for (const indexed of this.documents.values()) {
+      const matchedTerms = new Set<string>();
       let score = 0;
-      for (const field of TEXT_SEARCH_FIELDS) {
-        const weight = weights[field];
-        if (weight <= 0) {
-          continue;
+      let matchedQueryTerms = 0;
+      for (const matched of matches) {
+        let found = false;
+        for (const field of fields) {
+          const best = this.bestTerm(indexed.fields[field], matched);
+          if (best === undefined) {
+            continue;
+          }
+          found = true;
+          score +=
+            weights[field] *
+            matched.get(best)!.boost *
+            this.bm25(best, indexed.fields[field], indexed);
         }
-        const fieldTokens = indexed.fields[field].tokens.map(
-          (token) => token.folded,
-        );
-        score += weight * this.fieldScore(uniqueQuery, fieldTokens, indexed, avgdl, mode);
+        if (found) {
+          matchedQueryTerms += 1;
+          for (const term of matched.keys()) {
+            matchedTerms.add(term);
+          }
+        }
       }
-      if (score <= 0) {
-        continue;
-      }
-      if (options.minScore !== undefined && score < options.minScore) {
+      // Al autocompletar deben aparecer todas las palabras, aunque sea en
+      // campos distintos.
+      if (
+        score <= 0 ||
+        (mode !== 'relevance' && matchedQueryTerms < queryTerms.length) ||
+        score < (options.minScore ?? 0)
+      ) {
         continue;
       }
       hits.push({
         nodeId: indexed.nodeId,
         score,
-        snippets: collectSnippets(indexed, uniqueQuery, mode),
+        snippets: collectSnippets(indexed, fields, matchedTerms),
       });
     }
-
-    hits.sort((left, right) => {
-      if (left.score !== right.score) {
-        return right.score - left.score;
-      }
-      return left.nodeId.localeCompare(right.nodeId);
-    });
-    return hits;
+    return hits.sort(
+      (left, right) =>
+        right.score - left.score || compareIds(left.nodeId, right.nodeId),
+    );
   }
 
-  private fieldScore(
-    queryTokens: readonly string[],
-    fieldTokens: readonly string[],
+  private bestTerm(
+    field: IndexedField,
+    matched: ReadonlyMap<string, TermMatch>,
+  ): string | undefined {
+    let best: string | undefined;
+    const [small, large] =
+      matched.size < field.frequencies.size
+        ? [matched, field.frequencies]
+        : [field.frequencies, matched];
+    for (const term of small.keys()) {
+      if (!large.has(term)) {
+        continue;
+      }
+      if (best === undefined) {
+        best = term;
+        continue;
+      }
+      const candidate = matched.get(term)!;
+      const current = matched.get(best)!;
+      const order =
+        current.boost - candidate.boost ||
+        candidate.distance - current.distance ||
+        compareIds(term, best);
+      if (order < 0) {
+        best = term;
+      }
+    }
+    return best;
+  }
+
+  private bm25(
+    term: string,
+    field: IndexedField,
     document: IndexedNode,
-    avgdl: number,
-    mode: TextSearchQueryOptions['mode'],
   ): number {
-    if (fieldTokens.length === 0) {
-      return 0;
-    }
-    const frequencies = termFrequencies(
-      fieldTokens.map((folded) => ({
-        token: folded,
-        folded,
-        start: 0,
-        end: 0,
-      })),
+    const frequency = field.frequencies.get(term) ?? 0;
+    const containing = this.documentFrequency.get(term) ?? 0;
+    const idf = Math.log(
+      1 + (this.documents.size - containing + 0.5) / (containing + 0.5),
     );
-    let score = 0;
-    const seen = new Set<string>();
-    for (const queryToken of queryTokens) {
-      if (seen.has(queryToken)) {
-        continue;
-      }
-      seen.add(queryToken);
-      let best: 'exact' | 'prefix' | 'fuzzy' | undefined;
-      let matchedTerm: string | undefined;
-      for (const documentToken of frequencies.keys()) {
-        const kind = tokenMatches(documentToken, queryToken, mode);
-        if (kind === undefined) {
-          continue;
-        }
-        if (kind === 'exact') {
-          best = 'exact';
-          matchedTerm = documentToken;
-          break;
-        }
-        if (best === undefined || (kind === 'prefix' && best === 'fuzzy')) {
-          best = kind;
-          matchedTerm = documentToken;
-        }
-      }
-      if (best === undefined || matchedTerm === undefined) {
-        if (mode === 'prefix' || mode === 'fuzzy') {
-          continue;
-        }
-        continue;
-      }
-      const tf = frequencies.get(matchedTerm) ?? 0;
-      const df = this.documentFrequency.get(matchedTerm) ?? 0;
-      const n = this.documents.size;
-      const idf =
-        n === 0
-          ? 0
-          : Math.log(1 + (n - df + 0.5) / (df + 0.5));
-      const lengthNorm =
-        1 - this.b + (this.b * document.length) / (avgdl > 0 ? avgdl : 1);
-      const bm25 =
-        idf * ((tf * (this.k1 + 1)) / (tf + this.k1 * lengthNorm));
-      const kindBoost = best === 'exact' ? 1 : best === 'prefix' ? 0.6 : 0.35;
-      score += bm25 * kindBoost;
-    }
-    if (mode === 'prefix' || mode === 'fuzzy') {
-      const required = queryTokens.length;
-      let matched = 0;
-      for (const queryToken of queryTokens) {
-        if (
-          [...frequencies.keys()].some(
-            (documentToken) =>
-              tokenMatches(documentToken, queryToken, mode) !== undefined,
-          )
-        ) {
-          matched += 1;
-        }
-      }
-      if (matched < required) {
-        return 0;
-      }
-    }
-    return score;
+    const averageLength = this.totalTokenCount / this.documents.size;
+    const lengthNorm = 1 - B + (B * document.length) / averageLength;
+    return idf * ((frequency * (K1 + 1)) / (frequency + K1 * lengthNorm));
   }
 }
 

@@ -35,6 +35,8 @@ export interface NeighborhoodResult {
 export interface ShortestPathOptions extends GraphAdjacencyFilter {
   readonly fromNodeId: string;
   readonly toNodeId: string;
+  /** Relaciones por las que puede pasar la ruta. */
+  readonly edgeFilter?: ((edge: GraphEdge) => boolean) | undefined;
   readonly maxDepth?: number | undefined;
 }
 

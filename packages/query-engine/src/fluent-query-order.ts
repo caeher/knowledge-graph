@@ -23,8 +23,7 @@ function readOrderValue(
   node: GraphNode,
   { field }: GraphFluentOrderBy,
   scores:
-    | ReadonlyMap<AnalyticsAlgorithm, ReadonlyMap<string, number>>
-    | undefined,
+    ReadonlyMap<AnalyticsAlgorithm, ReadonlyMap<string, number>> | undefined,
 ): OrderValue {
   if (isMetricOrderField(field)) {
     const value = scores?.get(field.metric)?.get(node.id);
@@ -70,8 +69,7 @@ function invalidCursor(): KnowledgeGraphValidationError {
 export function createNodeOrder(
   orderBy: readonly GraphFluentOrderBy[] | undefined,
   scores?:
-    | ReadonlyMap<AnalyticsAlgorithm, ReadonlyMap<string, number>>
-    | undefined,
+    ReadonlyMap<AnalyticsAlgorithm, ReadonlyMap<string, number>> | undefined,
 ) {
   const orders = orderBy ?? [];
   const keyOf = (node: GraphNode): OrderKey => ({

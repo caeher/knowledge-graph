@@ -3,19 +3,19 @@ import {
   deriveEmbeddingCollectionName,
   toVectorCollectionVectorSpace,
   type ProcessingContext,
+  type RetrievalReranker,
+  type RetrievalResult,
 } from '@knowledge-graph/contracts';
 import {
   normalizeEdgeInput,
   normalizeNodeInput,
 } from '@knowledge-graph/graph-model';
 import {
-  createGraphQueryEngine,
-  createStorageGraphQuerySource,
-} from '@knowledge-graph/query-engine';
-import {
   createInMemoryGraphStorage,
   createInMemoryVectorStorage,
 } from '@knowledge-graph/storage-memory';
+
+import { createGraphRag, type GraphRag } from './graph-rag.js';
 
 function localContext(workspace: string): ProcessingContext {
   return {
@@ -30,9 +30,6 @@ function localContext(workspace: string): ProcessingContext {
     },
   };
 }
-
-import { createGraphRag, type GraphRag } from './graph-rag.js';
-import type { RetrievalReranker, RetrievalResult } from './retrieval-types.js';
 
 const SPACE = {
   model: 'local-graphrag',
@@ -49,7 +46,7 @@ export interface LocalGraphRag extends GraphRag {
 
 /**
  * Ejemplo ejecutable de GraphRAG con providers locales (memoria + embeddings
- * deterministas). No genera la respuesta final: entrega contexto citables.
+ * deterministas). No genera la respuesta final: entrega contexto citable.
  */
 export async function createLocalGraphRag(
   workspace = `graphrag-${crypto.randomUUID()}`,
@@ -299,14 +296,8 @@ export async function createLocalGraphRag(
     ctx,
   );
 
-  const engine = createGraphQueryEngine(
-    createStorageGraphQuerySource({ storage, ctx }),
-    {
-      semantic: { storage: vectors, embedding, ctx },
-    },
-  );
   const graph = createGraphRag({
-    engine,
+    sources: { storage, vectorStorage: vectors, embedding },
     ctx,
     access: { workspace, metadata: { tenant: TENANT } },
     ...(reranker === undefined ? {} : { reranker }),

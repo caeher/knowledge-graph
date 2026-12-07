@@ -3,6 +3,7 @@ import {
   collectVectorFilterLeafOperators,
   deriveEmbeddingCollectionName,
   KnowledgeGraphConfigurationError,
+  KnowledgeGraphValidationError,
   matchesVectorStorageFilter,
   supports,
   toVectorCollectionVectorSpace,
@@ -53,6 +54,8 @@ export interface SemanticSearchResult {
 const DEFAULT_TOP_K = 10;
 const EXPANSION = 4;
 const MAX_EXPANSION = 32;
+/** Candidatos que se revisan como mínimo antes de rendirse. */
+const MIN_CANDIDATE_CAP = 1000;
 
 function metadataString(
   metadata: Readonly<Record<string, JsonValue>> | undefined,
@@ -76,14 +79,31 @@ export function planSemanticFilterPushdown(
     return { postFilter: filter };
   }
   const supported = storage.vectorStorageLimits?.supportedFilterOperators ?? [];
-  const operators = collectVectorFilterLeafOperators(filter);
-  const allSupported = operators.every((operator) =>
-    supported.includes(operator),
-  );
-  if (allSupported) {
+  const canPush = (item: VectorFilter) =>
+    collectVectorFilterLeafOperators(item).every((operator) =>
+      supported.includes(operator),
+    );
+  if (canPush(filter)) {
     return { pushedFilter: filter };
   }
-  return { postFilter: filter };
+  if (filter.op !== 'and') {
+    return { postFilter: filter };
+  }
+  // De una conjunción se traslada lo que el motor entiende.
+  const pushed = filter.filters.filter(canPush);
+  return pushed.length === 0
+    ? { postFilter: filter }
+    : {
+        pushedFilter: { op: 'and', filters: pushed },
+        postFilter: {
+          op: 'and',
+          filters: filter.filters.filter((item) => !canPush(item)),
+        },
+      };
+}
+
+function nodeIdOf(match: VectorMatch): string {
+  return metadataString(match.metadata, 'nodeId') ?? match.id;
 }
 
 function groupKey(
@@ -91,7 +111,8 @@ function groupKey(
   groupBy: SemanticGroupBy | undefined,
 ): string {
   if (groupBy === undefined) {
-    return match.id;
+    // Un nodo con varios vectores cuenta una sola vez.
+    return nodeIdOf(match);
   }
   switch (groupBy) {
     case 'document':
@@ -113,9 +134,6 @@ function collapseGroups(
   matches: readonly VectorMatch[],
   groupBy: SemanticGroupBy | undefined,
 ): VectorMatch[] {
-  if (groupBy === undefined) {
-    return [...matches];
-  }
   const best = new Map<string, VectorMatch>();
   for (const match of matches) {
     const key = groupKey(match, groupBy);
@@ -132,8 +150,9 @@ function toHits(
   groupBy: SemanticGroupBy | undefined,
 ): SemanticSearchHit[] {
   return matches.map((match) => {
-    const nodeId = metadataString(match.metadata, 'nodeId') ?? match.id;
-    const grouped = groupBy === undefined ? undefined : groupKey(match, groupBy);
+    const nodeId = nodeIdOf(match);
+    const grouped =
+      groupBy === undefined ? undefined : groupKey(match, groupBy);
     return {
       vectorId: match.id,
       nodeId,
@@ -148,67 +167,57 @@ async function resolveQueryVector(
   query: string | readonly number[],
 ): Promise<{
   readonly vector: readonly number[];
-  readonly dimensions: number;
   readonly collection: string;
 }> {
-  const embedding = deps.embedding;
-  if (typeof query === 'string') {
-    if (embedding === undefined) {
+  const { embedding, storage, ctx } = deps;
+  if (embedding === undefined) {
+    if (typeof query === 'string') {
       throw new KnowledgeGraphConfigurationError(
         'Semantic text search requires an embedding provider.',
       );
     }
-    const collection =
-      deps.collection ??
-      deriveEmbeddingCollectionName(embedding.embeddingVectorSpace);
-    await deps.storage.ensureCollection(
-      {
-        name: collection,
-        vectorSpace: toVectorCollectionVectorSpace(
-          embedding.embeddingVectorSpace,
-        ),
-      },
-      deps.ctx,
-    );
-    const embedded = await embedding.embed(
-      { items: [{ text: query, kind: 'query' }] },
-      deps.ctx,
-    );
-    const vector = embedded.vectors[0];
-    if (vector === undefined) {
+    if (deps.collection === undefined) {
       throw new KnowledgeGraphConfigurationError(
-        'Embedding provider returned no query vector.',
+        'Semantic vector search requires an embedding space or an explicit collection.',
       );
     }
-    return {
-      vector,
-      dimensions: embedding.embeddingVectorSpace.dimensions,
-      collection,
-    };
+    const spec = (await storage.listCollections?.(ctx))?.find(
+      (item) => item.name === deps.collection,
+    );
+    if (spec !== undefined) {
+      assertVectorDimensions(
+        spec.vectorSpace.dimensions,
+        query,
+        'semantic.vector',
+      );
+    }
+    return { vector: query, collection: deps.collection };
   }
 
-  if (embedding === undefined) {
+  const space = embedding.embeddingVectorSpace;
+  const collection = deps.collection ?? deriveEmbeddingCollectionName(space);
+  if (typeof query !== 'string') {
+    assertVectorDimensions(space.dimensions, query, 'semantic.vector');
+  }
+  await storage.ensureCollection(
+    { name: collection, vectorSpace: toVectorCollectionVectorSpace(space) },
+    ctx,
+  );
+  if (typeof query !== 'string') {
+    return { vector: query, collection };
+  }
+  const embedded = await embedding.embed(
+    { items: [{ text: query, kind: 'query' }] },
+    ctx,
+  );
+  const vector = embedded.vectors[0];
+  if (vector === undefined) {
     throw new KnowledgeGraphConfigurationError(
-      'Semantic vector search requires an embedding space or an explicit collection.',
+      'Embedding provider returned no query vector.',
     );
   }
-  const collection =
-    deps.collection ??
-    deriveEmbeddingCollectionName(embedding.embeddingVectorSpace);
-  await deps.storage.ensureCollection(
-    {
-      name: collection,
-      vectorSpace: toVectorCollectionVectorSpace(
-        embedding.embeddingVectorSpace,
-      ),
-    },
-    deps.ctx,
-  );
-  return {
-    vector: query,
-    dimensions: embedding.embeddingVectorSpace.dimensions,
-    collection,
-  };
+  assertVectorDimensions(space.dimensions, vector, 'semantic.vector');
+  return { vector, collection };
 }
 
 export function explainSemanticSearch(
@@ -232,47 +241,44 @@ export function explainSemanticSearch(
   };
 }
 
+/**
+ * Busca los `topK` mejores. Lo que el motor no puede filtrar, incluidas las
+ * condiciones sobre el nodo (`acceptNodes`), se aplica después ampliando candidatos;
+ * `partial` avisa de que se alcanzó el tope sin completar `topK`.
+ */
 export async function executeSemanticSearch(
   deps: SemanticSearchDependencies,
   semantic: GraphFluentSemanticSearch,
+  acceptNodes?: (nodeIds: readonly string[]) => Promise<ReadonlySet<string>>,
 ): Promise<SemanticSearchResult> {
   const topK = semantic.topK ?? DEFAULT_TOP_K;
-  const resolved = await resolveQueryVector(deps, semantic.query);
-  assertVectorDimensions(
-    resolved.dimensions,
-    resolved.vector,
-    'semantic.vector',
-  );
-
-  const pushdown = planSemanticFilterPushdown(deps.storage, semantic.filter);
-  const plan: SemanticFilterPlan = {
-    collection: resolved.collection,
-    ...(pushdown.pushedFilter === undefined
-      ? {}
-      : { pushedFilter: pushdown.pushedFilter }),
-    ...(pushdown.postFilter === undefined
-      ? {}
-      : { postFilter: pushdown.postFilter }),
-  };
-
-  let fetchLimit = topK;
-  if (pushdown.postFilter !== undefined) {
-    fetchLimit = Math.max(topK * EXPANSION, topK);
+  if (!Number.isInteger(topK) || topK < 1) {
+    throw new KnowledgeGraphValidationError([
+      { path: 'semantic.topK', reason: 'Expected a positive integer.' },
+    ]);
   }
+  const { vector, collection } = await resolveQueryVector(deps, semantic.query);
+  const { pushedFilter, postFilter } = planSemanticFilterPushdown(
+    deps.storage,
+    semantic.filter,
+  );
+  const maxCandidates = Math.max(topK * MAX_EXPANSION, MIN_CANDIDATE_CAP);
+  const decided = new Map<string, boolean>();
 
+  let fetchLimit =
+    postFilter === undefined && acceptNodes === undefined
+      ? topK
+      : topK * EXPANSION;
+  let accepted: VectorMatch[];
   let partial = false;
-  let accepted: VectorMatch[] = [];
-  let lastFetched = 0;
-
-  while (accepted.length < topK) {
+  for (;;) {
+    deps.ctx.signal.throwIfAborted();
     const matches = await deps.storage.query(
-      resolved.collection,
+      collection,
       {
-        vector: resolved.vector,
+        vector,
         limit: fetchLimit,
-        ...(pushdown.pushedFilter === undefined
-          ? {}
-          : { filter: pushdown.pushedFilter }),
+        ...(pushedFilter === undefined ? {} : { filter: pushedFilter }),
         ...(semantic.minScore === undefined
           ? {}
           : { minScore: semantic.minScore }),
@@ -280,44 +286,42 @@ export async function executeSemanticSearch(
       },
       deps.ctx,
     );
-    lastFetched = matches.length;
-    const filtered =
-      pushdown.postFilter === undefined
-        ? matches
-        : matches.filter((match) =>
-            matchesVectorStorageFilter(
-              pushdown.postFilter!,
-              match.metadata ?? {},
-            ),
-          );
-    accepted = collapseGroups(filtered, semantic.groupBy);
-    if (accepted.length >= topK) {
+    const filtered = matches.filter(
+      (match) =>
+        postFilter === undefined ||
+        matchesVectorStorageFilter(postFilter, match.metadata ?? {}),
+    );
+    if (acceptNodes !== undefined) {
+      const unknown = [...new Set(filtered.map(nodeIdOf))].filter(
+        (id) => !decided.has(id),
+      );
+      const allowed = await acceptNodes(unknown);
+      for (const id of unknown) {
+        decided.set(id, allowed.has(id));
+      }
+    }
+    accepted = collapseGroups(
+      filtered.filter((match) => decided.get(nodeIdOf(match)) !== false),
+      semantic.groupBy,
+    );
+    if (accepted.length >= topK || matches.length < fetchLimit) {
       break;
     }
-    if (lastFetched < fetchLimit) {
-      break;
-    }
-    if (fetchLimit >= topK * MAX_EXPANSION) {
+    if (fetchLimit >= maxCandidates) {
       partial = true;
       break;
     }
-    fetchLimit *= 2;
-  }
-
-  const trimmed = accepted.slice(0, topK);
-  if (
-    pushdown.postFilter !== undefined &&
-    trimmed.length < topK &&
-    lastFetched >= fetchLimit &&
-    fetchLimit >= topK * MAX_EXPANSION
-  ) {
-    partial = true;
+    fetchLimit = Math.min(fetchLimit * 2, maxCandidates);
   }
 
   return {
-    hits: toHits(trimmed, semantic.groupBy),
+    hits: toHits(accepted.slice(0, topK), semantic.groupBy),
     partial,
-    plan,
+    plan: {
+      collection,
+      ...(pushedFilter === undefined ? {} : { pushedFilter }),
+      ...(postFilter === undefined ? {} : { postFilter }),
+    },
   };
 }
 
@@ -331,4 +335,3 @@ export function requireSemanticDependencies(
   }
   return deps;
 }
-

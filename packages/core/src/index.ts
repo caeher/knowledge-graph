@@ -31,6 +31,7 @@ export type {
   GraphIngestOptions,
   GraphIngestReport,
   GraphNodesFacade,
+  GraphRetrieveOptions,
   GraphSnapshotOptions,
   EntityMergeAuthorship,
   EntityMergeInput,
@@ -165,3 +166,7 @@ export {
   type CommunityIdentityAssignment,
   type CommunityIdentityKind,
 } from './communities/community-identity.js';
+export {
+  ANALYTICS_METADATA_KEY,
+  type GraphAnalysisOptions,
+} from './analytics/run-graph-analysis.js';

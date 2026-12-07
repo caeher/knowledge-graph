@@ -2,7 +2,11 @@ import type {
   AnalyticsAlgorithm,
   GraphStorageFilter,
 } from '@knowledge-graph/contracts';
-import type { GraphEdge, GraphNode, JsonValue } from '@knowledge-graph/graph-model';
+import type {
+  GraphEdge,
+  GraphNode,
+  JsonValue,
+} from '@knowledge-graph/graph-model';
 
 import type { GraphFluentEvidenceFilter } from './fluent-evidence.js';
 import type { GraphFluentMetricFilter } from './fluent-metrics.js';
@@ -151,8 +155,7 @@ export interface GraphFluentQueryResult {
       }
     | undefined;
   readonly projection?:
-    | readonly Readonly<Record<string, JsonValue>>[]
-    | undefined;
+    readonly Readonly<Record<string, JsonValue>>[] | undefined;
   readonly aggregates?:
     | {
         readonly count?: number | undefined;
