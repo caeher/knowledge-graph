@@ -39,9 +39,12 @@ export interface ResolveEntityClustersOptions {
   ) => EntityResolutionDecision;
 }
 
-function pickClusterCanonical(input: {
+export function pickClusterCanonical(input: {
   readonly type: EntityExtractionType;
-  readonly members: readonly UniqueEntityResolutionEntity[];
+  readonly members: readonly {
+    readonly surface: string;
+    readonly stableKey?: string | undefined;
+  }[];
   readonly registry: EntityAliasRegistry;
 }): string {
   for (const member of input.members) {
@@ -50,9 +53,11 @@ function pickClusterCanonical(input: {
       return declared;
     }
   }
-  const sorted = [...input.members].sort((left, right) =>
-    left.stableKey.localeCompare(right.stableKey),
-  );
+  const sorted = [...input.members].sort((left, right) => {
+    const leftKey = left.stableKey ?? left.surface;
+    const rightKey = right.stableKey ?? right.surface;
+    return leftKey.localeCompare(rightKey);
+  });
   return sorted[0]?.surface ?? '';
 }
 

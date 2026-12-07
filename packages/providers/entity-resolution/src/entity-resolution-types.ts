@@ -18,6 +18,22 @@ export interface EntityResolutionEntity {
   readonly type: EntityExtractionType;
 }
 
+/**
+ * Mención con contexto textual para desambiguar homónimos en resolución semántica.
+ */
+export interface EntityResolutionMention extends EntityResolutionEntity {
+  readonly mentionId: string;
+  /** Fragmento de texto que rodea o describe la mención. */
+  readonly context: string;
+}
+
+/** Pesos relativos al combinar señales exactas, difusas y semánticas (se normalizan). */
+export interface EntityResolutionSignalWeights {
+  readonly exact: number;
+  readonly fuzzy: number;
+  readonly semantic: number;
+}
+
 export type EntityResolutionDecision = 'merge' | 'review' | 'separate';
 
 /** Entrada de diccionario de alias con forma canónica preferida. */
@@ -42,6 +58,12 @@ export interface EntityResolutionScoredPair {
   /** Componente difusa (0 si la fusión difusa estaba bloqueada). */
   readonly fuzzyScore: number;
   readonly fuzzyBlocked: boolean;
+  /** Similitud semántica contextual en [0, 1] (0 si no aplica). */
+  readonly semanticScore: number;
+  /** La semántica no puede fusionar por sí sola (superficies distintas). */
+  readonly semanticAloneBlocked: boolean;
+  /** Homónimo: misma superficie pero contexto semántico incompatible. */
+  readonly homonymBlocked: boolean;
 }
 
 export interface EntityResolutionPairDecision {

@@ -20,6 +20,8 @@ export interface ScoreEntityResolutionPairInput {
   readonly neverMerge: ReadonlySet<string>;
   readonly fuzzyGuard: FuzzyMergeGuardOptions;
   readonly characterNgramSize: number;
+  /** Evita fusionar por superficie normalizada (homónimos con contexto distinto). */
+  readonly suppressExactMatch?: boolean | undefined;
 }
 
 function toScoredPair(
@@ -50,6 +52,9 @@ export function scoreEntityResolutionPair(
       aliasMatch: false,
       fuzzyScore: 0,
       fuzzyBlocked: true,
+      semanticScore: 0,
+      semanticAloneBlocked: false,
+      homonymBlocked: false,
     });
   }
 
@@ -65,16 +70,25 @@ export function scoreEntityResolutionPair(
       aliasMatch: true,
       fuzzyScore: 0,
       fuzzyBlocked: false,
+      semanticScore: 0,
+      semanticAloneBlocked: false,
+      homonymBlocked: false,
     });
   }
 
-  if (left.normalized === right.normalized) {
+  if (
+    input.suppressExactMatch !== true &&
+    left.normalized === right.normalized
+  ) {
     return toScoredPair(left, right, {
       score: 1,
       exactMatch: true,
       aliasMatch: false,
       fuzzyScore: 1,
       fuzzyBlocked: false,
+      semanticScore: 0,
+      semanticAloneBlocked: false,
+      homonymBlocked: false,
     });
   }
 
@@ -96,6 +110,9 @@ export function scoreEntityResolutionPair(
       aliasMatch: false,
       fuzzyScore: 0,
       fuzzyBlocked: true,
+      semanticScore: 0,
+      semanticAloneBlocked: false,
+      homonymBlocked: false,
     });
   }
 
@@ -113,6 +130,9 @@ export function scoreEntityResolutionPair(
     aliasMatch: false,
     fuzzyScore,
     fuzzyBlocked: false,
+    semanticScore: 0,
+    semanticAloneBlocked: false,
+    homonymBlocked: false,
   });
 }
 

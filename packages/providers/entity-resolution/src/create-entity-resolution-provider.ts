@@ -87,7 +87,7 @@ export function createEntityResolutionProvider(
       return 'merge';
     }
     const thresholds = thresholdResolver.thresholdsFor(scored.left.type);
-    if (scored.fuzzyBlocked) {
+    if (scored.fuzzyBlocked || scored.homonymBlocked) {
       return 'separate';
     }
     if (scored.score >= thresholds.merge) {

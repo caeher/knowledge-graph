@@ -21,7 +21,7 @@ export type CodeParserCapability = never;
 export type SimilarityCapability = never;
 export type CommunityCapability = never;
 export type AnalyticsCapability = never;
-export type EntityResolutionCapability = never;
+export type EntityResolutionCapability = 'semantic' | 'llm-verify';
 export type GraphStorageCapability =
   | 'transactions'
   | 'native-traversal'

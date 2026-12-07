@@ -1,6 +1,7 @@
 # `@knowledge-graph/provider-entity-resolution`
 
-Provider `entity-resolution` para fusionar menciones equivalentes sin depender de embeddings ni LLM.
+Provider `entity-resolution` para fusionar menciones equivalentes con coincidencia
+exacta, difusa y —de forma opcional— semántica con contexto.
 
 ## Contrato
 
@@ -10,6 +11,34 @@ Provider `entity-resolution` para fusionar menciones equivalentes sin depender d
 - Similitud difusa combinando Jaro-Winkler y Jaccard sobre n-gramas de caracteres (sin BM25).
 - Umbrales configurables por tipo de entidad; zona intermedia de revisión.
 - Restricciones: tipos distintos nunca fusionan; pares en `neverMergePairs`; siglas cortas y prefijos no fusionan solo por difusa.
+- Resolución semántica (`createSemanticEntityResolutionProvider`): vecinos vía `VectorStorageProvider`, representación nombre+tipo+contexto, combinación ponderada de señales y verificación LLM opcional para casos dudosos.
+
+## Resolución semántica
+
+```ts
+import { createDeterministicEmbeddingProvider } from '@knowledge-graph/contracts';
+import { createInMemoryVectorStorage } from '@knowledge-graph/storage-memory';
+import { createSemanticEntityResolutionProvider } from '@knowledge-graph/provider-entity-resolution';
+
+const resolver = createSemanticEntityResolutionProvider({
+  embedding: createDeterministicEmbeddingProvider({
+    space: { model: 'local', dimensions: 32, normalization: 'unit' },
+  }),
+  vectorStorage: createInMemoryVectorStorage(),
+});
+
+await resolver.resolveMentions(
+  [
+    {
+      mentionId: 'm1',
+      surface: 'Mercurio',
+      type: 'concept',
+      context: 'El planeta Mercurio orbita cerca del Sol.',
+    },
+  ],
+  { executionId: 'run-1', workspace: { root: '/data' } },
+);
+```
 
 ## Uso
 
