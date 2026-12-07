@@ -16,7 +16,12 @@ export type ChunkingCapability =
 export type EntityCapability = 'dictionary' | 'rules' | 'llm' | 'composite';
 export type KeywordCapability = 'tf-idf' | 'yake' | 'incremental-corpus';
 export type EmbeddingCapability = 'batch';
-export type RelationshipCapability = never;
+export type RelationshipCapability =
+  | 'dictionary'
+  | 'rules'
+  | 'llm'
+  | 'structural'
+  | 'composite';
 export type CodeParserCapability = never;
 export type SimilarityCapability = never;
 export type CommunityCapability = never;

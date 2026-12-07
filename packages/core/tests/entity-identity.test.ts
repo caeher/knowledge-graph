@@ -1,6 +1,7 @@
 import {
   KnowledgeGraphValidationError,
   type VectorCollectionSpec,
+  type VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 import { deriveEdgeId } from '@knowledge-graph/graph-model';
 import { describe, expect, it, vi } from 'vitest';
@@ -21,7 +22,8 @@ describe('entity identity merge, split and review', () => {
   async function setupGraph() {
     const graph = createKnowledgeGraph();
     await graph.initialize();
-    const vectors = graph.requireProvider('vector-storage');
+    const vectors =
+      graph.requireProvider('vector-storage') as VectorStorageProvider;
     const ctx = graph.createProcessingContext();
     await vectors.ensureCollection(TEST_VECTOR_COLLECTION, ctx);
     return graph;

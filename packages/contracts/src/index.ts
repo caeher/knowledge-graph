@@ -131,6 +131,17 @@ export {
   type ExtractEntitiesResult,
 } from './entity/index.js';
 export {
+  isRelationshipExtractionMethod,
+  type ExtractRelationshipsInput,
+  type ExtractRelationshipsOptions,
+  type ExtractRelationshipsResult,
+  type RelationshipEntityRef,
+  type RelationshipExtractionMethod,
+  type RelationshipMention,
+  type RelationshipProvider,
+  type RelationshipVerificationStatus,
+} from './relationship/index.js';
+export {
   deriveIngestDocumentId,
   isAsyncIterableIngestDocuments,
   isGraphIngestSourceInput,

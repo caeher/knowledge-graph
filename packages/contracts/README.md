@@ -190,6 +190,19 @@ Contrato portable para menciones con tipo, confianza, rango en el chunk y proced
 
 Las implementaciones viven en `@knowledge-graph/provider-entities`.
 
+## Relaciones (`RelationshipProvider`)
+
+Contrato portable para relaciones con tipo, confianza, peso opcional, similitud
+opcional y procedencia documental (provider + método + chunk).
+
+- Operación: `extract` sobre el texto de un chunk con entidades opcionales y
+  {@link ExtractRelationshipsOptions.allowedTypes}.
+- Capacidades declaradas (`RelationshipCapability`): `dictionary`, `rules`,
+  `llm`, `structural` y `composite`.
+
+El motor de consolidación, umbrales y poda vive en `@knowledge-graph/core`
+(`createRelationshipEngine`, `createRelationshipExtractionStage`).
+
 ## Caché (`CacheProvider`)
 
 Contrato portable para reutilizar resultados costosos (embeddings, extracciones LLM, etc.)

@@ -104,3 +104,35 @@ export type {
   VectorReindexReport,
 } from './vectors/vector-index-types.js';
 export type { VectorIndexServiceDeps } from './vectors/vector-index-service.js';
+export {
+  createRelationshipEngine,
+  type RelationshipEngine,
+} from './relationships/create-relationship-engine.js';
+export {
+  createRelationshipExtractionStage,
+  type CreateRelationshipStageOptions,
+  type RelationshipStageEntityChunkResult,
+  type RelationshipStageInput,
+  type RelationshipStageOutput,
+} from './relationships/create-relationship-stage.js';
+export {
+  mergeRelationshipEdge,
+  synthesizeRelationships,
+  type SynthesizeRelationshipsResult,
+} from './relationships/synthesize-relationships.js';
+export {
+  DEFAULT_RELATIONSHIP_ENGINE_CONFIG,
+  RELATIONSHIP_SIMILARITY_METADATA_KEY,
+  RELATIONSHIP_VERIFICATION_METADATA_KEY,
+  type ConfidenceAggregationStrategy,
+  type RelationshipEngineConfig,
+  type RelationshipPruningConfig,
+  type RelationshipThresholdRule,
+  type RelationshipWeightMode,
+} from './relationships/relationship-engine-types.js';
+export { deriveRelationshipVerificationStatus } from './relationships/relationship-verification.js';
+export {
+  isProtectedProvenance,
+  isProtectedRelationship,
+} from './relationships/is-protected-relationship.js';
+export { pruneRelationships } from './relationships/relationship-pruning.js';
