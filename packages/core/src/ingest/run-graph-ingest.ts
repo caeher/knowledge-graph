@@ -1,0 +1,379 @@
+import {
+  assertPropertyLengthWithinLimit,
+  KnowledgeGraphConfigurationError,
+  deriveIngestDocumentId,
+  isAsyncIterableIngestDocuments,
+  isGraphIngestSourceInput,
+  isIngestDocumentInput,
+  type GraphIngestInput,
+  type GraphIngestOptions,
+  type GraphIngestReport,
+  type GraphIngestReportEntry,
+  type GraphStorageProvider,
+  type IngestDocumentInput,
+  type IngestDocumentStatus,
+  type KnowledgeGraphLimits,
+  type ProcessingContext,
+  type SourceDocumentPayload,
+  type SourceListingEntry,
+  type SourceProvider,
+} from '@knowledge-graph/contracts';
+import type { EventBus } from '@knowledge-graph/event-system';
+import { sha256Hex } from '@knowledge-graph/graph-model';
+
+import type { ProviderRegistry } from '../provider-registry-types.js';
+
+const textEncoder = new TextEncoder();
+
+function utf8ByteLength(content: string): number {
+  return textEncoder.encode(content).length;
+}
+
+export interface GraphIngestServiceDeps {
+  readonly storage: GraphStorageProvider;
+  readonly registry: ProviderRegistry;
+  readonly events: EventBus;
+  readonly limits: KnowledgeGraphLimits;
+  readonly createContext: (partial?: GraphIngestOptions) => ProcessingContext;
+}
+
+async function documentChecksum(content: string): Promise<string> {
+  return sha256Hex(content);
+}
+
+function countByStatus(
+  entries: readonly GraphIngestReportEntry[],
+): Pick<
+  GraphIngestReport,
+  'ingested' | 'updated' | 'unchanged' | 'skipped' | 'failed'
+> {
+  let ingested = 0;
+  let updated = 0;
+  let unchanged = 0;
+  let skipped = 0;
+  let failed = 0;
+  for (const entry of entries) {
+    switch (entry.status) {
+      case 'ingested':
+        ingested += 1;
+        break;
+      case 'updated':
+        updated += 1;
+        break;
+      case 'unchanged':
+        unchanged += 1;
+        break;
+      case 'skipped':
+        skipped += 1;
+        break;
+      case 'failed':
+        failed += 1;
+        break;
+      default: {
+        const _exhaustive: never = entry.status;
+        return _exhaustive;
+      }
+    }
+  }
+  return { ingested, updated, unchanged, skipped, failed };
+}
+
+function buildReport(
+  entries: readonly GraphIngestReportEntry[],
+): GraphIngestReport {
+  return {
+    ...countByStatus(entries),
+    entries,
+  };
+}
+
+async function resolveStatus(
+  documentId: string,
+  checksum: string,
+  ctx: ProcessingContext,
+  storage: GraphStorageProvider,
+): Promise<IngestDocumentStatus> {
+  const existing = await storage.getDocumentMetadata([documentId], ctx);
+  const prior = existing[0];
+  if (prior === undefined) {
+    return 'ingested';
+  }
+  if (prior.checksum === checksum) {
+    return 'unchanged';
+  }
+  return 'updated';
+}
+
+async function persistIngestedDocument(
+  deps: GraphIngestServiceDeps,
+  payload: SourceDocumentPayload | IngestDocumentInput,
+  ctx: ProcessingContext,
+): Promise<GraphIngestReportEntry> {
+  const byteLength = payload.byteLength ?? utf8ByteLength(payload.content);
+  const checksum =
+    payload.checksum ?? (await documentChecksum(payload.content));
+  const documentId = await deriveIngestDocumentId(
+    ctx.workspace.root,
+    payload.origin.uri,
+  );
+  const resolvedStatus = await resolveStatus(
+    documentId,
+    checksum,
+    ctx,
+    deps.storage,
+  );
+
+  const title =
+    payload.title ??
+    payload.origin.relativePath?.split('/').pop() ??
+    payload.origin.uri;
+
+  const originUriLength = payload.origin.uri.length;
+  assertPropertyLengthWithinLimit('origin.uri', originUriLength, deps.limits);
+  if (payload.origin.relativePath !== undefined) {
+    assertPropertyLengthWithinLimit(
+      'origin.relativePath',
+      payload.origin.relativePath.length,
+      deps.limits,
+    );
+  }
+
+  const now = new Date().toISOString();
+  const eventName =
+    resolvedStatus === 'ingested' ? 'document:added' : 'document:updated';
+
+  if (resolvedStatus !== 'unchanged') {
+    await deps.storage.upsertDocumentMetadata(
+      [
+        {
+          documentId,
+          title,
+          mimeType: payload.mimeType,
+          byteLength,
+          checksum,
+          properties: {
+            originUri: payload.origin.uri,
+            ...(payload.origin.relativePath !== undefined
+              ? { relativePath: payload.origin.relativePath }
+              : {}),
+            ...(payload.origin.sourceProvider !== undefined
+              ? { sourceProvider: payload.origin.sourceProvider }
+              : {}),
+          },
+          metadata: {
+            status: resolvedStatus,
+            ...(payload.encoding !== undefined
+              ? { encoding: payload.encoding }
+              : {}),
+          },
+          updatedAt: now,
+        },
+      ],
+      ctx,
+    );
+
+    deps.events.emit(eventName, {
+      document: {
+        id: documentId,
+        uri: payload.origin.uri,
+        title,
+        metadata: {
+          checksum,
+          status: resolvedStatus,
+          ...(payload.origin.relativePath !== undefined
+            ? { relativePath: payload.origin.relativePath }
+            : {}),
+        },
+      },
+    });
+  }
+
+  return {
+    documentId,
+    origin: payload.origin,
+    checksum,
+    status: resolvedStatus,
+  };
+}
+
+async function ingestDocumentInput(
+  deps: GraphIngestServiceDeps,
+  input: IngestDocumentInput,
+  ctx: ProcessingContext,
+): Promise<GraphIngestReportEntry> {
+  const byteLength = input.byteLength ?? utf8ByteLength(input.content);
+  if (byteLength > deps.limits.maxDocumentBytes) {
+    const documentId = await deriveIngestDocumentId(
+      ctx.workspace.root,
+      input.origin.uri,
+    );
+    return {
+      documentId,
+      origin: input.origin,
+      status: 'skipped',
+      reason: `Document size ${String(byteLength)} exceeds maxDocumentBytes (${String(deps.limits.maxDocumentBytes)}).`,
+    };
+  }
+
+  const mimeType = input.mimeType ?? 'text/plain';
+  const payload: SourceDocumentPayload = {
+    content: input.content,
+    mimeType,
+    byteLength,
+    checksum: input.checksum ?? (await documentChecksum(input.content)),
+    origin: input.origin,
+    ...(input.modifiedAt !== undefined ? { modifiedAt: input.modifiedAt } : {}),
+    ...(input.encoding !== undefined ? { encoding: input.encoding } : {}),
+    ...(input.title !== undefined ? { title: input.title } : {}),
+  };
+  return persistIngestedDocument(deps, payload, ctx);
+}
+
+async function ingestListingEntry(
+  deps: GraphIngestServiceDeps,
+  provider: SourceProvider,
+  entry: SourceListingEntry,
+  ctx: ProcessingContext,
+): Promise<GraphIngestReportEntry> {
+  if (entry.skipped !== undefined) {
+    const documentId = await deriveIngestDocumentId(
+      ctx.workspace.root,
+      entry.uri,
+    );
+    return {
+      documentId,
+      origin: {
+        uri: entry.uri,
+        ...(entry.relativePath !== undefined
+          ? { relativePath: entry.relativePath }
+          : {}),
+        sourceProvider: provider.name,
+      },
+      status: 'skipped',
+      reason: entry.skipped.reason,
+    };
+  }
+
+  if (
+    entry.byteLength !== undefined &&
+    entry.byteLength > deps.limits.maxDocumentBytes
+  ) {
+    const documentId = await deriveIngestDocumentId(
+      ctx.workspace.root,
+      entry.uri,
+    );
+    return {
+      documentId,
+      origin: {
+        uri: entry.uri,
+        ...(entry.relativePath !== undefined
+          ? { relativePath: entry.relativePath }
+          : {}),
+        sourceProvider: provider.name,
+      },
+      ...(entry.checksum !== undefined ? { checksum: entry.checksum } : {}),
+      status: 'skipped',
+      reason: `Document size ${String(entry.byteLength)} exceeds maxDocumentBytes (${String(deps.limits.maxDocumentBytes)}).`,
+    };
+  }
+
+  try {
+    const payload = await provider.read(entry, ctx);
+    return persistIngestedDocument(deps, payload, ctx);
+  } catch (error) {
+    const documentId = await deriveIngestDocumentId(
+      ctx.workspace.root,
+      entry.uri,
+    );
+    return {
+      documentId,
+      origin: {
+        uri: entry.uri,
+        ...(entry.relativePath !== undefined
+          ? { relativePath: entry.relativePath }
+          : {}),
+        sourceProvider: provider.name,
+      },
+      status: 'failed',
+      reason: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+async function ingestFromSourceProvider(
+  deps: GraphIngestServiceDeps,
+  provider: SourceProvider,
+  ctx: ProcessingContext,
+): Promise<GraphIngestReport> {
+  const entries: GraphIngestReportEntry[] = [];
+  for await (const listing of provider.list(ctx)) {
+    if (ctx.signal.aborted) {
+      break;
+    }
+    entries.push(await ingestListingEntry(deps, provider, listing, ctx));
+  }
+  return buildReport(entries);
+}
+
+async function ingestDocumentIterable(
+  deps: GraphIngestServiceDeps,
+  iterable: AsyncIterable<IngestDocumentInput>,
+  ctx: ProcessingContext,
+): Promise<GraphIngestReport> {
+  const entries: GraphIngestReportEntry[] = [];
+  for await (const document of iterable) {
+    if (ctx.signal.aborted) {
+      break;
+    }
+    entries.push(await ingestDocumentInput(deps, document, ctx));
+  }
+  return buildReport(entries);
+}
+
+async function ingestDocumentList(
+  deps: GraphIngestServiceDeps,
+  documents: readonly IngestDocumentInput[],
+  ctx: ProcessingContext,
+): Promise<GraphIngestReport> {
+  const entries: GraphIngestReportEntry[] = [];
+  for (const document of documents) {
+    if (ctx.signal.aborted) {
+      break;
+    }
+    entries.push(await ingestDocumentInput(deps, document, ctx));
+  }
+  return buildReport(entries);
+}
+
+export async function runGraphIngest(
+  deps: GraphIngestServiceDeps,
+  input: GraphIngestInput,
+  options?: GraphIngestOptions,
+): Promise<GraphIngestReport> {
+  const ctx = deps.createContext(options);
+
+  if (isGraphIngestSourceInput(input)) {
+    const provider = deps.registry.get(
+      'source',
+      input.source,
+    ) as SourceProvider;
+    return ingestFromSourceProvider(deps, provider, ctx);
+  }
+
+  if (Array.isArray(input)) {
+    return ingestDocumentList(deps, input, ctx);
+  }
+
+  if (isAsyncIterableIngestDocuments(input)) {
+    return ingestDocumentIterable(deps, input, ctx);
+  }
+
+  if (isIngestDocumentInput(input)) {
+    const report = await ingestDocumentInput(deps, input, ctx);
+    return buildReport([report]);
+  }
+
+  throw new KnowledgeGraphConfigurationError(
+    'Unsupported graph.ingest input; expected a document, list, async iterable or registered source.',
+  );
+}

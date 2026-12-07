@@ -2,6 +2,9 @@ import {
   KnowledgeGraphUnsupportedCapabilityError,
   type CacheProvider,
   type CacheValue,
+  type GraphDocumentMetadata,
+  type GraphDocumentMetadataInput,
+  type GraphStorageListDocumentsQuery,
   type GraphStoragePage,
   type GraphStorageProvider,
   type ProcessingContext,
@@ -47,6 +50,38 @@ interface GraphWorkspaceState {
   metadata: GraphMetadata | null;
   nodes: Map<string, GraphNode>;
   edges: Map<string, GraphEdge>;
+  documents: Map<string, GraphDocumentMetadata>;
+}
+
+function cloneDocumentMetadata(
+  document: GraphDocumentMetadata,
+): GraphDocumentMetadata {
+  return {
+    ...document,
+    properties: { ...document.properties },
+    metadata: { ...document.metadata },
+  };
+}
+
+function pageDocumentMetadata(
+  items: readonly GraphDocumentMetadata[],
+  cursor: string | undefined,
+  limit: number,
+): GraphStoragePage<GraphDocumentMetadata> {
+  const sorted = [...items].sort((a, b) =>
+    a.documentId.localeCompare(b.documentId),
+  );
+  let start = 0;
+  if (cursor !== undefined) {
+    const index = sorted.findIndex((item) => item.documentId > cursor);
+    start = index === -1 ? sorted.length : index;
+  }
+  const slice = sorted.slice(start, start + limit);
+  const last = slice.at(-1);
+  if (slice.length < limit || last === undefined) {
+    return { items: slice };
+  }
+  return { items: slice, nextCursor: last.documentId };
 }
 
 function createBuiltinGraphStorage(): GraphStorageProvider {
@@ -56,7 +91,12 @@ function createBuiltinGraphStorage(): GraphStorageProvider {
     const key = workspaceKey(ctx);
     let state = workspaces.get(key);
     if (state === undefined) {
-      state = { metadata: null, nodes: new Map(), edges: new Map() };
+      state = {
+        metadata: null,
+        nodes: new Map(),
+        edges: new Map(),
+        documents: new Map(),
+      };
       workspaces.set(key, state);
     }
     return state;
@@ -208,16 +248,64 @@ function createBuiltinGraphStorage(): GraphStorageProvider {
       return { items: [] };
     },
 
-    async upsertDocumentMetadata() {
-      unsupported('document metadata');
+    async upsertDocumentMetadata(
+      records: readonly GraphDocumentMetadataInput[],
+      ctx: ProcessingContext,
+    ): Promise<void> {
+      const state = ensureWorkspace(ctx);
+      const now = new Date().toISOString();
+      for (const record of records) {
+        const ingestedAt = record.ingestedAt ?? now;
+        const updatedAt = record.updatedAt ?? ingestedAt;
+        const base = {
+          documentId: record.documentId,
+          properties: { ...(record.properties ?? {}) },
+          metadata: { ...(record.metadata ?? {}) },
+          ingestedAt,
+          updatedAt,
+        } satisfies Omit<
+          GraphDocumentMetadata,
+          'title' | 'mimeType' | 'byteLength' | 'checksum'
+        >;
+        let document: GraphDocumentMetadata = base;
+        if (record.title !== undefined) {
+          document = { ...document, title: record.title };
+        }
+        if (record.mimeType !== undefined) {
+          document = { ...document, mimeType: record.mimeType };
+        }
+        if (record.byteLength !== undefined) {
+          document = { ...document, byteLength: record.byteLength };
+        }
+        if (record.checksum !== undefined) {
+          document = { ...document, checksum: record.checksum };
+        }
+        state.documents.set(record.documentId, document);
+      }
     },
 
-    async getDocumentMetadata() {
-      return [];
+    async getDocumentMetadata(
+      documentIds: readonly string[],
+      ctx: ProcessingContext,
+    ) {
+      const state = ensureWorkspace(ctx);
+      return documentIds.map((id) => {
+        const document = state.documents.get(id);
+        return document === undefined
+          ? undefined
+          : cloneDocumentMetadata(document);
+      });
     },
 
-    async listDocumentMetadata() {
-      return { items: [] };
+    async listDocumentMetadata(
+      query: GraphStorageListDocumentsQuery,
+      ctx: ProcessingContext,
+    ) {
+      const state = ensureWorkspace(ctx);
+      const items = [...state.documents.values()].map((document) =>
+        cloneDocumentMetadata(document),
+      );
+      return pageDocumentMetadata(items, query.cursor, query.limit);
     },
 
     async getMetrics(ctx: ProcessingContext) {
@@ -226,7 +314,7 @@ function createBuiltinGraphStorage(): GraphStorageProvider {
         nodeCount: state.nodes.size,
         edgeCount: state.edges.size,
         communityCount: 0,
-        documentCount: 0,
+        documentCount: state.documents.size,
         collectedAt: new Date().toISOString(),
       };
     },

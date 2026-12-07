@@ -29,7 +29,25 @@ const tenant = graph.workspace('tenant-a');
 `graph.workspace` expone `root` y actúa como función (`graph.workspace('child')`) para vistas
 aisladas sobre el mismo almacenamiento.
 
-### Construcción manual
+### Ingesta de documentos
+
+`graph.ingest()` acepta un documento, una lista, un iterador asíncrono o `{ source: '<nombre>' }`
+para resolver un provider `source` del registro. Registra metadatos (`documentId`, origen, huella,
+estado) en `graph-storage` y emite `document:added` / `document:updated`.
+
+```ts
+await graph.ingest({
+  content: '# Nota',
+  origin: { uri: 'inline://note', relativePath: 'notes/nota.md' },
+});
+
+const report = await graph.ingest({ source: 'filesystem' });
+```
+
+Los archivos que superan `graph.limits.maxDocumentBytes` se omiten y figuran en el informe como
+`skipped` sin leer el contenido cuando el listado ya conoce el tamaño.
+
+## Construcción manual
 
 `graph.nodes` y `graph.edges` exponen `add`, `addMany`, `upsert`, `get`, `update`, `remove` y
 `has`. Las operaciones validan tipos con el registro (`options.types` o modo abierto por defecto),

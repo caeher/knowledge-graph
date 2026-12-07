@@ -1,6 +1,9 @@
 import type {
   GraphExportBody,
   GraphImportMode,
+  GraphIngestInput,
+  GraphIngestOptions,
+  GraphIngestReport,
   GraphSnapshotIncludeOptions,
   KnowledgeGraphLimits,
   Logger,
@@ -30,6 +33,12 @@ import type {
 } from './provider-registry-types.js';
 
 /** Alias ergonómico de `graph-storage` en la configuración pública. */
+export type {
+  GraphIngestInput,
+  GraphIngestOptions,
+  GraphIngestReport,
+} from '@knowledge-graph/contracts';
+
 export type KnowledgeGraphStorageProviderAlias = 'storage';
 
 /** Alias ergonómico de `vector-storage` en la configuración pública. */
@@ -161,6 +170,11 @@ export interface KnowledgeGraph extends AsyncDisposable {
     source: GraphImportSource,
     options?: GraphImportOptions,
   ): Promise<GraphImportResult>;
+  /** Incorpora documentos desde código, iteradores o un provider `source` registrado. */
+  ingest(
+    input: GraphIngestInput,
+    options?: GraphIngestOptions,
+  ): Promise<GraphIngestReport>;
   readonly lifecycle: KnowledgeGraphLifecycleState;
   initialize(): Promise<void>;
   healthCheck(): Promise<KnowledgeGraphHealthReport>;

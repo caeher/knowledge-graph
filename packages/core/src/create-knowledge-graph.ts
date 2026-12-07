@@ -17,6 +17,7 @@ import {
 } from '@knowledge-graph/graph-model';
 
 import { createGraphQueryFacade } from './create-graph-query-facade.js';
+import { runGraphIngest } from './ingest/run-graph-ingest.js';
 import {
   runGraphExport,
   runGraphImport,
@@ -29,6 +30,8 @@ import type {
   GraphExportOptions,
   GraphImportOptions,
   GraphImportSource,
+  GraphIngestInput,
+  GraphIngestOptions,
   GraphSnapshotOptions,
   KnowledgeGraph,
   KnowledgeGraphHealthReport,
@@ -228,6 +231,21 @@ function createKnowledgeGraphView(
     async import(source: GraphImportSource, options?: GraphImportOptions) {
       assertNotDisposed(shared);
       return runGraphImport(snapshotDeps(), source, options);
+    },
+
+    async ingest(input: GraphIngestInput, options?: GraphIngestOptions) {
+      assertNotDisposed(shared);
+      return runGraphIngest(
+        {
+          storage: shared.registry.get('graph-storage') as GraphStorageProvider,
+          registry: shared.registry,
+          events: shared.events,
+          limits: shared.limits,
+          createContext: (partial) => graph.createProcessingContext(partial),
+        },
+        input,
+        options,
+      );
     },
 
     async initialize(): Promise<void> {
