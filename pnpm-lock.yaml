@@ -341,6 +341,88 @@ importers:
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
+      '@knowledge-graph/testing':
+        specifier: workspace:*
+        version: link:../../testing
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(yaml@2.9.1))
+
+  packages/layouts/d3-force:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@knowledge-graph/layout-force-core':
+        specifier: workspace:*
+        version: link:../force-core
+      d3-force-3d:
+        specifier: ^3.0.6
+        version: 3.0.8
+    devDependencies:
+      '@knowledge-graph/testing':
+        specifier: workspace:*
+        version: link:../../testing
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(yaml@2.9.1))
+
+  packages/layouts/force-atlas2:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@knowledge-graph/layout-force-core':
+        specifier: workspace:*
+        version: link:../force-core
+    devDependencies:
+      '@knowledge-graph/testing':
+        specifier: workspace:*
+        version: link:../../testing
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(yaml@2.9.1))
+
+  packages/layouts/force-core:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@knowledge-graph/event-system':
+        specifier: workspace:*
+        version: link:../../event-system
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../../graph-model
+    devDependencies:
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(yaml@2.9.1))
+
+  packages/layouts/fruchterman-reingold:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@knowledge-graph/layout-force-core':
+        specifier: workspace:*
+        version: link:../force-core
+    devDependencies:
+      '@knowledge-graph/testing':
+        specifier: workspace:*
+        version: link:../../testing
       typescript:
         specifier: ~5.9.3
         version: 5.9.3
@@ -2546,6 +2628,28 @@ packages:
 
   csstype@3.2.4:
     resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
+
+  d3-binarytree@1.0.2:
+    resolution: {integrity: sha512-cElUNH+sHu95L04m92pG73t2MEJXKu+GeKUN1TJkFsu93E5W8E9Sc3kHEGJKgenGvj19m6upSn2EunvMgMD2Yw==}
+
+  d3-dispatch@3.0.2:
+    resolution: {integrity: sha512-sAzH4Y4nsLo8eSqw5jKiZt+LU2wZmL/qS+OkxQGjhwazB/D7TY34R/QK1eshfGr7cZEKymKZ/Haem7m+lu98Sg==}
+    engines: {node: '>=12'}
+
+  d3-force-3d@3.0.8:
+    resolution: {integrity: sha512-Nxc6BJA/wUCrzE719hdiZ+5ViXvubvw3TPEDKMS8WrYJXI9igJ03dili78TK8YtMttzYJ2HhX5R6bz6tH8kMtA==}
+    engines: {node: '>=12'}
+
+  d3-octree@1.1.0:
+    resolution: {integrity: sha512-F8gPlqpP+HwRPMO/8uOu5wjH110+6q4cgJvgJT6vlpy3BEaDIKlTZrgHKZSp/i1InRpVfh4puY/kvL6MxK930A==}
+
+  d3-quadtree@3.0.2:
+    resolution: {integrity: sha512-9Lu9mqJKRbIk0d6mKDjpvPURaPdwHVK5CYbcdd0/4vBgz4ldz/7TIOse3kNERsByGNfld58KEco507AztJWyTQ==}
+    engines: {node: '>=12'}
+
+  d3-timer@3.0.2:
+    resolution: {integrity: sha512-1Il1aliroVSErrv5aulRBxAY+7+DnaoLIWGd1C6SsBTWDeobWiP/V69vwb8vT6abR1kKwaNe1196pmaQ1fK90A==}
+    engines: {node: '>=12'}
 
   data-urls@8.0.0:
     resolution: {integrity: sha512-JQUCCK+/CAGbGGx618PlFZMXH81Jtj7t73CHv9dd/zVWvxgGT2zLFRjnKb+Ng46GIwcy+f7f88qd4duqllK+WQ==}
@@ -5162,6 +5266,24 @@ snapshots:
   cssomnom@0.1.12: {}
 
   csstype@3.2.4: {}
+
+  d3-binarytree@1.0.2: {}
+
+  d3-dispatch@3.0.2: {}
+
+  d3-force-3d@3.0.8:
+    dependencies:
+      d3-binarytree: 1.0.2
+      d3-dispatch: 3.0.2
+      d3-octree: 1.1.0
+      d3-quadtree: 3.0.2
+      d3-timer: 3.0.2
+
+  d3-octree@1.1.0: {}
+
+  d3-quadtree@3.0.2: {}
+
+  d3-timer@3.0.2: {}
 
   data-urls@8.0.0(@noble/hashes@2.5.0):
     dependencies:

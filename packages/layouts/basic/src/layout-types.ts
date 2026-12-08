@@ -1,7 +1,22 @@
-import type { LayoutCapability } from '@knowledge-graph/contracts';
+import type {
+  GraphLayout as AnyGraphLayout,
+  LayoutBounds,
+  LayoutCapability,
+  LayoutGraphEdge,
+  LayoutGraphNode,
+  LayoutInput,
+  LayoutPosition,
+  LayoutProgress,
+} from '@knowledge-graph/contracts';
 import type { JsonObject } from '@knowledge-graph/graph-model';
 
-export type { LayoutCapability };
+export type {
+  LayoutBounds,
+  LayoutCapability,
+  LayoutGraphEdge,
+  LayoutGraphNode,
+  LayoutPosition,
+};
 
 export type LayoutAlgorithm = 'circular' | 'radial' | 'hierarchical' | 'grid';
 
@@ -9,38 +24,8 @@ export type LayoutDirection = 'tb' | 'lr';
 
 export type LayoutPhase = 'structure' | 'placed';
 
-export interface LayoutPosition {
-  readonly x: number;
-  readonly y: number;
-  readonly z?: number;
-}
-
-export interface LayoutBounds {
-  readonly minX: number;
-  readonly minY: number;
-  readonly maxX: number;
-  readonly maxY: number;
-  readonly minZ?: number;
-  readonly maxZ?: number;
-}
-
-export interface GraphLayout {
+export interface GraphLayout extends AnyGraphLayout {
   readonly algorithm: LayoutAlgorithm;
-  readonly positions: { readonly [nodeId: string]: LayoutPosition };
-  readonly bounds: LayoutBounds;
-  readonly parameters: JsonObject;
-}
-
-export interface LayoutGraphNode {
-  readonly id: string;
-}
-
-export interface LayoutGraphEdge {
-  readonly id: string;
-  readonly source: string;
-  readonly target: string;
-  readonly directed: boolean;
-  readonly weight: number;
 }
 
 export interface LayoutComputeOptions {
@@ -54,22 +39,12 @@ export interface LayoutComputeOptions {
   readonly z?: number;
 }
 
-export interface LayoutComputeInput {
-  readonly nodes: readonly LayoutGraphNode[];
-  readonly edges: readonly LayoutGraphEdge[];
+export interface LayoutComputeInput extends LayoutInput<LayoutComputeOptions> {
   readonly algorithm: LayoutAlgorithm;
-  readonly options?: LayoutComputeOptions;
-  readonly previous?: GraphLayout;
-  readonly fixedPositions?: { readonly [nodeId: string]: LayoutPosition };
 }
 
-export interface LayoutStepState {
-  readonly iteration: number;
-  readonly done: boolean;
-  readonly cancelled: boolean;
+export interface LayoutStepState extends LayoutProgress {
   readonly phase: LayoutPhase;
-  /** Tiempo de cálculo acumulado entre pasos. */
-  readonly elapsedMs: number;
   readonly layout: GraphLayout;
   readonly structure?: JsonObject;
 }

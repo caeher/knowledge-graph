@@ -518,3 +518,17 @@ export type {
   RetrievalSources,
   RetrievalWeights,
 } from './retrieval/index.js';
+export {
+  startLayoutSimulation,
+  type GraphLayout,
+  type LayoutBounds,
+  type LayoutGraphEdge,
+  type LayoutGraphNode,
+  type LayoutInput,
+  type LayoutPosition,
+  type LayoutProgress,
+  type LayoutProvider,
+  type LayoutSimulation,
+  type LayoutSimulationOptions,
+  type LayoutSimulationStatus,
+} from './layout/index.js';

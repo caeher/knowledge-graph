@@ -1,4 +1,7 @@
-import type { ProcessingContext, Provider } from '@knowledge-graph/contracts';
+import type {
+  LayoutProvider as AnyLayoutProvider,
+  ProcessingContext,
+} from '@knowledge-graph/contracts';
 
 import type {
   GraphLayout,
@@ -6,16 +9,13 @@ import type {
   LayoutStepState,
 } from './layout-types.js';
 
-export interface LayoutProvider extends Provider<'layout'> {
+export interface LayoutProvider extends AnyLayoutProvider<
+  LayoutComputeInput,
+  LayoutStepState
+> {
   readonly execution: 'local';
   compute(
     input: LayoutComputeInput,
     ctx: ProcessingContext,
   ): Promise<GraphLayout>;
-  step(
-    input: LayoutComputeInput,
-    ctx: ProcessingContext,
-    state?: LayoutStepState,
-  ): Promise<LayoutStepState>;
-  cancel(state: LayoutStepState): LayoutStepState;
 }
