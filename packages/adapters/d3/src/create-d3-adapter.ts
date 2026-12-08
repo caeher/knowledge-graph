@@ -96,6 +96,8 @@ export interface D3Adapter extends GraphAdapter {
 }
 
 const NAMESPACE = '.knowledge-graph';
+const FIT_PADDING = 60;
+const MAX_FIT_ZOOM = 2;
 const key = (datum: { readonly id: string }): string => datum.id;
 
 const isAdditive = (event: MouseEvent): boolean =>
@@ -135,6 +137,9 @@ export function createD3Adapter(options: D3AdapterOptions): D3Adapter {
   let highlight: AdapterHighlight = EMPTY_HIGHLIGHT;
   let pendingViewport: AdapterViewport | undefined;
   let moveSurface: ((viewport: AdapterViewport) => void) | undefined;
+  let surfaceSize: (() => { width: number; height: number }) | undefined;
+  /** Hasta que alguien elige un encuadre, el grafo se ajusta a la superficie. */
+  let autoFit = true;
   let data: D3GraphData = {
     nodes: [],
     links: [],
@@ -143,6 +148,35 @@ export function createD3Adapter(options: D3AdapterOptions): D3Adapter {
   };
   const render = (reason: D3RenderReason): void => {
     options.render(data, reason);
+  };
+  const fit = (): void => {
+    const size = surfaceSize?.();
+    if (
+      !autoFit ||
+      data.nodes.length === 0 ||
+      size === undefined ||
+      size.width === 0 ||
+      size.height === 0
+    ) {
+      return;
+    }
+    let [left, top] = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+    let [right, bottom] = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
+    for (const { x, y, size: radius } of data.nodes) {
+      left = Math.min(left, x - radius);
+      right = Math.max(right, x + radius);
+      top = Math.min(top, y - radius);
+      bottom = Math.max(bottom, y + radius);
+    }
+    moveSurface?.({
+      x: (left + right) / 2,
+      y: (top + bottom) / 2,
+      zoom: Math.min(
+        size.width / (right - left + FIT_PADDING),
+        size.height / (bottom - top + FIT_PADDING),
+        MAX_FIT_ZOOM,
+      ),
+    });
   };
   const nodeAt = (x: number, y: number): D3GraphNode | undefined => {
     // El último se dibuja encima de los demás.
@@ -155,6 +189,7 @@ export function createD3Adapter(options: D3AdapterOptions): D3Adapter {
     return undefined;
   };
   const emitDrag = ({ id, x, y, z }: D3GraphNode): void => {
+    autoFit = false;
     emit?.({
       type: 'node-drag-end',
       nodeId: id,
@@ -218,6 +253,7 @@ export function createD3Adapter(options: D3AdapterOptions): D3Adapter {
         links: nextLinks,
         communities: view.elements.communities,
       };
+      fit();
       render('graph');
     },
     highlight(next) {
@@ -231,6 +267,7 @@ export function createD3Adapter(options: D3AdapterOptions): D3Adapter {
       render('highlight');
     },
     setViewport(viewport) {
+      autoFit = false;
       pendingViewport = viewport;
       moveSurface?.(viewport);
     },
@@ -363,6 +400,7 @@ export function createD3Adapter(options: D3AdapterOptions): D3Adapter {
         if (programmatic) {
           return;
         }
+        autoFit = false;
         const { x, y } = center();
         const [graphX, graphY] = event.transform.invert([x, y]);
         emit?.({
@@ -385,6 +423,8 @@ export function createD3Adapter(options: D3AdapterOptions): D3Adapter {
         programmatic = false;
       }
     };
+
+    surfaceSize = () => surface.getBoundingClientRect();
 
     let hovered: string | null = null;
     let dragged: D3GraphNode | undefined;
@@ -451,9 +491,12 @@ export function createD3Adapter(options: D3AdapterOptions): D3Adapter {
     });
     bindings.add(() => {
       moveSurface = undefined;
+      surfaceSize = undefined;
       selection.on(NAMESPACE, null).on('.zoom', null).on('.drag', null);
     });
-    if (pendingViewport !== undefined) {
+    if (pendingViewport === undefined) {
+      fit();
+    } else {
       moveSurface(pendingViewport);
     }
   };

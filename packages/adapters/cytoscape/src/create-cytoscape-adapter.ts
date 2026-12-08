@@ -91,7 +91,17 @@ export function createCytoscapeAdapter(
       style: [...cytoscapeStylesheet(), ...(options.style ?? [])],
     });
   let highlight: AdapterHighlight = EMPTY_HIGHLIGHT;
-  let fitted = false;
+  /** Hasta que alguien elige un encuadre, el grafo se ajusta al contenedor. */
+  let autoFit = true;
+  let programmatic = false;
+  const move = (change: () => void): void => {
+    programmatic = true;
+    try {
+      change();
+    } finally {
+      programmatic = false;
+    }
+  };
 
   const element = (key: string) => cy.getElementById(key);
   const communities = (view: GraphView): readonly GraphViewCommunity[] =>
@@ -213,9 +223,10 @@ export function createCytoscapeAdapter(
           .remove();
         syncEdges(view, new Set(diff.edgesRestyled));
       });
-      if (!fitted && view.elements.nodes.length > 0) {
-        fitted = true;
-        cy.fit(undefined, FIT_PADDING);
+      if (autoFit && view.elements.nodes.length > 0) {
+        move(() => {
+          cy.fit(undefined, FIT_PADDING);
+        });
       }
     },
     highlight(next, changed) {
@@ -240,10 +251,12 @@ export function createCytoscapeAdapter(
       });
     },
     setViewport({ x, y, zoom }) {
-      fitted = true;
-      cy.viewport({
-        zoom,
-        pan: { x: cy.width() / 2 - x * zoom, y: cy.height() / 2 - y * zoom },
+      autoFit = false;
+      move(() => {
+        cy.viewport({
+          zoom,
+          pan: { x: cy.width() / 2 - x * zoom, y: cy.height() / 2 - y * zoom },
+        });
       });
     },
     connect(emit) {
@@ -273,6 +286,7 @@ export function createCytoscapeAdapter(
         emit({ type: 'node-hover', nodeId: null });
       };
       const onDrag = (event: cytoscape.EventObject): void => {
+        autoFit = false;
         const { x, y } = (event.target as cytoscape.NodeSingular).position();
         emit({
           type: 'node-drag-end',
@@ -293,7 +307,10 @@ export function createCytoscapeAdapter(
         });
       }, VIEWPORT_DEBOUNCE_MS);
       const onViewport = (): void => {
-        emitViewport(undefined);
+        if (!programmatic) {
+          autoFit = false;
+          emitViewport(undefined);
+        }
       };
       cy.on('tap', '.kg-node', onTapNode);
       cy.on('tap', onTap);

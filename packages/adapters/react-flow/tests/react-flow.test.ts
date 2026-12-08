@@ -30,6 +30,7 @@ function createProbe(): AdapterProbe {
   let viewport = { x: 0, y: 0, zoom: 1 };
   handlers.ref(SIZE as HTMLDivElement);
   handlers.onInit({
+    fitView: () => Promise.resolve(true),
     setViewport(next: typeof viewport) {
       viewport = next;
       handlers.onMoveEnd(null, next);

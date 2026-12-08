@@ -149,6 +149,12 @@ export function createSigmaAdapter(
     const unit = renderer.graphToViewport({ x: 1, y: 0 });
     return Math.hypot(unit.x - origin.x, unit.y - origin.y);
   };
+  /** Sigma escala el grafo a sus límites: con un encuadre elegido, no deben cambiar. */
+  const freezeScale = (): void => {
+    if (renderer.getCustomBBox() === null && graph.order > 0) {
+      renderer.setCustomBBox(renderer.getBBox());
+    }
+  };
   const readViewport = (): AdapterViewport => {
     const { x, y } = renderer.viewportToGraph(center());
     return { x, y: -y, zoom: pixelsPerUnit() };
@@ -165,9 +171,7 @@ export function createSigmaAdapter(
       dragged = node;
       moved = false;
       // Sin fijar los límites, arrastrar un nodo cambiaría la escala de todo el grafo.
-      if (renderer.getCustomBBox() === null) {
-        renderer.setCustomBBox(renderer.getBBox());
-      }
+      freezeScale();
     };
     const onMove = (event: {
       x: number;
@@ -250,6 +254,9 @@ export function createSigmaAdapter(
       });
     },
     setViewport({ x, y, zoom }) {
+      // Las coordenadas dependen de los límites del último dibujo.
+      renderer.refresh();
+      freezeScale();
       const camera = renderer.getCamera();
       const target = renderer.viewportToFramedGraph(
         renderer.graphToViewport({ x, y: -y }),
@@ -293,6 +300,7 @@ export function createSigmaAdapter(
         emit({ type: 'viewport-change', viewport: readViewport() });
       }, VIEWPORT_DEBOUNCE_MS);
       const onCamera = (): void => {
+        freezeScale();
         emitViewport(undefined);
       };
       camera.on('updated', onCamera);

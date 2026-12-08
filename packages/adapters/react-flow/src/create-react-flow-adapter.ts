@@ -101,6 +101,8 @@ export function createReactFlowAdapter(
   let instance: ReactFlowInstance<ReactFlowNode, ReactFlowEdge> | undefined;
   let element: HTMLDivElement | null = null;
   let pendingViewport: AdapterViewport | undefined;
+  /** Hasta que alguien elige un encuadre, el grafo se ajusta al contenedor. */
+  let autoFit = true;
 
   const center = () => ({
     x: (element?.clientWidth ?? 0) / 2,
@@ -231,6 +233,9 @@ export function createReactFlowAdapter(
             : existing;
         }),
       });
+      if (autoFit) {
+        void instance?.fitView();
+      }
     },
     highlight(next, changed) {
       highlight = next;
@@ -247,6 +252,7 @@ export function createReactFlowAdapter(
       });
     },
     setViewport(viewport) {
+      autoFit = false;
       pendingViewport = viewport;
       moveTo(viewport);
     },
@@ -327,6 +333,7 @@ export function createReactFlowAdapter(
       emit?.({ type: 'node-hover', nodeId: null });
     },
     onNodeDragStop(_event, node, dragged) {
+      autoFit = false;
       for (const { id, position } of dragged.length > 0 ? dragged : [node]) {
         // React Flow es plano: la profundidad que tuviera el nodo no se pierde.
         const z = adapter.view?.positions.nodes[id]?.z;
@@ -347,6 +354,7 @@ export function createReactFlowAdapter(
     onMoveEnd(event, { x, y, zoom }) {
       // Sin evento, el movimiento lo pidió la aplicación.
       if (event !== null) {
+        autoFit = false;
         const middle = center();
         emit?.({
           type: 'viewport-change',

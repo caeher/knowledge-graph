@@ -61,7 +61,8 @@ function build(
   let theme: GraphViewTheme = 'light';
   let methods: ForceGraphMethodsLike | null = null;
   let viewport: AdapterViewport | undefined;
-  let fitted = false;
+  /** Hasta que alguien elige un encuadre, el grafo se ajusta al contenedor. */
+  let autoFit = true;
   let programmatic = false;
   const nodes = new Map<string, ForceGraphNode>();
   const links = new Map<string, ForceGraphLink>();
@@ -225,6 +226,7 @@ function build(
     ...(dimensions === 2
       ? {
           setViewport(next: AdapterViewport) {
+            autoFit = false;
             viewport = next;
             moveViewport(next);
           },
@@ -269,8 +271,7 @@ function build(
     linkDirectionalArrowRelPos: 1,
     ...(simulated ? {} : { cooldownTicks: 0 }),
     onEngineStop() {
-      if (!fitted && viewport === undefined && nodes.size > 0) {
-        fitted = true;
+      if (autoFit && nodes.size > 0) {
         programmatic = true;
         try {
           methods?.zoomToFit(0, FIT_PADDING);
@@ -290,6 +291,7 @@ function build(
       emit?.({ type: 'node-hover', nodeId: node?.id ?? null });
     },
     onNodeDragEnd(node) {
+      autoFit = false;
       emit?.({
         type: 'node-drag-end',
         nodeId: node.id,
@@ -315,6 +317,7 @@ function build(
     },
     onZoomEnd({ k, x, y }) {
       if (!programmatic) {
+        autoFit = false;
         viewport = { x, y, zoom: k };
         emit?.({ type: 'viewport-change', viewport });
       }
