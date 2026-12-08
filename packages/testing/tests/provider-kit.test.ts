@@ -239,6 +239,17 @@ it('funciona con cualquier ejecutor y explica si no hay ninguno', async () => {
 describe('datos y dobles', () => {
   it('la semilla decide el grafo', () => {
     const graph = createSampleGraph({ nodes: 30, seed: 4 });
+    expect(graph.metadata.createdAt).toBe('2000-01-01T00:00:00.000Z');
+    expect(
+      graph.nodes.every(
+        ({ createdAt }) => createdAt === graph.metadata.createdAt,
+      ),
+    ).toBe(true);
+    expect(
+      graph.edges.every(
+        ({ createdAt }) => createdAt === graph.metadata.createdAt,
+      ),
+    ).toBe(true);
     expect(graph).toEqual(createSampleGraph({ nodes: 30, seed: 4 }));
     expect(graph).not.toEqual(createSampleGraph({ nodes: 30, seed: 5 }));
   });

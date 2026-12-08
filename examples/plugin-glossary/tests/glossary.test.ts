@@ -43,7 +43,10 @@ it('usa todos los puntos de extensión y los retira', async () => {
   expect(await plugins.query().definitionOf('Nodo')).toBe(
     'elemento de un grafo.',
   );
-  expect(await plugins.query().limit(1).terms().count()).toBe(1);
+  const limitedTerms = plugins.query().limit(1).terms();
+  expect((await limitedTerms.execute()).nodes).toHaveLength(1);
+  // count() devuelve el total de coincidencias, sin paginación.
+  expect(await limitedTerms.count()).toBe(2);
   expect(await plugins.run('termUsage')).toEqual([
     { term: 'Arista', documents: 1 },
     { term: 'Nodo', documents: 1 },

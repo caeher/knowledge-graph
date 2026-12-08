@@ -144,7 +144,7 @@ export function projectVisibleGraph(
     }
     const source = memberToAggregate.get(edge.source) ?? edge.source;
     const target = memberToAggregate.get(edge.target) ?? edge.target;
-    if (source === target) {
+    if (source === target && memberToAggregate.has(edge.source)) {
       continue;
     }
     if (!visibleIds.has(source) || !visibleIds.has(target)) {

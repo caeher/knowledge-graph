@@ -12,6 +12,8 @@ next-env.d.ts
 test-results/
 playwright-report/
 .postgres-url
+_site/
+*-result.log
 .neo4j-url
 .pgvector-url
 benchmarks/results/partial.json

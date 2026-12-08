@@ -97,26 +97,33 @@ export function createSampleGraph({
     ]);
   }
   const random = createRandom(seed);
+  const options = { now: '2000-01-01T00:00:00.000Z' };
   const pick = (count: number): number => Math.floor(random() * count);
   const nodes: GraphNode[] = Array.from({ length: nodeCount }, (_, index) =>
-    normalizeNodeInput({
-      id: `node-${String(index)}`,
-      type: ['concept', 'person', 'document'][pick(3)]!,
-      label: `Nodo ${String(index)}`,
-      properties: { index },
-    }),
+    normalizeNodeInput(
+      {
+        id: `node-${String(index)}`,
+        type: ['concept', 'person', 'document'][pick(3)]!,
+        label: `Nodo ${String(index)}`,
+        properties: { index },
+      },
+      options,
+    ),
   );
   const edges: GraphEdge[] = Array.from({ length: edgeCount }, (_, index) =>
-    normalizeEdgeInput({
-      id: `edge-${String(index)}`,
-      source: nodes[pick(nodeCount)]!.id,
-      target: nodes[pick(nodeCount)]!.id,
-      type: ['RELATED_TO', 'REFERENCES'][pick(2)]!,
-      directed: random() < 0.7,
-      weight: Math.round(random() * 100) / 100,
-    }),
+    normalizeEdgeInput(
+      {
+        id: `edge-${String(index)}`,
+        source: nodes[pick(nodeCount)]!.id,
+        target: nodes[pick(nodeCount)]!.id,
+        type: ['RELATED_TO', 'REFERENCES'][pick(2)]!,
+        directed: random() < 0.7,
+        weight: Math.round(random() * 100) / 100,
+      },
+      options,
+    ),
   );
-  return normalizeGraphSnapshotInput({ nodes, edges });
+  return normalizeGraphSnapshotInput({ nodes, edges }, options);
 }
 
 /** Generador pseudoaleatorio con semilla (mulberry32), en `[0, 1)`. */

@@ -1,6 +1,9 @@
 import 'server-only';
 
-import { KnowledgeGraphValidationError } from '@knowledge-graph/contracts';
+import {
+  exportSnapshotToJson,
+  KnowledgeGraphValidationError,
+} from '@knowledge-graph/contracts';
 import type { KnowledgeGraph } from '@knowledge-graph/core';
 import { exportGexf, importGexf } from '@knowledge-graph/serializer-gexf';
 import {
@@ -72,6 +75,9 @@ export async function importGraph(
   if (snapshot === undefined) {
     await graph.import(content, { format: format as 'json' | 'jsonl', mode });
   } else {
-    await graph.import(JSON.stringify(snapshot), { format: 'json', mode });
+    await graph.import(exportSnapshotToJson(snapshot).body, {
+      format: 'json',
+      mode,
+    });
   }
 }

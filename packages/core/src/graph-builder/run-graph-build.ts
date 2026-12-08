@@ -153,6 +153,29 @@ export async function runGraphBuild(
     executionId,
     ...(options?.signal === undefined ? {} : { signal: options.signal }),
   });
+  if (ctx.signal.aborted) {
+    const pipeline = await runPipeline({
+      pipelineId: deps.pipeline?.id ?? pipelineIdFor(preset),
+      stages: [],
+      documents: [],
+      providers: deps.registry,
+      events: deps.events,
+      workspace: deps.workspace,
+      logger: ctx.logger,
+      signal: ctx.signal,
+      executionId,
+    });
+    return {
+      status: pipeline.status,
+      pipelineId: pipeline.pipelineId,
+      executionId,
+      durationMs: Date.now() - startedAt,
+      preset,
+      omittedStages: [],
+      pipeline,
+      ...persistCounts({ current: undefined }),
+    };
+  }
   const documents = await loadIngestedDocuments(deps.storage, ctx);
   const orphanNodes = resolveOrphanNodePolicy(
     options?.orphanNodes ?? deps.pipeline?.orphanNodes,

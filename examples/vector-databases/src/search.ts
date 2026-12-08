@@ -17,15 +17,15 @@ export async function buildAndSearch(
   text: string,
   workspace = 'animales',
 ): Promise<string[]> {
+  const embedding = createDeterministicEmbeddingProvider({
+    space: { model: 'demo', dimensions: 32, normalization: 'l2' },
+  });
   await using graph = createKnowledgeGraph({
     workspace,
     providers: {
       vectors,
       parser: createMarkdownDocumentParserProvider(),
-      // Sin red: solo reconoce textos idénticos. Cámbialo por un modelo real.
-      embedding: createDeterministicEmbeddingProvider({
-        space: { model: 'demo', dimensions: 32, normalization: 'l2' },
-      }),
+      embedding,
     },
   });
   for (const [id, content] of Object.entries(DOCUMENTS)) {
@@ -35,6 +35,16 @@ export async function buildAndSearch(
   if (status !== 'completed') {
     throw new Error(pipeline.errors.map(({ message }) => message).join('\n'));
   }
-  const { nodes } = await graph.query().semantic(text).limit(3).execute();
+  // El hash de prueba distingue query de document: reutilizamos el mismo rol
+  // para reconocer textos idénticos sin un modelo semántico ni acceso a red.
+  const { vectors: queryVectors } = await embedding.embed(
+    { items: [{ text, kind: 'document' }] },
+    graph.createProcessingContext(),
+  );
+  const { nodes } = await graph
+    .query()
+    .semantic(queryVectors[0]!)
+    .limit(3)
+    .execute();
   return nodes.map(({ content }) => content ?? '');
 }

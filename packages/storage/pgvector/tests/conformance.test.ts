@@ -32,7 +32,10 @@ describe.skipIf(config.skip)('pgvector', () => {
           index,
           columnType,
         }),
-      { name: `pgvector storage (${name})` },
+      {
+        name: `pgvector storage (${name})`,
+        numericPrecision: columnType === 'halfvec' ? 3 : undefined,
+      },
     );
   }
 });

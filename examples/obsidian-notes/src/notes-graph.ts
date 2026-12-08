@@ -43,7 +43,7 @@ export async function listNotes(graph: KnowledgeGraph): Promise<NoteSummary[]> {
   const { nodes } = await graph.query().nodes({ type: 'document' }).execute();
   const notes = await Promise.all(
     nodes.map(async ({ id, label }) => ({
-      title: label,
+      title: label.replace(/\.md$/i, ''),
       backlinks: (await graph.backlinks(id))
         .map(({ fragment }) => fragment)
         .sort(),

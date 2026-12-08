@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -28,6 +29,13 @@ const tarballs = new Map<string, string>();
 const NEEDS_BUNDLER = new Set([
   '@knowledge-graph/adapter-sigma',
   '@knowledge-graph/adapter-force-graph',
+  '@knowledge-graph/integration-angular',
+]);
+
+// Entradas opcionales: requieren un ejecutor activo o fast-check del consumidor.
+const NEEDS_TEST_HOST = new Set([
+  '@knowledge-graph/adapter-core/testing',
+  '@knowledge-graph/testing/arbitraries',
 ]);
 
 async function pnpm(args: readonly string[], cwd: string): Promise<string> {
@@ -91,12 +99,23 @@ describe.concurrent('instalación por separado', { concurrent: true }, () => {
     writeFileSync(path.join(project, 'pnpm-workspace.yaml'), 'packages: []\n');
     await pnpm(['install', '--prefer-offline', '--ignore-scripts'], project);
 
-    const store = readdirSync(path.join(project, 'node_modules/.pnpm'));
+    const store = path.join(project, 'node_modules/.pnpm');
+    const installedNames = new Set<string>();
+    // Los nombres de carpetas de tarballs varían según pnpm y la longitud de ruta.
+    // Comprobar identidades reales mantiene la prueba portable entre Windows y Linux.
+    for (const entry of readdirSync(store)) {
+      const scope = path.join(store, entry, 'node_modules/@knowledge-graph');
+      if (!existsSync(scope)) continue;
+      for (const dependency of readdirSync(scope)) {
+        const manifest = JSON.parse(
+          readFileSync(path.join(scope, dependency, 'package.json'), 'utf8'),
+        ) as { name: string };
+        installedNames.add(manifest.name);
+      }
+    }
     const installed = packages
       .map((item) => item.name)
-      .filter((item) =>
-        store.some((entry) => entry.startsWith(`${item.replace('/', '+')}@`)),
-      );
+      .filter((item) => installedNames.has(item));
     expect(installed).toEqual(internalClosure(packages, name));
 
     if (NEEDS_BUNDLER.has(name)) {
@@ -104,7 +123,8 @@ describe.concurrent('instalación por separado', { concurrent: true }, () => {
     }
     const specifiers = entries
       .filter(({ path: entry }) => entry !== './worker' && entry !== './vitest')
-      .map(({ path: entry }) => path.posix.join(name, entry));
+      .map(({ path: entry }) => path.posix.join(name, entry))
+      .filter((entry) => !NEEDS_TEST_HOST.has(entry));
     const script = `for (const item of ${JSON.stringify(specifiers)}) {
       const loaded = await import(item);
       if (Object.keys(loaded).length === 0) throw new Error(item + ' exports nothing');

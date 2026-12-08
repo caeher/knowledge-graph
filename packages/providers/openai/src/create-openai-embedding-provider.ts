@@ -208,7 +208,10 @@ export function createOpenAiCompatibleEmbeddingProvider(
         const payload = await postEmbeddings(
           { model, input: batch },
           callContext,
-        );
+        ).catch((error: unknown) => {
+          throwIfEmbeddingAborted(callContext.signal);
+          throw error;
+        });
         responseModel = payload.model ?? responseModel;
         const rows = [...(payload.data ?? [])].sort(
           (left, right) => (left.index ?? 0) - (right.index ?? 0),

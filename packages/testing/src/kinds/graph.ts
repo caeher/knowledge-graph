@@ -109,7 +109,14 @@ export const communitySpec: KindSpec<'community'> = {
         const ids = new Set(GRAPH.nodes.map(({ id }) => id));
         for (const algorithm of provider.capabilities) {
           const { communities } = await provider.detect(
-            { ...GRAPH, options: { algorithm, seed: 1 } },
+            {
+              ...GRAPH,
+              options: {
+                algorithm,
+                seed: 1,
+                maxCommunities: GRAPH.nodes.length,
+              },
+            },
             workspaceA,
           );
           const covered = new Set<string>();

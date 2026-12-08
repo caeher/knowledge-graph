@@ -47,8 +47,12 @@ function countListeners() {
   };
 }
 
-const mouse = (type: string, init: MouseEventInit = {}): MouseEvent =>
-  new MouseEvent(type, { bubbles: true, view: window, ...init });
+const mouse = (type: string, init: MouseEventInit = {}): MouseEvent => {
+  // jsdom no reconoce como Window el proxy global del entorno de Vitest.
+  const event = new MouseEvent(type, { bubbles: true, ...init, view: null });
+  Object.defineProperty(event, 'view', { value: init.view ?? window });
+  return event;
+};
 
 function createSvgProbe(): AdapterProbe {
   const listeners = countListeners();
@@ -131,7 +135,6 @@ function createSvgProbe(): AdapterProbe {
       svg.dispatchEvent(
         new WheelEvent('wheel', {
           bubbles: true,
-          view: window,
           deltaY: -Math.log2(zoom / current) / 0.002,
         }),
       );

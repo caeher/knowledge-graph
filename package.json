@@ -18,8 +18,8 @@
     "release:minor": "node tooling/release.mjs minor",
     "release:major": "node tooling/release.mjs major",
     "release:check": "pnpm check",
-    "pack:check": "pnpm release:check && pnpm -r publish --dry-run --no-git-checks --access public --registry https://registry.npmjs.org/",
-    "publish:npm": "pnpm release:check && pnpm -r publish --access public --registry https://registry.npmjs.org/",
+    "pack:check": "pnpm release:check && pnpm --filter \"./packages/**\" -r publish --dry-run --no-git-checks --access public --registry https://registry.npmjs.org/",
+    "publish:npm": "pnpm release:check && pnpm --filter \"./packages/**\" -r publish --access public --registry https://registry.npmjs.org/",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "bench": "turbo run build --filter=@knowledge-graph/benchmarks && pnpm --filter @knowledge-graph/benchmarks bench"
   },

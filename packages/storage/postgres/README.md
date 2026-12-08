@@ -10,8 +10,10 @@ de `@knowledge-graph/contracts`. No incluye búsqueda vectorial: eso es
   índices de tipo, adyacencia y GIN sobre propiedades.
 - Pool propio (`connectionString` / `poolConfig`) o un `pg.Pool` recibido; el
   pool externo no se cierra en `dispose()`.
-- Upsert por lotes en transacción. Escrituras concurrentes del mismo nodo
-  fusionan procedencia en SQL y no duplican la clave `(workspace, id)`.
+- Upsert por lotes en transacción. Sustituye la procedencia para permitir retirar
+  evidencia obsoleta al actualizar documentos, igual que los demás almacenamientos.
+  Para escrituras acumulativas independientes, `mergeProvenanceOnUpsert: true`
+  fusiona procedencia en SQL sin duplicar la clave `(workspace, id)`.
 - Recorridos con `WITH RECURSIVE` parametrizado y búsqueda textual nativa
   (`tsvector` + `plainto_tsquery`).
 - Filtros portables compilados a SQL con placeholders `$n`: ni valores ni

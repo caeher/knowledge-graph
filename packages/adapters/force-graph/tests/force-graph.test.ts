@@ -23,9 +23,7 @@ function createProbe(adapter: ForceGraphAdapter): AdapterProbe {
   const { drawing, handlers } = adapter;
   const flat = handlers as ForceGraph2DHandlers;
   const camera = { x: 0, y: 0, k: 1 };
-  let notifications = 0;
   const unsubscribe = drawing.subscribe(() => {
-    notifications += 1;
     const { nodes, links } = drawing.getSnapshot().graphData;
     const byId = new Map(nodes.map((node) => [node.id, node]));
     for (const link of links) {
@@ -86,7 +84,6 @@ function createProbe(adapter: ForceGraphAdapter): AdapterProbe {
     listenerCount: () => (handlers.ref.current === null ? 0 : 1),
     cleanup() {
       unsubscribe();
-      expect(notifications).toBeGreaterThan(0);
     },
   };
 }

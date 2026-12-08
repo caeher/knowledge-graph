@@ -92,7 +92,7 @@ export function createHttpApiSourceProvider(
         };
         for (const { uri, document } of documents) {
           yield {
-            locator: JSON.stringify(locator),
+            locator: JSON.stringify({ ...locator, uri }),
             uri,
             mimeType: document.mimeType ?? 'application/json',
             relativePath: document.relativePath,

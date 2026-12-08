@@ -109,7 +109,7 @@ describe('playground sin claves ni servicios', () => {
       const response = await importGraph(
         post('/api/import', { format, content, mode: 'replace' }),
       );
-      expect(response.status).toBe(204);
+      expect(response.status, await response.text()).toBe(204);
       const after = await snapshot();
       expect(after.nodes.map(({ id }) => id).sort()).toEqual(
         before.nodes.map(({ id }) => id).sort(),

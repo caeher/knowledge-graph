@@ -10,6 +10,7 @@ export default defineConfig({
       '**/.tooling-fixtures/**',
       'tests/e2e/**',
       'tests/acceptance/**',
+      'tests/compat/**',
     ],
     typecheck: { include: ['tests/**/*.test-d.ts'] },
     testTimeout: 60_000,

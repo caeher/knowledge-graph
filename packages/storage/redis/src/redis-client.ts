@@ -87,7 +87,9 @@ function createOwnConnection(
     },
     async close() {
       const opened = await opening?.catch(() => undefined);
-      opened?.client.destroy();
+      if (opened?.client.isOpen) {
+        opened.client.destroy();
+      }
     },
   };
 }

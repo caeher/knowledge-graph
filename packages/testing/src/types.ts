@@ -86,6 +86,10 @@ export type ProviderOfKind<K extends ProviderKind> = K extends keyof ProviderMap
 
 /** Datos que necesita el kit cuando los de serie no sirven para un provider. */
 interface KindOptionsMap {
+  readonly 'vector-storage': {
+    /** Decimales de comparación para motores de precisión reducida, como float16. */
+    readonly numericPrecision?: number | undefined;
+  };
   readonly 'code-parser': {
     /** Archivo con al menos un símbolo. Por defecto, TypeScript. */
     readonly file?: ParseCodeFileInput | undefined;

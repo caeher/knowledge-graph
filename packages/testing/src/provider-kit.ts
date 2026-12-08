@@ -124,9 +124,9 @@ async function runRule<K extends ProviderKind>(
     throw new ContractViolationError(kind, rule.id, rule.title, error);
   } finally {
     // Un fallo al liberar lo detecta la regla `lifecycle`; aquí ocultaría el de esta.
-    await Promise.resolve(
-      provider.dispose?.(createTestProviderContext()),
-    ).catch(() => undefined);
+    await Promise.resolve()
+      .then(() => provider.dispose?.(createTestProviderContext()))
+      .catch(() => undefined);
     await options.cleanup?.(provider);
   }
 }

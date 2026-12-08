@@ -1,0 +1,621 @@
+{
+  "environment": {
+    "date": "2026-12-08T21:37:10.740Z",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12800HX",
+    "cores": 24,
+    "memoryGb": 32,
+    "os": "win32 10.0.26300 x64",
+    "node": "v24.22.2",
+    "calibrationMs": 34.34979999999996
+  },
+  "configuration": {
+    "Semilla": 42,
+    "Tiempo máximo por caso": "180 s",
+    "Memoria máxima por caso": "4096 MB",
+    "Elementos por lote": 500,
+    "Consultas por búsqueda vectorial": 200,
+    "Vecinos por consulta": 10,
+    "Dimensiones": 128
+  },
+  "versions": {
+    "Commit": "9ea0ed5"
+  },
+  "results": [
+    {
+      "group": "graph",
+      "engine": "memory",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "escribir nodos (lotes de 500)",
+          "samples": 2,
+          "p50": 2.9103000000000065,
+          "p95": 3.254599999999982,
+          "p99": 3.254599999999982,
+          "max": 3.254599999999982,
+          "totalMs": 6.164899999999989,
+          "items": 1000
+        },
+        {
+          "kind": "operation",
+          "name": "escribir relaciones (lotes de 500)",
+          "samples": 7,
+          "p50": 2.2927000000000817,
+          "p95": 4.4208999999999605,
+          "p99": 4.4208999999999605,
+          "max": 4.4208999999999605,
+          "totalMs": 18.06470000000013,
+          "items": 3498
+        },
+        {
+          "kind": "operation",
+          "name": "leer un nodo",
+          "samples": 200,
+          "p50": 0.004599999999982174,
+          "p95": 0.010800000000017462,
+          "p99": 0.01920000000006894,
+          "max": 0.11260000000004311,
+          "totalMs": 1.1782000000001744
+        },
+        {
+          "kind": "operation",
+          "name": "vecinos de un nodo",
+          "samples": 200,
+          "p50": 0.05259999999998399,
+          "p95": 0.2039999999999509,
+          "p99": 0.28100000000006276,
+          "max": 0.3929999999999154,
+          "totalMs": 13.832999999999402
+        },
+        {
+          "kind": "operation",
+          "name": "filtrar por propiedad (20)",
+          "samples": 50,
+          "p50": 0.11730000000000018,
+          "p95": 0.3852999999999156,
+          "p99": 1.302599999999984,
+          "max": 1.302599999999984,
+          "totalMs": 8.931499999999915
+        },
+        {
+          "kind": "operation",
+          "name": "recorrido a profundidad 2",
+          "samples": 50,
+          "p50": 0.13030000000003383,
+          "p95": 0.1755000000000564,
+          "p99": 0.47260000000005675,
+          "max": 0.47260000000005675,
+          "totalMs": 6.294099999999958
+        },
+        {
+          "kind": "operation",
+          "name": "consulta fluida por tipo (20)",
+          "samples": 10,
+          "p50": 0.731899999999996,
+          "p95": 2.0627999999999247,
+          "p99": 2.0627999999999247,
+          "max": 2.0627999999999247,
+          "totalMs": 8.75490000000002
+        },
+        {
+          "kind": "operation",
+          "name": "búsqueda de texto, primera",
+          "samples": 1,
+          "p50": 80.70040000000006,
+          "p95": 80.70040000000006,
+          "p99": 80.70040000000006,
+          "max": 80.70040000000006,
+          "totalMs": 80.70040000000006
+        },
+        {
+          "kind": "operation",
+          "name": "búsqueda de texto, siguientes",
+          "samples": 5,
+          "p50": 48.086400000000026,
+          "p95": 58.608299999999986,
+          "p99": 58.608299999999986,
+          "max": 58.608299999999986,
+          "totalMs": 244.30690000000027
+        }
+      ],
+      "peakMemoryMb": 161
+    },
+    {
+      "group": "graph",
+      "engine": "sqlite",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "escribir nodos (lotes de 500)",
+          "samples": 2,
+          "p50": 17.835000000000036,
+          "p95": 18.996700000000033,
+          "p99": 18.996700000000033,
+          "max": 18.996700000000033,
+          "totalMs": 36.83170000000007,
+          "items": 1000
+        },
+        {
+          "kind": "operation",
+          "name": "escribir relaciones (lotes de 500)",
+          "samples": 7,
+          "p50": 4.943000000000097,
+          "p95": 22.33140000000003,
+          "p99": 22.33140000000003,
+          "max": 22.33140000000003,
+          "totalMs": 51.59749999999997,
+          "items": 3498
+        },
+        {
+          "kind": "operation",
+          "name": "leer un nodo",
+          "samples": 200,
+          "p50": 0.02820000000008349,
+          "p95": 0.059099999999943975,
+          "p99": 0.11100000000010368,
+          "max": 0.5544000000001006,
+          "totalMs": 7.134400000000369
+        },
+        {
+          "kind": "operation",
+          "name": "vecinos de un nodo",
+          "samples": 200,
+          "p50": 1.2643000000000484,
+          "p95": 1.616700000000037,
+          "p99": 1.8502000000000862,
+          "max": 3.4845000000000255,
+          "totalMs": 263.2427000000001
+        },
+        {
+          "kind": "operation",
+          "name": "filtrar por propiedad (20)",
+          "samples": 50,
+          "p50": 0.6126999999999043,
+          "p95": 0.6494999999999891,
+          "p99": 1.1251999999999498,
+          "max": 1.1251999999999498,
+          "totalMs": 31.311199999998735
+        },
+        {
+          "kind": "operation",
+          "name": "recorrido a profundidad 2",
+          "samples": 50,
+          "p50": 10.94029999999998,
+          "p95": 13.401799999999866,
+          "p99": 13.635899999999992,
+          "max": 13.635899999999992,
+          "totalMs": 511.66930000000116
+        },
+        {
+          "kind": "operation",
+          "name": "consulta fluida por tipo (20)",
+          "samples": 10,
+          "p50": 0.9402000000000044,
+          "p95": 5.533500000000004,
+          "p99": 5.533500000000004,
+          "max": 5.533500000000004,
+          "totalMs": 15.218499999999949
+        },
+        {
+          "kind": "operation",
+          "name": "búsqueda de texto, primera",
+          "samples": 1,
+          "p50": 50.09660000000008,
+          "p95": 50.09660000000008,
+          "p99": 50.09660000000008,
+          "max": 50.09660000000008,
+          "totalMs": 50.09660000000008
+        },
+        {
+          "kind": "operation",
+          "name": "búsqueda de texto, siguientes",
+          "samples": 5,
+          "p50": 23.17579999999998,
+          "p95": 24.382900000000063,
+          "p99": 24.382900000000063,
+          "max": 24.382900000000063,
+          "totalMs": 108.10929999999985
+        }
+      ],
+      "peakMemoryMb": 156
+    },
+    {
+      "group": "vectors",
+      "engine": "memory",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "escribir vectores (lotes de 500)",
+          "samples": 2,
+          "p50": 4.662199999999984,
+          "p95": 5.932099999999991,
+          "p99": 5.932099999999991,
+          "max": 5.932099999999991,
+          "totalMs": 10.594299999999976,
+          "items": 1000
+        },
+        {
+          "kind": "vector-search",
+          "name": "búsqueda",
+          "samples": 200,
+          "p50": 2.7907000000000153,
+          "p95": 4.493499999999926,
+          "p99": 5.430000000000064,
+          "max": 5.83159999999998,
+          "totalMs": 619.3213000000005,
+          "recall": 1,
+          "limit": 10
+        },
+        {
+          "kind": "vector-search",
+          "name": "búsqueda con filtro (10 %)",
+          "samples": 200,
+          "p50": 0.34760000000005675,
+          "p95": 0.46900000000005093,
+          "p99": 0.7615000000000691,
+          "max": 0.9828999999999724,
+          "totalMs": 74.19240000000059,
+          "recall": 1,
+          "limit": 10
+        }
+      ],
+      "peakMemoryMb": 108
+    },
+    {
+      "group": "sync",
+      "engine": "memory",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "primera construcción",
+          "samples": 1,
+          "p50": 537.8432,
+          "p95": 537.8432,
+          "p99": 537.8432,
+          "max": 537.8432,
+          "totalMs": 537.8432,
+          "items": 500
+        },
+        {
+          "kind": "operation",
+          "name": "sincronizar sin cambios",
+          "samples": 1,
+          "p50": 43.54099999999994,
+          "p95": 43.54099999999994,
+          "p99": 43.54099999999994,
+          "max": 43.54099999999994,
+          "totalMs": 43.54099999999994,
+          "items": 500
+        },
+        {
+          "kind": "operation",
+          "name": "sincronizar un 1 % cambiado",
+          "samples": 1,
+          "p50": 233.17899999999986,
+          "p95": 233.17899999999986,
+          "p99": 233.17899999999986,
+          "max": 233.17899999999986,
+          "totalMs": 233.17899999999986,
+          "items": 5
+        }
+      ],
+      "peakMemoryMb": 161
+    },
+    {
+      "group": "sync",
+      "engine": "sqlite",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "primera construcción",
+          "samples": 1,
+          "p50": 948.9457,
+          "p95": 948.9457,
+          "p99": 948.9457,
+          "max": 948.9457,
+          "totalMs": 948.9457,
+          "items": 500
+        },
+        {
+          "kind": "operation",
+          "name": "sincronizar sin cambios",
+          "samples": 1,
+          "p50": 37.150100000000066,
+          "p95": 37.150100000000066,
+          "p99": 37.150100000000066,
+          "max": 37.150100000000066,
+          "totalMs": 37.150100000000066,
+          "items": 500
+        },
+        {
+          "kind": "operation",
+          "name": "sincronizar un 1 % cambiado",
+          "samples": 1,
+          "p50": 144.44170000000008,
+          "p95": 144.44170000000008,
+          "p99": 144.44170000000008,
+          "max": 144.44170000000008,
+          "totalMs": 144.44170000000008,
+          "items": 5
+        }
+      ],
+      "peakMemoryMb": 171
+    },
+    {
+      "group": "communities",
+      "engine": "connected-components",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "detectar",
+          "samples": 3,
+          "p50": 26.53869999999995,
+          "p95": 33.459100000000035,
+          "p99": 33.459100000000035,
+          "max": 33.459100000000035,
+          "totalMs": 84.0027
+        }
+      ],
+      "peakMemoryMb": 106
+    },
+    {
+      "group": "communities",
+      "engine": "label-propagation",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "detectar",
+          "samples": 3,
+          "p50": 38.27870000000007,
+          "p95": 49.26099999999997,
+          "p99": 49.26099999999997,
+          "max": 49.26099999999997,
+          "totalMs": 121.72429999999997
+        }
+      ],
+      "peakMemoryMb": 109
+    },
+    {
+      "group": "communities",
+      "engine": "louvain",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "detectar",
+          "samples": 3,
+          "p50": 39.085399999999936,
+          "p95": 51.41510000000005,
+          "p99": 51.41510000000005,
+          "max": 51.41510000000005,
+          "totalMs": 126.01319999999998
+        }
+      ],
+      "peakMemoryMb": 114
+    },
+    {
+      "group": "communities",
+      "engine": "leiden",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "detectar",
+          "samples": 3,
+          "p50": 54.497600000000034,
+          "p95": 66.03120000000001,
+          "p99": 66.03120000000001,
+          "max": 66.03120000000001,
+          "totalMs": 168.00300000000004
+        }
+      ],
+      "peakMemoryMb": 122
+    },
+    {
+      "group": "analytics",
+      "engine": "degree",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "calcular",
+          "samples": 3,
+          "p50": 20.416500000000042,
+          "p95": 36.275499999999965,
+          "p99": 36.275499999999965,
+          "max": 36.275499999999965,
+          "totalMs": 77.07809999999995
+        }
+      ],
+      "peakMemoryMb": 107
+    },
+    {
+      "group": "analytics",
+      "engine": "pagerank",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "calcular",
+          "samples": 3,
+          "p50": 30.70690000000002,
+          "p95": 54.07400000000007,
+          "p99": 54.07400000000007,
+          "max": 54.07400000000007,
+          "totalMs": 112.19190000000015
+        }
+      ],
+      "peakMemoryMb": 110
+    },
+    {
+      "group": "analytics",
+      "engine": "eigenvector",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "calcular",
+          "samples": 3,
+          "p50": 39.29000000000008,
+          "p95": 60.54699999999991,
+          "p99": 60.54699999999991,
+          "max": 60.54699999999991,
+          "totalMs": 137.0272
+        }
+      ],
+      "peakMemoryMb": 108
+    },
+    {
+      "group": "analytics",
+      "engine": "betweenness-sampling",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "calcular",
+          "samples": 3,
+          "p50": 27.567499999999995,
+          "p95": 38.414999999999964,
+          "p99": 38.414999999999964,
+          "max": 38.414999999999964,
+          "totalMs": 89.59519999999998
+        }
+      ],
+      "peakMemoryMb": 109
+    },
+    {
+      "group": "analytics",
+      "engine": "betweenness",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "calcular",
+          "samples": 3,
+          "p50": 48.97169999999994,
+          "p95": 67.95040000000006,
+          "p99": 67.95040000000006,
+          "max": 67.95040000000006,
+          "totalMs": 164.4293
+        }
+      ],
+      "peakMemoryMb": 110
+    },
+    {
+      "group": "analytics",
+      "engine": "closeness",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "calcular",
+          "samples": 3,
+          "p50": 52.94209999999998,
+          "p95": 72.56399999999996,
+          "p99": 72.56399999999996,
+          "max": 72.56399999999996,
+          "totalMs": 166.43039999999985
+        }
+      ],
+      "peakMemoryMb": 109
+    },
+    {
+      "group": "layout",
+      "engine": "hierarchical",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "colocar",
+          "samples": 3,
+          "p50": 7.086700000000064,
+          "p95": 10.577599999999961,
+          "p99": 10.577599999999961,
+          "max": 10.577599999999961,
+          "totalMs": 23.01310000000001
+        }
+      ],
+      "peakMemoryMb": 96
+    },
+    {
+      "group": "layout",
+      "engine": "force-atlas2",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "colocar",
+          "samples": 3,
+          "p50": 504.02279999999996,
+          "p95": 561.3032,
+          "p99": 561.3032,
+          "max": 561.3032,
+          "totalMs": 1568.5767999999998
+        }
+      ],
+      "peakMemoryMb": 147
+    },
+    {
+      "group": "layout",
+      "engine": "d3-force",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "colocar",
+          "samples": 3,
+          "p50": 1551.7247000000002,
+          "p95": 1568.1844999999998,
+          "p99": 1568.1844999999998,
+          "max": 1568.1844999999998,
+          "totalMs": 4642.1643
+        }
+      ],
+      "peakMemoryMb": 475
+    },
+    {
+      "group": "layout",
+      "engine": "fruchterman-reingold",
+      "size": 1000,
+      "status": "completed",
+      "measurements": [
+        {
+          "kind": "operation",
+          "name": "colocar",
+          "samples": 3,
+          "p50": 3314.7999,
+          "p95": 5613.117499999999,
+          "p99": 5613.117499999999,
+          "max": 5613.117499999999,
+          "totalMs": 9957.493299999998
+        }
+      ],
+      "peakMemoryMb": 151
+    }
+  ]
+}

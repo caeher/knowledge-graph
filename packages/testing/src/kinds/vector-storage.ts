@@ -233,7 +233,10 @@ export const vectorStorageSpec: KindSpec<'vector-storage'> = {
           queryVector,
           [0.6, 0.8, 0],
         );
-        expect(match?.score).toBeCloseTo(expected, 5);
+        expect(match?.score).toBeCloseTo(
+          expected,
+          session.options.numericPrecision ?? 5,
+        );
       },
     ),
     rule(
@@ -329,7 +332,7 @@ export const vectorStorageSpec: KindSpec<'vector-storage'> = {
         const length = Math.sqrt(
           stored!.vector.reduce((sum, value) => sum + value * value, 0),
         );
-        expect(length).toBeCloseTo(1, 5);
+        expect(length).toBeCloseTo(1, session.options.numericPrecision ?? 5);
       },
     ),
     rule(
@@ -413,7 +416,7 @@ export const vectorStorageSpec: KindSpec<'vector-storage'> = {
           for (const [index, match] of matches.entries()) {
             expect(match.score, `score con la métrica ${metric}`).toBeCloseTo(
               expected[index]!.score,
-              4,
+              session.options.numericPrecision ?? 4,
             );
           }
         }

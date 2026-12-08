@@ -77,6 +77,8 @@ export function createVectorIndexStage(
     id: 'vector-index',
     version: '1',
     scope: 'document',
+    // El grafo se persiste con su diario pendiente aunque falle el índice externo.
+    onError: 'degrade',
     dependsOn: ['chunk'],
     requiresProviders: [{ kind: 'embedding' }, { kind: 'vector-storage' }],
     storable: false,

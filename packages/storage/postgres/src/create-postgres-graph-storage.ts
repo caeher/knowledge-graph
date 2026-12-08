@@ -63,6 +63,8 @@ import { migratePostgresSchema } from './schema.js';
 import { throwIfAborted } from './throw-if-aborted.js';
 
 export interface PostgresGraphStorageOptions {
+  /** Solo para escrituras acumulativas: fusiona evidencia en vez de sustituirla. */
+  readonly mergeProvenanceOnUpsert?: boolean | undefined;
   readonly connectionString?: string | undefined;
   readonly pool?: Pool | undefined;
   readonly poolConfig?: PoolConfig | undefined;
@@ -95,7 +97,7 @@ export function createPostgresGraphStorage(
   const pool = options.pool ?? createOwnedPool(options);
   let closed = false;
   let txClient: PoolClient | undefined;
-  const migrated = migratePostgresSchema(pool, schema);
+  let migrated: Promise<void> | undefined;
 
   const provider: GraphStorageProvider = {
     name: options.name ?? 'postgres-graph-storage',
@@ -197,7 +199,7 @@ export function createPostgresGraphStorage(
               weight = EXCLUDED.weight,
               properties = EXCLUDED.properties,
               metadata = EXCLUDED.metadata,
-              provenance = ${tables.mergeProvenance}(${tables.nodes}.provenance, EXCLUDED.provenance),
+              provenance = ${options.mergeProvenanceOnUpsert ? `${tables.mergeProvenance}(${tables.nodes}.provenance, EXCLUDED.provenance)` : 'EXCLUDED.provenance'},
               created_at = LEAST(${tables.nodes}.created_at, EXCLUDED.created_at),
               updated_at = GREATEST(${tables.nodes}.updated_at, EXCLUDED.updated_at)`,
             [
@@ -319,7 +321,7 @@ export function createPostgresGraphStorage(
               confidence = EXCLUDED.confidence,
               properties = EXCLUDED.properties,
               metadata = EXCLUDED.metadata,
-              provenance = ${tables.mergeProvenance}(${tables.edges}.provenance, EXCLUDED.provenance),
+              provenance = ${options.mergeProvenanceOnUpsert ? `${tables.mergeProvenance}(${tables.edges}.provenance, EXCLUDED.provenance)` : 'EXCLUDED.provenance'},
               created_at = LEAST(${tables.edges}.created_at, EXCLUDED.created_at),
               updated_at = GREATEST(${tables.edges}.updated_at, EXCLUDED.updated_at)`,
             [
@@ -752,7 +754,7 @@ export function createPostgresGraphStorage(
         'PostgreSQL graph storage is closed.',
       );
     }
-    await migrated;
+    await (migrated ??= migratePostgresSchema(pool, schema));
   }
 
   async function withWrite<T>(

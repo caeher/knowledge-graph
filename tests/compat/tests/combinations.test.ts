@@ -62,7 +62,7 @@ function withOutage(state: { down: boolean }) {
         if (typeof value !== 'function') {
           return value;
         }
-        return (...args: unknown[]): unknown => {
+        return async (...args: unknown[]): Promise<unknown> => {
           if (property === 'upsert' || property === 'delete') {
             fail();
           }
@@ -115,7 +115,10 @@ describe('combinaciones de almacenamiento', () => {
           await graph.initialize();
           try {
             await ingestDocuments(graph);
-            await graph.build();
+            const report = await graph.build();
+            expect(report.status, JSON.stringify(report.pipeline.errors)).toBe(
+              'completed',
+            );
             const before = await graphContent(graph);
             const broken = await graph.verify();
             expect(broken.ok).toBe(false);

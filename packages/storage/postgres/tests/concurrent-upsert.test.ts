@@ -20,10 +20,12 @@ describe.skipIf(config.skip)('escrituras concurrentes', () => {
     const first = createPostgresGraphStorage({
       poolConfig: { connectionString: url, max: 4 },
       schema,
+      mergeProvenanceOnUpsert: true,
     });
     const second = createPostgresGraphStorage({
       poolConfig: { connectionString: url, max: 4 },
       schema,
+      mergeProvenanceOnUpsert: true,
     });
 
     const left = normalizeNodeInput({

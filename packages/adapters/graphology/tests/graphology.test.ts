@@ -33,7 +33,8 @@ describe('modelo de datos', () => {
 
   it('distingue relaciones paralelas, no dirigidas y bucles', () => {
     const graph = snapshotToGraphology(adapterFixture());
-    expect(graph.directedEdges('a', 'b').sort()).toEqual(['ab-1', 'ab-2']);
+    expect(graph.outEdges('a', 'b').sort()).toEqual(['ab-1', 'ab-2']);
+    expect(graph.outEdges('b', 'a')).toEqual(['ba']);
     expect(graph.undirectedEdges('b', 'c')).toEqual(['bc']);
     expect(graph.selfLoopCount).toBe(1);
   });
@@ -64,7 +65,12 @@ describe('vista', () => {
     const { elements, positions } = viewElementsFromGraphology(
       viewToGraphology(view),
     );
-    expect(elements).toEqual(view.elements);
+    // Graphology devuelve las relaciones en orden de inserción, no el del snapshot.
+    expect(elements).toEqual({
+      ...view.elements,
+      edges: expect.arrayContaining([...view.elements.edges]),
+    });
+    expect(elements.edges).toHaveLength(view.elements.edges.length);
     expect(positions).toEqual(view.positions);
   });
 

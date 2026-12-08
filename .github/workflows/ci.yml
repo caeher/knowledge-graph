@@ -22,6 +22,13 @@ jobs:
       KG_REQUIRE_CONTAINERS: ${{ matrix.os == 'ubuntu-latest' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Reject unresolved merge conflicts
+        shell: bash
+        run: |
+          if git grep -n -E '^(<<<<<<< |=======|>>>>>>> )'; then
+            echo 'Resolve merge conflicts before running CI.'
+            exit 1
+          fi
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -46,6 +53,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Reject unresolved merge conflicts
+        shell: bash
+        run: |
+          if git grep -n -E '^(<<<<<<< |=======|>>>>>>> )'; then
+            echo 'Resolve merge conflicts before running CI.'
+            exit 1
+          fi
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -53,5 +67,5 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run build --filter=@knowledge-graph/benchmarks
-      # Solo el tamaño menor, frente a benchmarks/results/baseline.json.
+      # Compare the smallest dataset with the committed baseline.
       - run: pnpm --filter @knowledge-graph/benchmarks bench:ci

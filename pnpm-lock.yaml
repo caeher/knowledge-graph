@@ -1021,44 +1021,6 @@ importers:
         specifier: ^3.5.47
         version: 3.5.47(typescript@5.9.3)
 
-  packages/integrations/react:
-    dependencies:
-      '@knowledge-graph/graph-view':
-        specifier: workspace:*
-        version: link:../../graph-view
-      '@knowledge-graph/interaction-controller':
-        specifier: workspace:*
-        version: link:../../interaction-controller
-      react:
-        specifier: '>=18'
-        version: 19.3.1
-    devDependencies:
-      typescript:
-        specifier: ~5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: ^4.0.14
-        version: 4.1.12(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11))
-
-  packages/integrations/vue:
-    dependencies:
-      '@knowledge-graph/graph-view':
-        specifier: workspace:*
-        version: link:../../graph-view
-      '@knowledge-graph/interaction-controller':
-        specifier: workspace:*
-        version: link:../../interaction-controller
-      vue:
-        specifier: '>=3'
-        version: 3.5.47(typescript@5.9.3)
-    devDependencies:
-      typescript:
-        specifier: ~5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: ^4.0.14
-        version: 4.1.12(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11))
-
   packages/interaction-controller:
     dependencies:
       '@knowledge-graph/graph-model':
@@ -1721,31 +1683,6 @@ importers:
         specifier: ^4.0.14
         version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
 
-  packages/providers/retrieval:
-    dependencies:
-      '@knowledge-graph/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@knowledge-graph/graph-model':
-        specifier: workspace:*
-        version: link:../../graph-model
-      '@knowledge-graph/query-engine':
-        specifier: workspace:*
-        version: link:../../query-engine
-      '@knowledge-graph/storage-memory':
-        specifier: workspace:*
-        version: link:../../storage/memory
-    devDependencies:
-      '@knowledge-graph/testing':
-        specifier: workspace:*
-        version: link:../../testing
-      typescript:
-        specifier: ~5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: ^4.0.14
-        version: 4.1.12(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11))
-
   packages/providers/similarity:
     dependencies:
       '@knowledge-graph/contracts':
@@ -1904,37 +1841,6 @@ importers:
       vitest:
         specifier: ^4.0.14
         version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
-
-  packages/providers/tree-sitter:
-    dependencies:
-      '@knowledge-graph/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@knowledge-graph/graph-model':
-        specifier: workspace:*
-        version: link:../../graph-model
-      tree-sitter-javascript:
-        specifier: ^0.25.0
-        version: 0.25.0
-      tree-sitter-python:
-        specifier: ^0.25.0
-        version: 0.25.0
-      tree-sitter-typescript:
-        specifier: ^0.23.2
-        version: 0.23.2
-      web-tree-sitter:
-        specifier: ^0.25.10
-        version: 0.25.10
-    devDependencies:
-      '@types/node':
-        specifier: ^22.19.0
-        version: 22.20.7
-      typescript:
-        specifier: ~5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: ^4.0.14
-        version: 4.1.12(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7))
 
   packages/query-engine:
     dependencies:
@@ -2681,8 +2587,6 @@ importers:
 
 packages:
 
-<<<<<<< HEAD
-=======
   3d-force-graph@1.80.3:
     resolution: {integrity: sha512-FGCzWpd519k2yLHraEVbSej3MG0JBXMNYrk4SpeYwCdDwJAL67o19ySkQAHqp6GXGc1CRGYxDAqwDB7uYSSbFQ==}
     engines: {node: '>=12'}
@@ -2736,7 +2640,6 @@ packages:
       '@angular/platform-browser': 21.2.27
       rxjs: ^6.5.3 || ^7.4.0
 
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   '@babel/helper-string-parser@7.29.17':
     resolution: {integrity: sha512-iY5lvqFhfgMXp4o4zWads4NvQZXizBxzCoADPOgFMcMwk1XefAdBJbc9i1y94aflY57lokjOjRTa3AOOW9R7BQ==}
     engines: {node: '>=6.9.0'}
@@ -2750,19 +2653,14 @@ packages:
     engines: {node: '>=6.0.0'}
     hasBin: true
 
-<<<<<<< HEAD
-=======
   '@babel/runtime@7.29.17':
     resolution: {integrity: sha512-CvlZdpED5dsu21yK0DfpXksJWt1zeW09lY49hp7P9cA5Qedx/QkwEs1PfluSJjijH9i94oT9LmtgGWlPY8ISzw==}
     engines: {node: '>=6.9.0'}
 
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   '@babel/types@7.29.17':
     resolution: {integrity: sha512-kzo3lZUbI0gARA4QvhmOTH/aws2SrZ880ECQRIjPPSrdfBM0bZCkj1U7UN2fB0GNeXayqCiLVXa2+1jAhn377Q==}
     engines: {node: '>=6.9.0'}
 
-<<<<<<< HEAD
-=======
   '@balena/dockerignore@1.0.2':
     resolution: {integrity: sha512-wMue2Sy4GAVTk6Ic4tJVcnfdau+gx2EnG7S+uAEe+TWJFqE4YoWN4/H8MSLj4eYJKxGg26lZwboEniNiNwZQ6Q==}
 
@@ -2773,7 +2671,6 @@ packages:
   '@dimforge/rapier3d-compat@0.12.0':
     resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
 
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
 
@@ -3938,8 +3835,6 @@ packages:
   '@vue/shared@3.5.47':
     resolution: {integrity: sha512-MrIBiAoWPEs9NBg2ZElTghaUMDfpVL+Zbogw31saY9vmHXShBncOAUzuYkAVASRWB3AsDhgCcn8L9LDG7Lez2Q==}
 
-<<<<<<< HEAD
-=======
   '@webassemblyjs/ast@1.14.1':
     resolution: {integrity: sha512-nuBEDgQfm1ccRp/8bCQrx1frohyufl4JlbMMZ4P1wpeOfDhF6FQkxZJ1b/e+PLwr6X1Nhw6OLme5usuBWYBvuQ==}
 
@@ -4017,7 +3912,6 @@ packages:
     resolution: {integrity: sha512-rkAofCwe/FvYFUlMB0v0gWmhqtfAtV1IUkdPbfhTUyYniu5LrC0A0UJkTH0Jv3S8SvwkmfuAlY+mQIJATdocMA==}
     engines: {node: '>=12'}
 
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
     peerDependencies:
@@ -4340,8 +4234,6 @@ packages:
   csstype@3.2.4:
     resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
 
-<<<<<<< HEAD
-=======
   cytoscape@3.35.0:
     resolution: {integrity: sha512-sMvBIXiGMnhkCaWz2R06FwF/27MNlS+Tqvi17foO9UhnUg3XGZccKjxsvEqQFAQYMSSZmN5SxYzUYlQ0DOJJ3g==}
     engines: {node: '>=0.10'}
@@ -4430,7 +4322,6 @@ packages:
     resolution: {integrity: sha512-JQUCCK+/CAGbGGx618PlFZMXH81Jtj7t73CHv9dd/zVWvxgGT2zLFRjnKb+Ng46GIwcy+f7f88qd4duqllK+WQ==}
     engines: {node: ^22.14.0 || >=24.0.0}
 
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   debug@4.4.3:
     resolution: {integrity: sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==}
     engines: {node: '>=6.0'}
@@ -5357,15 +5248,6 @@ packages:
   natural-compare@1.4.0:
     resolution: {integrity: sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==}
 
-<<<<<<< HEAD
-  node-addon-api@8.9.2:
-    resolution: {integrity: sha512-VijLXbi3UACN69I0JVXJsX4tjACjNoQDgv2gTF6sx2wWEi8tkSg2eX8p5gSIFi8z2+DL3oHmY6OyKce38SDolg==}
-    engines: {node: ^18 || ^20 || >= 21}
-
-  node-gyp-build@4.8.4:
-    resolution: {integrity: sha512-LA4ZjwlnUblHVgq0oBF3Jl/6h/Nvs5fzBLwdEF4nuxnFdsfajde4WfxtJr3CaiH+F6ewcIB/q4jQ4UzPyid+CQ==}
-    hasBin: true
-=======
   neo4j-driver-bolt-connection@5.28.3:
     resolution: {integrity: sha512-wqHBYcU0FVRDmdsoZ+Fk0S/InYmu9/4BT6fPYh45Jimg/J7vQBUcdkiHGU7nop7HRb1ZgJmL305mJb6g5Bv35Q==}
 
@@ -5418,7 +5300,6 @@ packages:
   normalize-path@3.0.0:
     resolution: {integrity: sha512-6eZs5Ls3WtCisHWp9S2GUy8dqkpGi4BVSz3GaqiE6ezub0512ESztXUwUB6C6IKbQkY2Pnb/mD4WYojCRwcwLA==}
     engines: {node: '>=0.10.0'}
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
 
   nth-check@3.0.1:
     resolution: {integrity: sha512-GX0gsdbGVCgnRgbeGaubfjpBXyYRWOOCVeYh08bSQvDZqxz5ndXs1OTfAt/h36G1xvI94YIspsI0sVFqAV9+RQ==}
@@ -5647,8 +5528,6 @@ packages:
   pure-rand@8.4.2:
     resolution: {integrity: sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng==}
 
-<<<<<<< HEAD
-=======
   rdf-canonize@5.0.0:
     resolution: {integrity: sha512-g8OUrgMXAR9ys/ZuJVfBr05sPPoMA7nHIVs8VEvg9QwM5W4GR2qSFEEHjsyHF1eWlBaf8Ev40WNjQFQ+nJTO3w==}
     engines: {node: '>=18'}
@@ -5684,7 +5563,6 @@ packages:
     peerDependencies:
       react: '>=16.13.1'
 
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   react@19.3.1:
     resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}
     engines: {node: '>=0.10.0'}
@@ -5987,39 +5865,6 @@ packages:
     resolution: {integrity: sha512-r3yUlyWK2Y942xGPwo7OOb0Qsb6/XtFfcyZxbCbvHjhg5BsyjbWwaWIrubnOprzT22aJQo5JgC4ChRlg6AscgA==}
     engines: {node: '>=14.0.0'}
 
-<<<<<<< HEAD
-  tree-sitter-javascript@0.23.1:
-    resolution: {integrity: sha512-/bnhbrTD9frUYHQTiYnPcxyHORIw157ERBa6dqzaKxvR/x3PC4Yzd+D1pZIMS6zNg2v3a8BZ0oK7jHqsQo9fWA==}
-    peerDependencies:
-      tree-sitter: ^0.21.1
-    peerDependenciesMeta:
-      tree-sitter:
-        optional: true
-
-  tree-sitter-javascript@0.25.0:
-    resolution: {integrity: sha512-1fCbmzAskZkxcZzN41sFZ2br2iqTYP3tKls1b/HKGNPQUVOpsUxpmGxdN/wMqAk3jYZnYBR1dd/y/0avMeU7dw==}
-    peerDependencies:
-      tree-sitter: ^0.25.0
-    peerDependenciesMeta:
-      tree-sitter:
-        optional: true
-
-  tree-sitter-python@0.25.0:
-    resolution: {integrity: sha512-eCmJx6zQa35GxaCtQD+wXHOhYqBxEL+bp71W/s3fcDMu06MrtzkVXR437dRrCrbrDbyLuUDJpAgycs7ncngLXw==}
-    peerDependencies:
-      tree-sitter: ^0.25.0
-    peerDependenciesMeta:
-      tree-sitter:
-        optional: true
-
-  tree-sitter-typescript@0.23.2:
-    resolution: {integrity: sha512-e04JUUKxTT53/x3Uq1zIL45DoYKVfHH4CZqwgZhPg5qYROl5nQjV+85ruFzFGZxu+QeFVbRTPDRnqL9UbU4VeA==}
-    peerDependencies:
-      tree-sitter: ^0.21.0
-    peerDependenciesMeta:
-      tree-sitter:
-        optional: true
-=======
   tldts-core@7.6.6:
     resolution: {integrity: sha512-WcgEuYSUY9eVtmGxUBFaKiTsjagUcZnyJJQMcP8db+s4jVItviIr6xScEoXHYrncORvePkWp+1r2jINTAJ/v4g==}
 
@@ -6041,7 +5886,6 @@ packages:
 
   tree-sitter-wasms@0.1.13:
     resolution: {integrity: sha512-wT+cR6DwaIz80/vho3AvSF0N4txuNx/5bcRKoXouOfClpxh/qqrF4URNLQXbbt8MaAxeksZcZd1j8gcGjc+QxQ==}
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
 
   trough@2.2.0:
     resolution: {integrity: sha512-tmMpK00BjZiUyVyvrBK7knerNgmgvcV/KLVyuma/SC+TQN167GrMRciANTz09+k3zW8L8t60jWO1GpfkZdjTaw==}
@@ -6258,8 +6102,6 @@ packages:
       typescript:
         optional: true
 
-<<<<<<< HEAD
-=======
   w3c-xmlserializer@6.0.0:
     resolution: {integrity: sha512-4Nsy8K5Tr6SPDH9jhKJOHf7ChDrc1zufZTVSF7x72hwuEXBqxqk9G6cK+K2NRUtB3iELRJqjXb4JPDMBjMTl2Q==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
@@ -6268,7 +6110,6 @@ packages:
     resolution: {integrity: sha512-5H3Tce2GfzWbcr9VnSqyak2whFaONw4BdmI5BDnMXold4qSlCFd64XaMQESRh2vkDKmdUkv6rUo17UvZ9f9nXw==}
     engines: {node: '>=10.13.0'}
 
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   web-tree-sitter@0.25.10:
     resolution: {integrity: sha512-Y09sF44/13XvgVKgO2cNDw5rGk6s26MgoZPXLESvMXeefBf7i6/73eFurre0IsTW6E14Y0ArIzhUMmjoc7xyzA==}
     peerDependencies:
@@ -6277,8 +6118,6 @@ packages:
       '@types/emscripten':
         optional: true
 
-<<<<<<< HEAD
-=======
   webidl-conversions@8.0.1:
     resolution: {integrity: sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==}
     engines: {node: '>=20'}
@@ -6305,7 +6144,6 @@ packages:
     resolution: {integrity: sha512-KwOAJrpf+GTgBvcBQJcP38sMF0DsQKdwtG+TxM2pW44P6E5k0hDbWrDmyuJDIF0Uef0aQq0ZoJs+5oI+k8ddhg==}
     engines: {node: ^22.14.0 || >=24.0.0}
 
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   which@2.0.2:
     resolution: {integrity: sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA==}
     engines: {node: '>= 8'}
@@ -6420,8 +6258,6 @@ packages:
 
 snapshots:
 
-<<<<<<< HEAD
-=======
   3d-force-graph@1.80.3:
     dependencies:
       accessor-fn: 1.5.3
@@ -6467,7 +6303,6 @@ snapshots:
       tslib: 2.9.1
       xhr2: 0.2.1
 
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   '@babel/helper-string-parser@7.29.17': {}
 
   '@babel/helper-validator-identifier@7.29.17': {}
@@ -6476,18 +6311,13 @@ snapshots:
     dependencies:
       '@babel/types': 7.29.17
 
-<<<<<<< HEAD
-=======
   '@babel/runtime@7.29.17': {}
 
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   '@babel/types@7.29.17':
     dependencies:
       '@babel/helper-string-parser': 7.29.17
       '@babel/helper-validator-identifier': 7.29.17
 
-<<<<<<< HEAD
-=======
   '@balena/dockerignore@1.0.2': {}
 
   '@digitalbazaar/http-client@4.4.0':
@@ -6497,7 +6327,6 @@ snapshots:
 
   '@dimforge/rapier3d-compat@0.12.0': {}
 
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   '@emnapi/runtime@1.11.3':
     dependencies:
       tslib: 2.9.1
@@ -7539,8 +7368,6 @@ snapshots:
 
   '@vue/shared@3.5.47': {}
 
-<<<<<<< HEAD
-=======
   '@webassemblyjs/ast@1.14.1':
     dependencies:
       '@webassemblyjs/helper-numbers': 1.13.2
@@ -7654,7 +7481,6 @@ snapshots:
 
   accessor-fn@1.5.3: {}
 
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   acorn-jsx@5.3.2(acorn@8.19.0):
     dependencies:
       acorn: 8.19.0
@@ -7944,8 +7770,6 @@ snapshots:
 
   csstype@3.2.4: {}
 
-<<<<<<< HEAD
-=======
   cytoscape@3.35.0: {}
 
   d3-array@3.2.5:
@@ -8037,7 +7861,6 @@ snapshots:
     transitivePeerDependencies:
       - '@noble/hashes'
 
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   debug@4.4.3:
     dependencies:
       ms: 2.1.3
@@ -9083,11 +8906,6 @@ snapshots:
 
   natural-compare@1.4.0: {}
 
-<<<<<<< HEAD
-  node-addon-api@8.9.2: {}
-
-  node-gyp-build@4.8.4: {}
-=======
   neo4j-driver-bolt-connection@5.28.3:
     dependencies:
       buffer: 6.0.3
@@ -9149,7 +8967,6 @@ snapshots:
   node-releases@2.0.67: {}
 
   normalize-path@3.0.0: {}
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
 
   nth-check@3.0.1:
     dependencies:
@@ -9381,8 +9198,6 @@ snapshots:
 
   pure-rand@8.4.2: {}
 
-<<<<<<< HEAD
-=======
   rdf-canonize@5.0.0:
     dependencies:
       setimmediate: 1.0.5
@@ -9421,7 +9236,6 @@ snapshots:
       jerrypick: 1.1.2
       react: 19.3.1
 
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   react@19.3.1: {}
 
   readable-stream@2.3.8:
@@ -9892,28 +9706,6 @@ snapshots:
 
   tinyrainbow@3.2.1: {}
 
-<<<<<<< HEAD
-  tree-sitter-javascript@0.23.1:
-    dependencies:
-      node-addon-api: 8.9.2
-      node-gyp-build: 4.8.4
-
-  tree-sitter-javascript@0.25.0:
-    dependencies:
-      node-addon-api: 8.9.2
-      node-gyp-build: 4.8.4
-
-  tree-sitter-python@0.25.0:
-    dependencies:
-      node-addon-api: 8.9.2
-      node-gyp-build: 4.8.4
-
-  tree-sitter-typescript@0.23.2:
-    dependencies:
-      node-addon-api: 8.9.2
-      node-gyp-build: 4.8.4
-      tree-sitter-javascript: 0.23.1
-=======
   tldts-core@7.6.6: {}
 
   tldts@7.6.6:
@@ -9931,7 +9723,6 @@ snapshots:
       punycode: 2.3.1
 
   tree-sitter-wasms@0.1.13: {}
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
 
   trough@2.2.0: {}
 
@@ -10151,10 +9942,6 @@ snapshots:
     optionalDependencies:
       typescript: 5.9.3
 
-<<<<<<< HEAD
-  web-tree-sitter@0.25.10: {}
-
-=======
   w3c-xmlserializer@6.0.0:
     dependencies:
       xml-name-validator: 5.0.0
@@ -10215,7 +10002,6 @@ snapshots:
     transitivePeerDependencies:
       - '@noble/hashes'
 
->>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   which@2.0.2:
     dependencies:
       isexe: 2.0.0
