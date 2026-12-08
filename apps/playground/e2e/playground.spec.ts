@@ -208,3 +208,18 @@ test('crea nodos y relaciones a mano', async ({ page }) => {
       .getByText('REFLECTS'),
   ).toBeVisible();
 });
+
+test('calcula las posiciones en un worker', async ({ page }) => {
+  const warnings: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'warning') {
+      warnings.push(message.text());
+    }
+  });
+  const started = page.waitForEvent('worker');
+  await loadSample(page);
+  await started;
+  await choose(page, 'Renderer', 'D3 (SVG)');
+  await expect(drawnNodes(page).first()).toBeVisible();
+  expect(warnings.filter((text) => text.includes('Workers'))).toEqual([]);
+});
