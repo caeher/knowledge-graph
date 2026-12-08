@@ -1,5 +1,4 @@
 import {
-  compareIds,
   KnowledgeGraphConfigurationError,
   KnowledgeGraphUnsupportedCapabilityError,
   KnowledgeGraphValidationError,
@@ -346,7 +345,13 @@ export function defineVectorStorageConformanceSuite(
       );
       const ids = [...first.items, ...second.items].map((record) => record.id);
       expect(new Set(ids).size).toBe(3);
-      expect(ids).toEqual([...ids].sort(compareIds));
+      expect(second.nextCursor).toBeUndefined();
+      const whole = await provider.list(
+        DEFAULT_COLLECTION_SPEC.name,
+        { limit: 10 },
+        workspaceA,
+      );
+      expect(whole.items.map((record) => record.id)).toEqual(ids);
     });
 
     it('devuelve los mismos scores que el contrato en todas sus métricas', async () => {
