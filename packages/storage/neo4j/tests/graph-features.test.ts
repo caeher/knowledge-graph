@@ -9,8 +9,8 @@ import { describe, expect, it } from 'vitest';
 import {
   createNeo4jGraphStorage,
   inspectNeo4jGraphStorage,
-  SCHEMA_STATEMENTS,
 } from '../src/index.js';
+import { SCHEMA_STATEMENTS } from '../src/schema.js';
 import {
   disposeNeo4jStorage,
   loadNeo4jTestConfig,

@@ -4,7 +4,8 @@ import { createInMemoryVectorStorage } from '@knowledge-graph/storage-memory';
 import { createTestProcessingContext } from '@knowledge-graph/testing';
 import { describe, expect, inject, it } from 'vitest';
 
-import { createQdrantStorage, toPointId } from '../src/index.js';
+import { createQdrantStorage } from '../src/index.js';
+import { toPointId } from '../src/point-id.js';
 
 const url = inject('qdrantUrl');
 

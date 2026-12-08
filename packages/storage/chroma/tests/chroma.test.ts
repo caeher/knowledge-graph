@@ -6,7 +6,8 @@ import {
 import { createTestProcessingContext } from '@knowledge-graph/testing';
 import { describe, expect, inject, it } from 'vitest';
 
-import { compileVectorFilter, createChromaStorage } from '../src/index.js';
+import { createChromaStorage } from '../src/index.js';
+import { compileVectorFilter } from '../src/compile-filter.js';
 
 const url = inject('chromaUrl');
 const spec = {

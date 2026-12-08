@@ -2,11 +2,8 @@ import { createTestProcessingContext } from '@knowledge-graph/testing';
 import { createClient } from 'redis';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 
-import {
-  createRedisCache,
-  decodeCacheValue,
-  encodeCacheValue,
-} from '../src/index.js';
+import { createRedisCache } from '../src/index.js';
+import { decodeCacheValue, encodeCacheValue } from '../src/encode-value.js';
 
 const url = inject('redisUrl');
 

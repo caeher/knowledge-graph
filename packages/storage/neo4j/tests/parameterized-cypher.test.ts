@@ -5,7 +5,7 @@ import {
   compileTraversalQuery,
   compileUpsertEdgeQuery,
   compileUpsertNodeQuery,
-} from '../src/index.js';
+} from '../src/compile-cypher.js';
 
 describe('Cypher parametrizado', () => {
   it('no concatena valores ni rutas de propiedades en el texto Cypher', () => {

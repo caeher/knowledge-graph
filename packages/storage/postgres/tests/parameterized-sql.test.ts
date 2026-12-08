@@ -5,7 +5,7 @@ import {
   compileRecursiveTraversalSql,
   qualifyTables,
   toJsonbPath,
-} from '../src/index.js';
+} from '../src/compile-sql.js';
 
 describe('SQL parametrizado', () => {
   it('no concatena valores ni rutas de propiedades en el texto SQL', () => {
