@@ -1119,6 +1119,28 @@ importers:
         specifier: ^4.0.14
         version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11))
 
+  packages/storage/sqlite:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../../graph-model
+    devDependencies:
+      '@knowledge-graph/testing':
+        specifier: workspace:*
+        version: link:../../testing
+      '@types/node':
+        specifier: ^22.19.0
+        version: 22.20.7
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7))
+
   packages/testing:
     dependencies:
       '@knowledge-graph/contracts':
