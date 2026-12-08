@@ -22,6 +22,10 @@ import {
   type GraphTypeRegistry,
 } from '@knowledge-graph/graph-model';
 
+import {
+  createGraphExtensionState,
+  type GraphExtensionState,
+} from './extensions/graph-extensions.js';
 import { runDetectCommunities } from './communities/detect-communities.js';
 import {
   runGraphAnalysis,
@@ -91,7 +95,7 @@ interface KnowledgeGraphSharedState {
   readonly logger: Logger;
   readonly limits: ReturnType<typeof normalizeKnowledgeGraphLimits>;
   readonly pipeline: CreateKnowledgeGraphOptions['pipeline'];
-  readonly types: GraphTypeRegistry;
+  readonly extensions: GraphExtensionState;
   readonly vectorIndexDeps: VectorIndexServiceDeps;
   lifecycle: KnowledgeGraphLifecycleState;
 }
@@ -199,7 +203,9 @@ function createKnowledgeGraphView(
       return tryVectorStorage(shared.registry) as
         VectorStorageProvider | undefined;
     },
-    types: shared.types,
+    get types(): GraphTypeRegistry {
+      return shared.extensions.types;
+    },
     limits: shared.limits,
     events: shared.events,
     eventBuffer,
@@ -242,6 +248,7 @@ function createKnowledgeGraphView(
       'serialization',
     ) as SerializationProvider,
     events: shared.events,
+    validate: shared.extensions.validate,
     vectorCollections: async (ctx) => [
       ...DEFAULT_NODE_VECTOR_COLLECTIONS,
       ...(shared.pipeline?.vectorCollections ?? []),
@@ -278,6 +285,9 @@ function createKnowledgeGraphView(
     },
     get events() {
       return shared.events;
+    },
+    get extensions() {
+      return shared.extensions.extensions;
     },
     get lifecycle() {
       return shared.lifecycle;
@@ -371,6 +381,7 @@ function createKnowledgeGraphView(
           events: shared.events,
           limits: shared.limits,
           pipeline: shared.pipeline,
+          extensions: shared.extensions,
           vectorIndexDeps: shared.vectorIndexDeps,
           workspace,
           createContext: (partial) => graph.createProcessingContext(partial),
@@ -555,7 +566,7 @@ export function createKnowledgeGraph(
     logger,
     limits,
     pipeline: options.pipeline,
-    types: resolveTypeRegistry(options.types),
+    extensions: createGraphExtensionState(resolveTypeRegistry(options.types)),
     vectorIndexDeps: { registry, executor, limits },
     lifecycle: 'created',
   };

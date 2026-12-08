@@ -9,6 +9,7 @@ import type { EventBus } from '@knowledge-graph/event-system';
 import { runPipeline } from '@knowledge-graph/pipeline';
 
 import { trySettlePendingVectors } from '../consistency/repair-vectors.js';
+import type { GraphExtensionState } from '../extensions/graph-extensions.js';
 import { createExecutionId } from '../execution-id.js';
 import type { KnowledgeGraphPipelineConfig } from '../knowledge-graph-types.js';
 import type { ProviderRegistry } from '../provider-registry-types.js';
@@ -38,6 +39,7 @@ export interface GraphBuildServiceDeps {
   readonly events: EventBus;
   readonly limits: KnowledgeGraphLimits;
   readonly pipeline: KnowledgeGraphPipelineConfig | undefined;
+  readonly extensions: GraphExtensionState;
   readonly vectorIndexDeps: VectorIndexServiceDeps;
   readonly workspace: { readonly root: string };
   readonly createContext: (partial?: {
@@ -134,6 +136,7 @@ export async function runGraphBuild(
     documents,
     vectorIndexDeps: deps.vectorIndexDeps,
     persistResultRef,
+    extensions: deps.extensions,
     removedDocumentIds: removedIds,
     orphanNodes,
     relationshipEngine: deps.pipeline?.relationships,

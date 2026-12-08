@@ -41,6 +41,7 @@ import type {
   GraphRepairReport,
   GraphVerifyReport,
 } from './consistency/repair-vectors.js';
+import type { GraphExtensions } from './extensions/graph-extensions.js';
 import type { GraphAnalysisOptions } from './analytics/run-graph-analysis.js';
 import type { OrphanNodePolicy } from './graph-builder/orphan-node-policy.js';
 import type {
@@ -258,6 +259,8 @@ export interface KnowledgeGraph extends AsyncDisposable {
   readonly pipeline: KnowledgeGraphPipelineConfig | undefined;
   readonly providers: ProviderRegistry;
   readonly events: EventBus;
+  /** Tipos, validadores y etapas que se añaden o retiran con el grafo en uso. */
+  readonly extensions: GraphExtensions;
   readonly nodes: GraphNodesFacade;
   readonly edges: GraphEdgesFacade;
   readonly entities: GraphEntitiesFacade;

@@ -187,3 +187,9 @@ export {
   ANALYTICS_METADATA_KEY,
   type GraphAnalysisOptions,
 } from './analytics/run-graph-analysis.js';
+export { KNOWLEDGE_GRAPH_VERSION } from './version.js';
+export type {
+  GraphExtensions,
+  GraphValidator,
+  RemoveExtension,
+} from './extensions/graph-extensions.js';

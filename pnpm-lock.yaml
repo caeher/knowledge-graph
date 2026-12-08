@@ -223,6 +223,31 @@ importers:
         specifier: ^4.0.14
         version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7)(jiti@2.7.0)(yaml@2.9.1))
 
+  examples/plugin-glossary:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@knowledge-graph/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../../packages/graph-model
+      '@knowledge-graph/pipeline':
+        specifier: workspace:*
+        version: link:../../packages/pipeline
+      '@knowledge-graph/plugin-system':
+        specifier: workspace:*
+        version: link:../../packages/plugin-system
+    devDependencies:
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+
   examples/vanilla:
     dependencies:
       '@knowledge-graph/graph-model':
@@ -890,6 +915,40 @@ importers:
       fast-check:
         specifier: ^4.3.0
         version: 4.11.0
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/plugin-system:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@knowledge-graph/core':
+        specifier: workspace:*
+        version: link:../core
+      '@knowledge-graph/event-system':
+        specifier: workspace:*
+        version: link:../event-system
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../graph-model
+      '@knowledge-graph/pipeline':
+        specifier: workspace:*
+        version: link:../pipeline
+      '@knowledge-graph/query-engine':
+        specifier: workspace:*
+        version: link:../query-engine
+      semver:
+        specifier: ^7.7.0
+        version: 7.8.6
+    devDependencies:
+      '@types/semver':
+        specifier: ^7.7.0
+        version: 7.8.0
       typescript:
         specifier: ~5.9.3
         version: 5.9.3
@@ -3040,6 +3099,9 @@ packages:
 
   '@types/react@19.3.3':
     resolution: {integrity: sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==}
+
+  '@types/semver@7.8.0':
+    resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
 
   '@types/ssh2-streams@0.1.13':
     resolution: {integrity: sha512-faHyY3brO9oLEA0QlcO8N2wT7R0+1sHWZvQ+y3rMLwdY1ZyS1z0W3t65j9PqT4HmQ6ALzNe7RZlNuCNE0wBSWA==}
@@ -6265,6 +6327,8 @@ snapshots:
   '@types/react@19.3.3':
     dependencies:
       csstype: 3.2.4
+
+  '@types/semver@7.8.0': {}
 
   '@types/ssh2-streams@0.1.13':
     dependencies:

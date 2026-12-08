@@ -19,6 +19,14 @@ const allowed = {
     'memory-engine',
     'pipeline',
   ],
+  'plugin-system': [
+    'graph-model',
+    'contracts',
+    'event-system',
+    'query-engine',
+    'pipeline',
+    'core',
+  ],
   'interaction-controller': ['graph-model', 'query-engine'],
 };
 const corePackages = Object.keys(allowed).join('|');

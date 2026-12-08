@@ -29,6 +29,7 @@ flowchart BT
   me["@knowledge-graph/memory-engine"]
   pl["@knowledge-graph/pipeline"]
   co["@knowledge-graph/core"]
+  ps["@knowledge-graph/plugin-system"]
   ic["@knowledge-graph/interaction-controller"]
 
   ct --> gm
@@ -46,6 +47,12 @@ flowchart BT
   co --> pl
   co --> qe
   co --> me
+  ps --> gm
+  ps --> ct
+  ps --> es
+  ps --> qe
+  ps --> pl
+  ps --> co
   ic --> gm
   ic --> qe
 ```
@@ -61,6 +68,7 @@ flowchart BT
 | 2    | `memory-engine`          | Estado del grafo en memoria compartido                    |
 | 2    | `pipeline`               | Motor de etapas de procesamiento                          |
 | 3    | `core`                   | API pública, composición e inyección de dependencias      |
+| 4    | `plugin-system`          | Carga y retirada de plugins externos                      |
 | 3    | `interaction-controller` | Estado de interacción agnóstico del framework             |
 
 Los paquetes en `packages/providers/*`, `packages/storage/*`, `packages/adapters/*`,
@@ -76,5 +84,5 @@ prohíbe que los paquetes núcleo importen o reexporten código de `providers`, 
 Las pruebas (`tests/`) quedan exentas.
 
 Para comprobar ausencia de ciclos: el orden topológico
-`graph-model` → `contracts` → (`event-system`, `query-engine`, `memory-engine`) → `pipeline` → `core`,
+`graph-model` → `contracts` → (`event-system`, `query-engine`, `memory-engine`) → `pipeline` → `core` → `plugin-system`,
 con `interaction-controller` después de `query-engine`, recorre cada arista una sola vez.

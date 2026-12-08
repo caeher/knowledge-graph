@@ -6,7 +6,7 @@
 ## Contexto
 
 El monorepo agrupa varios paquetes núcleo (`graph-model`, `contracts`, `event-system`,
-`pipeline`, `query-engine`, `memory-engine`, `core`, `interaction-controller`) y categorías de extensiones
+`pipeline`, `query-engine`, `memory-engine`, `core`, `plugin-system`, `interaction-controller`) y categorías de extensiones
 (`providers`, `storage`, `layouts`, `adapters`, `integrations`). Sin límites explícitos,
 el núcleo acabaría importando implementaciones concretas (por ejemplo un driver de
 OpenAI o un backend de almacenamiento), lo que impediría sustituirlas, probar el núcleo
@@ -30,6 +30,7 @@ dependencias permitidas entre ellos, alineado con esa regla.
 | **query-engine**           | `@knowledge-graph/query-engine`           | API de consultas (vecindarios, rutas, subgrafos, métricas expuestas en la API fluida) sobre el modelo en memoria o vistas proporcionadas por storage vía contratos.                                                                                          |
 | **memory-engine**          | `@knowledge-graph/memory-engine`          | Estado del grafo en memoria e índices de vecinos, compartidos por `core` (grafo manual) y `storage-memory`. Sin I/O ni providers.                                                                                                                            |
 | **core**                   | `@knowledge-graph/core`                   | Punto de entrada público (`createKnowledgeGraph`, builder, snapshots import/export, logging estructurado), composición e inyección de dependencias. Registra y resuelve providers por nombre sin importar paquetes `provider-*`, `storage-*` ni `adapter-*`. |
+| **plugin-system**          | `@knowledge-graph/plugin-system`          | Carga y retirada de plugins externos: versiones, dependencias, conflictos y extensiones de consulta tipadas. Se apoya en los puntos de extensión de `core`, que no lo conoce.                                                                                |
 | **interaction-controller** | `@knowledge-graph/interaction-controller` | Estado de interacción (selección, filtros, expansión de comunidades, subgrafos visibles) independiente del framework de UI; consume el modelo y las operaciones de consulta, no adapters de renderizado.                                                     |
 
 ### Dependencias permitidas (grafo dirigido acíclico)
@@ -43,6 +44,7 @@ Solo se permiten las siguientes dependencias **internas** entre paquetes núcleo
 - `memory-engine` → `graph-model`, `contracts`
 - `pipeline` → `graph-model`, `contracts`, `event-system`
 - `core` → `graph-model`, `contracts`, `event-system`, `pipeline`, `query-engine`, `memory-engine`
+- `plugin-system` → `graph-model`, `contracts`, `event-system`, `query-engine`, `pipeline`, `core`
 - `interaction-controller` → `graph-model`, `query-engine`
 
 Ningún paquete núcleo depende de otro que, directa o indirectamente, dependa de él.

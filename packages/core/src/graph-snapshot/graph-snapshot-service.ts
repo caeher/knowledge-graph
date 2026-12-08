@@ -7,6 +7,7 @@ import type {
 import type { GraphSnapshot } from '@knowledge-graph/graph-model';
 import type { EventBus } from '@knowledge-graph/event-system';
 
+import type { GraphExtensionState } from '../extensions/graph-extensions.js';
 import type {
   GraphExportOptions,
   GraphExportResult,
@@ -27,6 +28,7 @@ export interface GraphSnapshotServiceDeps {
   readonly serialization: SerializationProvider;
   readonly events: EventBus;
   readonly createContext: () => ProcessingContext;
+  readonly validate: GraphExtensionState['validate'];
   /** Colecciones que contienen vectores de nodos del grafo. */
   readonly vectorCollections: (
     ctx: ProcessingContext,
@@ -100,6 +102,8 @@ export async function runGraphImport(
     { source, format: options.format },
     ctx,
   );
+
+  deps.validate(imported.snapshot.nodes, imported.snapshot.edges);
 
   await applyGraphSnapshotImport(
     deps.storage,

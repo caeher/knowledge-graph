@@ -19,6 +19,7 @@ import type { ChunkExtractionCache } from './chunk-extraction-cache.js';
 import type { OrphanNodePolicy } from './orphan-node-policy.js';
 import type { RelationshipEngineConfig } from '../relationships/relationship-engine-types.js';
 import type { ProviderRegistry } from '../provider-registry-types.js';
+import type { GraphExtensionState } from '../extensions/graph-extensions.js';
 import { createVectorIndexStage } from '../vectors/vector-index-stage.js';
 import type { VectorIndexServiceDeps } from '../vectors/vector-index-service.js';
 import type {
@@ -57,6 +58,7 @@ export interface CreateBuildStagesOptions {
   readonly orphanNodes: OrphanNodePolicy;
   readonly forceExecution?: PipelineForceExecution | undefined;
   readonly documents: readonly LoadedIngestDocument[];
+  readonly extensions: GraphExtensionState;
   readonly vectorIndexDeps: VectorIndexServiceDeps;
   readonly persistResultRef?: GraphBuildPersistResultRef | undefined;
 }
@@ -77,6 +79,22 @@ function chunkCacheFor(
       ? upstream.includes(force.fromStageId)
       : force === true;
   return { provider, bypassRead };
+}
+
+/** Etapas añadidas cuya salida puede llegar al grafo: las que no esperan a `persist`. */
+function stagesBeforePersist(
+  added: readonly AnyStageDefinition[],
+): readonly AnyStageDefinition[] {
+  const after = new Set(['persist']);
+  for (let size = 0; size !== after.size;) {
+    size = after.size;
+    for (const stage of added) {
+      if (stage.dependsOn?.some((id) => after.has(id)) === true) {
+        after.add(stage.id);
+      }
+    }
+  }
+  return added.filter((stage) => !after.has(stage.id));
 }
 
 export interface BuildPipelinePlan {
@@ -238,9 +256,18 @@ export function createBuildStages(
     omitted.push(omit('code-parser', 'code-parser'));
   }
 
+  const added = options.extensions.stages;
+  stages.push(...added);
+  const contributing = stagesBeforePersist(added);
+  const addedStageIds = (scope: 'document' | 'global') =>
+    contributing.filter((stage) => stage.scope === scope).map(({ id }) => id);
+
   stages.push(
     asAnyStageDefinition(
       createGraphBuildPersistStage({
+        documentExtensionIds: addedStageIds('document'),
+        globalExtensionIds: addedStageIds('global'),
+        validate: options.extensions.validate,
         storage: options.storage,
         events: options.events,
         limits: options.limits,

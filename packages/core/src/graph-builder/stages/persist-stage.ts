@@ -19,6 +19,7 @@ import {
   readEntityIdentityFromMetadata,
   resolveRedirectChain,
 } from '../../entity-identity/entity-identity-state.js';
+import type { GraphExtensionState } from '../../extensions/graph-extensions.js';
 import type { RelationshipEngineConfig } from '../../relationships/relationship-engine-types.js';
 import type { RelationshipExtraction } from '../../relationships/relationship-inputs.js';
 import { synthesizeRelationships } from '../../relationships/synthesize-relationships.js';
@@ -134,6 +135,10 @@ export function createGraphBuildPersistStage(options: {
   readonly dependsOn: readonly string[];
   /** Etapa de alcance global con relaciones entre documentos. */
   readonly corpusStageId?: string | undefined;
+  /** Etapas de extensiones por documento o globales, con nodos y menciones opcionales. */
+  readonly documentExtensionIds: readonly string[];
+  readonly globalExtensionIds: readonly string[];
+  readonly validate: GraphExtensionState['validate'];
   readonly removedDocumentIds: readonly string[];
   readonly orphanNodes: OrphanNodePolicy;
   readonly engine?: RelationshipEngineConfig | undefined;
@@ -143,26 +148,29 @@ export function createGraphBuildPersistStage(options: {
   const byId = new Map(
     options.documents.map((document) => [document.documentId, document]),
   );
+  const documentStageIds = [
+    ...options.dependsOn,
+    ...options.documentExtensionIds,
+  ];
+  const globalStageIds = [
+    ...(options.corpusStageId === undefined ? [] : [options.corpusStageId]),
+    ...options.globalExtensionIds,
+  ];
   return defineStage({
     id: 'persist',
     version: '1',
     scope: 'global',
     storable: false,
-    dependsOn: [
-      ...options.dependsOn,
-      ...(options.corpusStageId === undefined ? [] : [options.corpusStageId]),
-    ],
+    dependsOn: [...documentStageIds, ...globalStageIds],
     run: async (ctx, input) => {
-      const ids = completedDocumentIds(input, options.dependsOn, [
+      const ids = completedDocumentIds(input, documentStageIds, [
         ...byId.keys(),
       ]);
       const now = new Date().toISOString();
-      const corpus = readExtraction(
-        options.corpusStageId === undefined
-          ? undefined
-          : input[options.corpusStageId],
-      );
-      const mentions: RelationshipMention[] = [...corpus.mentions];
+      const corpus = globalStageIds.map((id) => readExtraction(input[id]));
+      const mentions: RelationshipMention[] = corpus.flatMap((extraction) => [
+        ...extraction.mentions,
+      ]);
       const parts: MaterializedGraph[] = [];
       for (const documentId of ids) {
         const document = byId.get(documentId);
@@ -172,10 +180,11 @@ export function createGraphBuildPersistStage(options: {
         const chunkBag = asRecord(input['chunk'])[documentId];
         const keywordBag = asRecord(input['keywords'])[documentId];
         const entityBag = asRecord(input['entities'])[documentId];
-        const extraction = readExtraction(
-          asRecord(input['relationships'])[documentId],
-        );
-        mentions.push(...extraction.mentions);
+        const extractions = [
+          'relationships',
+          ...options.documentExtensionIds,
+        ].map((id) => readExtraction(asRecord(input[id])[documentId]));
+        mentions.push(...extractions.flatMap((item) => item.mentions));
         parts.push(
           await materializeDocumentGraph(
             {
@@ -192,7 +201,7 @@ export function createGraphBuildPersistStage(options: {
               chunks: readChunks(chunkBag),
               keywords: readKeywords(keywordBag),
               entityChunks: readEntityChunks(entityBag),
-              extraNodes: extraction.nodes,
+              extraNodes: extractions.flatMap((item) => item.nodes),
               engine: options.engine,
               minKeywordScore: options.minKeywordScore,
             },
@@ -209,14 +218,17 @@ export function createGraphBuildPersistStage(options: {
         [
           ...parts,
           {
-            nodes: corpus.nodes.map((node) =>
-              normalizeNodeInput({ ...node, createdAt: now, updatedAt: now }),
+            nodes: corpus.flatMap((extraction) =>
+              extraction.nodes.map((node) =>
+                normalizeNodeInput({ ...node, createdAt: now, updatedAt: now }),
+              ),
             ),
             edges: [...synthesized.edges],
           },
         ],
         options.engine,
       );
+      options.validate(extracted.nodes, extracted.edges);
       const identity = readEntityIdentityFromMetadata(
         await options.storage.getGraphMetadata(ctx),
       );
