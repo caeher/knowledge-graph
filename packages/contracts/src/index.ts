@@ -215,6 +215,22 @@ export type {
   KeywordProvider,
 } from './keyword/index.js';
 export {
+  isCodeRelationType,
+  isCodeSymbolKind,
+  type CodeParserProvider,
+  type CodeParserWarning,
+  type CodeParserWarningCode,
+  type CodePathAliasMap,
+  type CodeReference,
+  type CodeRelationType,
+  type CodeSymbol,
+  type CodeSymbolKind,
+  type ParseCodeFileInput,
+  type ParseCodeFileResult,
+  type ParseCodeProjectInput,
+  type ParseCodeProjectResult,
+} from './code-parser/index.js';
+export {
   selectDocumentParser,
   type DocumentParserProvider,
   type ParseDocumentInput,

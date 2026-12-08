@@ -23,7 +23,9 @@ export type RelationshipCapability =
   | 'structural'
   | 'pattern'
   | 'composite';
-export type CodeParserCapability = never;
+export type CodeParserCapability =
+  | 'tree-sitter'
+  | 'on-demand-grammars';
 export type SimilarityCapability = never;
 export type CommunityCapability =
   | 'louvain'
