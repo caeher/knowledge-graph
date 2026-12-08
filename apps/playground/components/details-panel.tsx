@@ -1,6 +1,6 @@
 'use client';
 
-import type { GraphSnapshot } from '@knowledge-graph/graph-model';
+import type { GraphSnapshot } from '@caeher/knowledge-graph-graph-model';
 import { useEffect, useState, type Ref } from 'react';
 
 import { getJson, toProblem } from '@/lib/api';

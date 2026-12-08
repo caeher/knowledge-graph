@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-communities
+# @caeher/knowledge-graph-provider-communities
 
 Detección de comunidades (Louvain, Leiden, Girvan-Newman, propagación de
 etiquetas y componentes conexas) independiente de coordenadas de layout.

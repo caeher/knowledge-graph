@@ -1,4 +1,4 @@
-# @knowledge-graph/storage-memory
+# @caeher/knowledge-graph-storage-memory
 
 Implementación de referencia en memoria de `GraphStorageProvider`, `VectorStorageProvider`
 y `CacheProvider`. Pensada para desarrollo local, pruebas y entornos sin servicios
@@ -33,7 +33,7 @@ import {
   createInMemoryCache,
   createInMemoryGraphStorage,
   createInMemoryVectorStorage,
-} from '@knowledge-graph/storage-memory';
+} from '@caeher/knowledge-graph-storage-memory';
 
 const graph = createInMemoryGraphStorage();
 const vectors = createInMemoryVectorStorage();
@@ -43,5 +43,5 @@ const cache = createInMemoryCache();
 ## Conformidad
 
 Las pruebas del paquete comprueban los tres contratos con `testProvider`, de
-`@knowledge-graph/testing`. No formar parte del
+`@caeher/knowledge-graph-testing`. No formar parte del
 grafo núcleo (ADR 0001): `core` y `contracts` no deben importar este paquete.

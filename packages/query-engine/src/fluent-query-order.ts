@@ -2,8 +2,8 @@ import {
   compareIds,
   KnowledgeGraphValidationError,
   type AnalyticsAlgorithm,
-} from '@knowledge-graph/contracts';
-import type { GraphNode } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { GraphNode } from '@caeher/knowledge-graph-graph-model';
 
 import { isMetricOrderField } from './fluent-metrics.js';
 import type { GraphFluentOrderBy } from './fluent-query-types.js';

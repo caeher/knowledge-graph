@@ -1,4 +1,8 @@
-import type { LogLevel, LogRecord, LogSink } from '@knowledge-graph/contracts';
+import type {
+  LogLevel,
+  LogRecord,
+  LogSink,
+} from '@caeher/knowledge-graph-contracts';
 
 /**
  * Forma mínima compatible con loggers estructurados como pino

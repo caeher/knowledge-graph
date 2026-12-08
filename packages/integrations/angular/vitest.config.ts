@@ -8,7 +8,7 @@ export default defineConfig({
   root,
   resolve: {
     alias: {
-      '@knowledge-graph/integration-angular': path.resolve(
+      '@caeher/knowledge-graph-integration-angular': path.resolve(
         root,
         'src/index.ts',
       ),

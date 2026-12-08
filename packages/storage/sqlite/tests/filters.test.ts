@@ -1,5 +1,5 @@
-import { createTestProcessingContext } from '@knowledge-graph/testing';
-import { normalizeNodeInput } from '@knowledge-graph/graph-model';
+import { createTestProcessingContext } from '@caeher/knowledge-graph-testing';
+import { normalizeNodeInput } from '@caeher/knowledge-graph-graph-model';
 import { describe, expect, it } from 'vitest';
 
 import { createSqliteGraphStorage } from '../src/index.js';

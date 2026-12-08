@@ -1,13 +1,13 @@
 import {
   adapterFixture,
   ADAPTER_FIXTURE_POSITIONS,
-} from '@knowledge-graph/adapter-core/testing';
-import { normalizeGraphSnapshotInput } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-adapter-core/testing';
+import { normalizeGraphSnapshotInput } from '@caeher/knowledge-graph-graph-model';
 import {
   applyPositions,
   createGraphView,
   diffGraphViews,
-} from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-graph-view';
 import { MultiGraph } from 'graphology';
 import { describe, expect, it, vi } from 'vitest';
 

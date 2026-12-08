@@ -1,4 +1,4 @@
-import { KnowledgeGraphConfigurationError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphConfigurationError } from '@caeher/knowledge-graph-contracts';
 import semver from 'semver';
 
 import type { AnyPlugin } from './types.js';
@@ -27,7 +27,7 @@ export function resolvePlugins(
     }
     if (!accepts(coreVersion, core)) {
       fail(
-        `Plugin "${name}" ${version} requires @knowledge-graph/core ${core}, but the installed version is ${coreVersion}.`,
+        `Plugin "${name}" ${version} requires @caeher/knowledge-graph ${core}, but the installed version is ${coreVersion}.`,
         { plugin: name, required: core, installed: coreVersion },
       );
     }

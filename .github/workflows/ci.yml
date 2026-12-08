@@ -45,7 +45,7 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - if: matrix.os == 'ubuntu-latest'
-        run: pnpm --filter @knowledge-graph/playground exec playwright install --with-deps chromium
+        run: pnpm --filter @caeher/knowledge-graph-playground exec playwright install --with-deps chromium
       - if: matrix.os == 'ubuntu-latest'
         run: pnpm turbo run test:e2e
 
@@ -66,6 +66,6 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run build --filter=@knowledge-graph/benchmarks
+      - run: pnpm turbo run build --filter=@caeher/knowledge-graph-benchmarks
       # Compare the smallest dataset with the committed baseline.
-      - run: pnpm --filter @knowledge-graph/benchmarks bench:ci
+      - run: pnpm --filter @caeher/knowledge-graph-benchmarks bench:ci

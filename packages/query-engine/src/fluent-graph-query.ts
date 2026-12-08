@@ -1,5 +1,8 @@
-import { GRAPH_MODEL_SCHEMA_VERSION } from '@knowledge-graph/graph-model';
-import type { GraphNode, GraphSnapshot } from '@knowledge-graph/graph-model';
+import { GRAPH_MODEL_SCHEMA_VERSION } from '@caeher/knowledge-graph-graph-model';
+import type {
+  GraphNode,
+  GraphSnapshot,
+} from '@caeher/knowledge-graph-graph-model';
 
 import {
   acceptsEdge,

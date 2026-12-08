@@ -5,9 +5,9 @@ import {
   type GraphExportBody,
   type GraphStorageProvider,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import { createInMemoryGraphStorage } from '@knowledge-graph/storage-memory';
-import { createGraphTypeRegistry } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import { createInMemoryGraphStorage } from '@caeher/knowledge-graph-storage-memory';
+import { createGraphTypeRegistry } from '@caeher/knowledge-graph-graph-model';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createKnowledgeGraph, type KnowledgeGraph } from '../src/index.js';

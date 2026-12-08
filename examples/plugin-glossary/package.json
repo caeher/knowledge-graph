@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/example-plugin-glossary",
+  "name": "@caeher/knowledge-graph-example-plugin-glossary",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -17,11 +17,11 @@
     "test": "vitest run -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/core": "workspace:*",
-    "@knowledge-graph/graph-model": "workspace:*",
-    "@knowledge-graph/pipeline": "workspace:*",
-    "@knowledge-graph/plugin-system": "workspace:*"
+    "@caeher/knowledge-graph-contracts": "workspace:*",
+    "@caeher/knowledge-graph": "workspace:*",
+    "@caeher/knowledge-graph-graph-model": "workspace:*",
+    "@caeher/knowledge-graph-pipeline": "workspace:*",
+    "@caeher/knowledge-graph-plugin-system": "workspace:*"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

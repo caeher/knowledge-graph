@@ -25,7 +25,7 @@ import type {
   SerializationProvider,
   SourceProvider,
   VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 /** Forma común de los providers de similitud. `T` es lo que comparan. */
 export interface SimilarityProviderLike<

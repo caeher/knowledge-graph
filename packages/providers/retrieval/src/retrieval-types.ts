@@ -1,4 +1,4 @@
-import type { RetrievalSourceKind } from '@knowledge-graph/contracts';
+import type { RetrievalSourceKind } from '@caeher/knowledge-graph-contracts';
 
 export interface SourceHit {
   readonly nodeId: string;

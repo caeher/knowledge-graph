@@ -1,7 +1,7 @@
 import {
   KnowledgeGraphValidationError,
   type EmbeddingTextKind,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 /** Política ante textos que superan {@link PrepareEmbeddingTextOptions.maxCharacters}. */
 export type EmbeddingTextLengthPolicy = 'fail' | 'truncate';

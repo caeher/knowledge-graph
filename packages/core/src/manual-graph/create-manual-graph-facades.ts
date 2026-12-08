@@ -3,14 +3,14 @@ import type {
   KnowledgeGraphLimits,
   ProcessingContext,
   VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-contracts';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
 import type {
   GraphEdge,
   GraphNode,
   GraphTypeRegistry,
   NodeInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import type {
   GraphEdgesFacade,

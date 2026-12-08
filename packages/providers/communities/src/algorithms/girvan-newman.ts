@@ -2,7 +2,7 @@ import {
   compareIds,
   KnowledgeGraphValidationError,
   type CommunityDetectionOptions,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { WeightedCommunityGraph } from '../community-graph.js';
 

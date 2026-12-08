@@ -1,7 +1,7 @@
 import type {
   ProviderCategoryCapabilityMap,
   ProviderKind,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 type CapabilityTable = {
   // Un objeto por categoría obliga a actualizarlo cuando el contrato gana una capacidad.

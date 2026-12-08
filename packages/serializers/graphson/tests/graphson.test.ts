@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { normalizeGraphSnapshotInput } from '@knowledge-graph/graph-model';
+import { normalizeGraphSnapshotInput } from '@caeher/knowledge-graph-graph-model';
 import gremlin from 'gremlin';
 import { describe, expect, it } from 'vitest';
 
@@ -67,7 +67,7 @@ describe('GraphSON serializer', () => {
       readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
     ) as { readonly dependencies?: Readonly<Record<string, string>> };
     expect(manifest.dependencies).toEqual({
-      '@knowledge-graph/graph-model': 'workspace:*',
+      '@caeher/knowledge-graph-graph-model': 'workspace:*',
     });
   });
 

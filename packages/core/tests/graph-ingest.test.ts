@@ -1,4 +1,4 @@
-import type { GraphStorageProvider } from '@knowledge-graph/contracts';
+import type { GraphStorageProvider } from '@caeher/knowledge-graph-contracts';
 import { describe, expect, it } from 'vitest';
 
 import { createKnowledgeGraph } from '../src/index.js';

@@ -5,7 +5,7 @@ import type {
   CodeSymbol,
   ParseCodeFileInput,
   ParseCodeRepositoryResult,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { deriveCodeReferenceId, deriveCodeSymbolId } from './code-ids.js';
 import type { LanguageRegistry } from './language-registry.js';

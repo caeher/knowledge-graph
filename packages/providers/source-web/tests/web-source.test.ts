@@ -1,8 +1,8 @@
-import type { ProcessingContext } from '@knowledge-graph/contracts';
+import type { ProcessingContext } from '@caeher/knowledge-graph-contracts';
 import {
   KnowledgeGraphValidationError,
   serializeForLog,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createHttpApiSourceProvider } from '../src/create-http-api-source-provider.js';

@@ -2,7 +2,7 @@ import type {
   EventBus,
   KnowledgeGraphEventMap,
   KnowledgeGraphEventName,
-} from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-event-system';
 
 type DeferredEffect = () => void | Promise<void>;
 

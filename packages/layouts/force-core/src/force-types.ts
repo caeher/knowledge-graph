@@ -3,8 +3,8 @@ import type {
   LayoutInput,
   LayoutProgress,
   LayoutProvider,
-} from '@knowledge-graph/contracts';
-import type { JsonObject } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { JsonObject } from '@caeher/knowledge-graph-graph-model';
 
 /** Opciones que comparten todos los layouts de fuerzas. */
 export interface ForceLayoutOptions {

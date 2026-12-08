@@ -1,7 +1,7 @@
 import type {
   EmbeddingVectorSpace,
   SecretRef,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { PrepareEmbeddingTextOptions } from './embedding-text.js';
 import type { FetchLike } from './gemini-http.js';

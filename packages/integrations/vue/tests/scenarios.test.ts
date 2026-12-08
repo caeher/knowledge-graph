@@ -4,7 +4,7 @@ import {
   runServerScenario,
   type MountProbe,
   type ProbeSetup,
-} from '@knowledge-graph/integration-scenarios';
+} from '@caeher/knowledge-graph-integration-scenarios';
 import { renderToString } from '@vue/server-renderer';
 import { createApp, createSSRApp, h, shallowRef } from 'vue';
 import { describe, it } from 'vitest';

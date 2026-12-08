@@ -1,4 +1,4 @@
-# @knowledge-graph/graph-view
+# @caeher/knowledge-graph-graph-view
 
 Modelo visual **headless** del grafo, independiente del modelo semántico
 (`graph-model`) y de cualquier motor de renderizado.

@@ -1,12 +1,12 @@
-import { createDeterministicEmbeddingProvider } from '@knowledge-graph/contracts';
+import { createDeterministicEmbeddingProvider } from '@caeher/knowledge-graph-contracts';
 import {
   createKnowledgeGraph,
   type KnowledgeGraph,
-} from '@knowledge-graph/core';
-import { createChunkingProvider } from '@knowledge-graph/provider-chunking';
-import { createDictionaryEntityProvider } from '@knowledge-graph/provider-entities';
-import { createMarkdownDocumentParserProvider } from '@knowledge-graph/provider-parser-markdown';
-import { createRetrievalProvider } from '@knowledge-graph/provider-retrieval';
+} from '@caeher/knowledge-graph';
+import { createChunkingProvider } from '@caeher/knowledge-graph-provider-chunking';
+import { createDictionaryEntityProvider } from '@caeher/knowledge-graph-provider-entities';
+import { createMarkdownDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-markdown';
+import { createRetrievalProvider } from '@caeher/knowledge-graph-provider-retrieval';
 
 export const DOCUMENTS = {
   mercurio:

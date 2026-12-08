@@ -4,15 +4,15 @@ import {
   type GraphDocumentMetadata,
   type GraphIngestInput,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
-import { sha256Hex, type JsonValue } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import { sha256Hex, type JsonValue } from '@caeher/knowledge-graph-graph-model';
 import {
   batchStream,
   mapStream,
   runPipeline,
   type PipelineItemError,
   type PipelineRunStatus,
-} from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-pipeline';
 
 import { trySettlePendingVectors } from '../consistency/repair-vectors.js';
 import { createExecutionId } from '../execution-id.js';

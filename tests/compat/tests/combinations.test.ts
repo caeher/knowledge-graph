@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import {
   KnowledgeGraphProviderError,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import { copyGraph, copyVectors } from '@knowledge-graph/core';
+} from '@caeher/knowledge-graph-contracts';
+import { copyGraph, copyVectors } from '@caeher/knowledge-graph';
 import { describe, expect, inject, it } from 'vitest';
 
 import {

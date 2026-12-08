@@ -1,8 +1,8 @@
 import {
   KnowledgeGraphConfigurationError,
   type ProviderHealthCheckResult,
-} from '@knowledge-graph/contracts';
-import { safeFetch } from '@knowledge-graph/provider-source-web';
+} from '@caeher/knowledge-graph-contracts';
+import { safeFetch } from '@caeher/knowledge-graph-provider-source-web';
 
 import { compressBody, decodeBody } from './compress.js';
 import { joinBaseUrl } from './join-base-url.js';

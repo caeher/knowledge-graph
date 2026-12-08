@@ -4,10 +4,10 @@ import {
   type LayoutProvider,
   type LayoutSimulation,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
-import type { GraphSnapshot } from '@knowledge-graph/graph-model';
-import type { InteractionPositions } from '@knowledge-graph/interaction-controller';
-import { createWorkerPool, runInWorker } from '@knowledge-graph/workers';
+} from '@caeher/knowledge-graph-contracts';
+import type { GraphSnapshot } from '@caeher/knowledge-graph-graph-model';
+import type { InteractionPositions } from '@caeher/knowledge-graph-interaction-controller';
+import { createWorkerPool, runInWorker } from '@caeher/knowledge-graph-workers';
 
 import * as providers from './layout-providers';
 import type { ViewSettings } from './view-settings';

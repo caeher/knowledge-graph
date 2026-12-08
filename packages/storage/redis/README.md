@@ -1,10 +1,10 @@
-# @knowledge-graph/storage-redis
+# @caeher/knowledge-graph-storage-redis
 
 Caché compartida entre procesos en Redis. Implementa `CacheProvider` con
 namespaces, caducidad, operaciones múltiples e invalidación por etiquetas.
 
 ```ts
-import { createRedisCache } from '@knowledge-graph/storage-redis';
+import { createRedisCache } from '@caeher/knowledge-graph-storage-redis';
 
 const cache = createRedisCache({
   url: 'redis://localhost:6379',

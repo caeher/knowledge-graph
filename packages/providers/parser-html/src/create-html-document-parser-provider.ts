@@ -4,7 +4,7 @@ import {
   type ParseDocumentInput,
   type ParseDocumentOptions,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { parseHtmlDocument } from './parse-html-document.js';
 import type { HtmlParserProviderOptions } from './parser-html-types.js';

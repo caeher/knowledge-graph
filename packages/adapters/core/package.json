@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/adapter-core",
+  "name": "@caeher/knowledge-graph-adapter-core",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -29,9 +29,9 @@
     "test": "vitest run --typecheck -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/graph-model": "workspace:*",
-    "@knowledge-graph/graph-view": "workspace:*",
-    "@knowledge-graph/interaction-controller": "workspace:*"
+    "@caeher/knowledge-graph-graph-model": "workspace:*",
+    "@caeher/knowledge-graph-graph-view": "workspace:*",
+    "@caeher/knowledge-graph-interaction-controller": "workspace:*"
   },
   "peerDependencies": {
     "vitest": ">=3"

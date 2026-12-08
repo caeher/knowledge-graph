@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-source-filesystem
+# @caeher/knowledge-graph-provider-source-filesystem
 
 Provider `source` para leer documentos desde una carpeta local (Node.js). Soporta patrones de
 inclusión y exclusión, respeta `.gitignore` y detecta la codificación de texto antes de exponer el
@@ -7,8 +7,8 @@ contenido como UTF-8.
 ## Uso
 
 ```ts
-import { createKnowledgeGraph } from '@knowledge-graph/core';
-import { createFilesystemSourceProvider } from '@knowledge-graph/provider-source-filesystem';
+import { createKnowledgeGraph } from '@caeher/knowledge-graph';
+import { createFilesystemSourceProvider } from '@caeher/knowledge-graph-provider-source-filesystem';
 
 const filesystem = createFilesystemSourceProvider({
   rootDirectory: '/ruta/a/vault',

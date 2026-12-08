@@ -5,15 +5,15 @@ import {
   type ProcessingContext,
   type RetrievalReranker,
   type RetrievalResult,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   normalizeEdgeInput,
   normalizeNodeInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import {
   createInMemoryGraphStorage,
   createInMemoryVectorStorage,
-} from '@knowledge-graph/storage-memory';
+} from '@caeher/knowledge-graph-storage-memory';
 
 import { createGraphRag, type GraphRag } from './graph-rag.js';
 

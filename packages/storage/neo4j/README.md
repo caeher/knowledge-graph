@@ -1,7 +1,7 @@
-# @knowledge-graph/storage-neo4j
+# @caeher/knowledge-graph-storage-neo4j
 
 Persistencia de grafos en Neo4j. Implementa `GraphStorageProvider` de
-`@knowledge-graph/contracts` sin exponer Cypher en la API pública.
+`@caeher/knowledge-graph-contracts` sin exponer Cypher en la API pública.
 
 ## Características
 
@@ -21,7 +21,7 @@ Persistencia de grafos en Neo4j. Implementa `GraphStorageProvider` de
 ## Uso
 
 ```ts
-import { createNeo4jGraphStorage } from '@knowledge-graph/storage-neo4j';
+import { createNeo4jGraphStorage } from '@caeher/knowledge-graph-storage-neo4j';
 
 const graph = createNeo4jGraphStorage({
   uri: process.env.NEO4J_URI,

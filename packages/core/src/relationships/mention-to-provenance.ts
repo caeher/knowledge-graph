@@ -1,5 +1,5 @@
-import type { RelationshipMention } from '@knowledge-graph/contracts';
-import type { ProvenanceInput } from '@knowledge-graph/graph-model';
+import type { RelationshipMention } from '@caeher/knowledge-graph-contracts';
+import type { ProvenanceInput } from '@caeher/knowledge-graph-graph-model';
 
 export function mentionToProvenance(
   mention: RelationshipMention,

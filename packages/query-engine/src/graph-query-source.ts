@@ -5,8 +5,8 @@ import type {
   GraphStoragePage,
   GraphStorageTraversalQuery,
   GraphStorageTraversalStep,
-} from '@knowledge-graph/contracts';
-import type { Community, GraphNode } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { Community, GraphNode } from '@caeher/knowledge-graph-graph-model';
 
 /**
  * Vista de grafo sobre la que el motor de consultas opera, sin acoplarse a un

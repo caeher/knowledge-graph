@@ -5,7 +5,7 @@ import {
   provideServerRendering,
   renderApplication,
 } from '@angular/platform-server';
-import { runServerScenario } from '@knowledge-graph/integration-scenarios';
+import { runServerScenario } from '@caeher/knowledge-graph-integration-scenarios';
 import { it } from 'vitest';
 
 import { createProbe } from './probe.js';

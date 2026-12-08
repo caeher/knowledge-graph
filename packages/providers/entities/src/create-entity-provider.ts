@@ -1,7 +1,7 @@
 import {
   KnowledgeGraphConfigurationError,
   type EntityProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { CompositeEntityProviderOptions } from './create-composite-entity-provider.js';
 import { createCompositeEntityProvider } from './create-composite-entity-provider.js';

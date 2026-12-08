@@ -6,13 +6,13 @@ import {
   type RetrievalAccessControl,
   type VectorFilter,
   type VectorFilterScalar,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type {
   GraphEdge,
   GraphNode,
   Provenance,
-} from '@knowledge-graph/graph-model';
-import type { GraphQuerySource } from '@knowledge-graph/query-engine';
+} from '@caeher/knowledge-graph-graph-model';
+import type { GraphQuerySource } from '@caeher/knowledge-graph-query-engine';
 
 type AccessMetadata = Readonly<Record<string, VectorFilterScalar>>;
 

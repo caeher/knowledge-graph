@@ -1,4 +1,4 @@
-# @knowledge-graph/contracts
+# @caeher/knowledge-graph-contracts
 
 Errores estandarizados, validación de entradas compatible con Standard Schema y utilidades
 de configuración compartidas por el núcleo y los providers. Sin dependencias en drivers
@@ -63,7 +63,7 @@ paquete, amplíe `ProviderCategoryCapabilityMapAugmentation` mediante augmentaci
 módulo:
 
 ```ts
-declare module '@knowledge-graph/contracts' {
+declare module '@caeher/knowledge-graph-contracts' {
   interface ProviderCategoryCapabilityMapAugmentation {
     readonly 'my-category': 'cap-a' | 'cap-b';
   }
@@ -100,7 +100,7 @@ archivo o de un repositorio (`file`, `module`, `class`, `interface`, `function`,
 reexportaciones. Las llamadas o herencias que no puedan resolverse con certeza
 quedan sin `targetId`: no se asignan por coincidencia de nombre.
 
-Implementación de referencia en `@knowledge-graph/provider-tree-sitter`.
+Implementación de referencia en `@caeher/knowledge-graph-provider-tree-sitter`.
 
 ## Parsers documentales (`DocumentParserProvider`)
 
@@ -132,7 +132,7 @@ métricas sin acoplar SQL, Cypher ni motores concretos. Todas las operaciones re
   lanzan `KnowledgeGraphUnsupportedCapabilityError`.
 
 El contrato se comprueba con `testProvider('graph-storage', …)` de
-`@knowledge-graph/testing`,
+`@caeher/knowledge-graph-testing`,
 no en este paquete, para mantener `contracts` libre de dependencias de prueba pesadas.
 
 ## Almacenamiento vectorial (`VectorStorageProvider`)
@@ -158,7 +158,7 @@ Cada colección fija `model`, `dimensions`, `metric` (`cosine`, `dot`, `euclidea
   `pre-filter`, `post-filter` y `strong-consistency`.
 
 El contrato se comprueba con `testProvider('vector-storage', …)` de
-`@knowledge-graph/testing`.
+`@caeher/knowledge-graph-testing`.
 
 ## Embeddings (`EmbeddingProvider`)
 
@@ -173,7 +173,7 @@ Contrato portable para generar vectores sin acoplar OpenAI, Ollama u otros SDK.
   pruebas sin red.
 
 El contrato se comprueba con `testProvider('embedding', …)` de
-`@knowledge-graph/testing`.
+`@caeher/knowledge-graph-testing`.
 
 ## Modelos de lenguaje (`LlmProvider`)
 
@@ -191,7 +191,7 @@ tokens sin acoplar OpenAI, Ollama u otros SDK.
 - {@link LlmInvocationBudgetTracker} limita llamadas y tokens por ejecución.
 - {@link createRecordedLlmProvider} ofrece respuestas grabadas deterministas para pruebas.
 
-El núcleo expone {@link invokeStructuredLlm} en `@knowledge-graph/core` para validar,
+El núcleo expone {@link invokeStructuredLlm} en `@caeher/knowledge-graph-core` para validar,
 reintentar reparaciones acotadas y rechazar evidencia no presente en el texto fuente antes
 de devolver un valor al pipeline.
 
@@ -204,7 +204,7 @@ Contrato portable para menciones con tipo, confianza, rango en el chunk y proced
 - Tipos admitidos: `person`, `organization`, `location`, `technology`, `concept`.
 - Capacidades declaradas (`EntityCapability`): `dictionary`, `rules`, `llm` y `composite`.
 
-Las implementaciones viven en `@knowledge-graph/provider-entities`.
+Las implementaciones viven en `@caeher/knowledge-graph-provider-entities`.
 
 ## Relaciones (`RelationshipProvider`)
 
@@ -216,7 +216,7 @@ opcional y procedencia documental (provider + método + chunk).
 - Capacidades declaradas (`RelationshipCapability`): `dictionary`, `rules`,
   `llm`, `structural` y `composite`.
 
-El motor de consolidación, umbrales y poda vive en `@knowledge-graph/core`
+El motor de consolidación, umbrales y poda vive en `@caeher/knowledge-graph-core`
 (`createRelationshipEngine`, `createRelationshipExtractionStage`).
 
 ## Análisis (`AnalyticsProvider`)
@@ -229,7 +229,7 @@ anotaciones separadas del modelo (`properties`).
 - Capacidades: `degree`, `pagerank`, `betweenness`, `betweenness-sampling`,
   `closeness`, `eigenvector`.
 
-Implementación de referencia en `@knowledge-graph/provider-analytics`.
+Implementación de referencia en `@caeher/knowledge-graph-provider-analytics`.
 
 ## Comunidades (`CommunityProvider`)
 
@@ -246,7 +246,7 @@ coordenadas de layout.
 - El resultado incluye asignación, métricas opcionales, jerarquía opcional
   (`parentId`, `level`), parámetros usados y huella del grafo.
 
-Implementación de referencia en `@knowledge-graph/provider-communities`.
+Implementación de referencia en `@caeher/knowledge-graph-provider-communities`.
 El núcleo expone `graph.detectCommunities()` para persistir la partición y
 emitir `community:detected`.
 
@@ -264,9 +264,9 @@ aislar datos por `workspace.root`.
   recomputo (con registro) si la caché falla al leer o escribir.
 
 El contrato se comprueba con `testProvider('cache', …)` de
-`@knowledge-graph/testing`.
+`@caeher/knowledge-graph-testing`.
 
 ## Dependencias
 
-Depende de `@knowledge-graph/graph-model` solo para tipos JSON en serialización segura.
+Depende de `@caeher/knowledge-graph-graph-model` solo para tipos JSON en serialización segura.
 No importa providers, storage ni adapters (ADR 0001).

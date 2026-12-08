@@ -1,7 +1,7 @@
 /* global document */
-import { normalizeGraphSnapshotInput } from '@knowledge-graph/graph-model';
-import { createGraphView } from '@knowledge-graph/graph-view';
-import { createInteractionController } from '@knowledge-graph/interaction-controller';
+import { normalizeGraphSnapshotInput } from '@caeher/knowledge-graph-graph-model';
+import { createGraphView } from '@caeher/knowledge-graph-graph-view';
+import { createInteractionController } from '@caeher/knowledge-graph-interaction-controller';
 
 import { createSvgAdapter } from './svg-adapter.js';
 

@@ -1,4 +1,4 @@
-import type { JsonObject } from '@knowledge-graph/graph-model';
+import type { JsonObject } from '@caeher/knowledge-graph-graph-model';
 import type { PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api.js';
 
 const MAX_OUTLINE_ITEMS = 5_000;

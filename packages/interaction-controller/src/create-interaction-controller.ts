@@ -1,9 +1,12 @@
-import type { Community, GraphSnapshot } from '@knowledge-graph/graph-model';
+import type {
+  Community,
+  GraphSnapshot,
+} from '@caeher/knowledge-graph-graph-model';
 import {
   createSnapshotGraphQuerySource,
   expandNeighborhood,
   type GraphQuerySource,
-} from '@knowledge-graph/query-engine';
+} from '@caeher/knowledge-graph-query-engine';
 
 import { DEFAULT_INTERACTION_STATE } from './defaults.js';
 import { shallowEqual } from './equals.js';

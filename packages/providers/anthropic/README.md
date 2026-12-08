@@ -1,12 +1,12 @@
-# @knowledge-graph/provider-anthropic
+# @caeher/knowledge-graph-provider-anthropic
 
 Provider `LlmProvider` para la API de mensajes de [Anthropic](https://docs.anthropic.com/).
 
 ## Uso
 
 ```ts
-import { createSecretRef } from '@knowledge-graph/contracts';
-import { createAnthropicLlmProvider } from '@knowledge-graph/provider-anthropic';
+import { createSecretRef } from '@caeher/knowledge-graph-contracts';
+import { createAnthropicLlmProvider } from '@caeher/knowledge-graph-provider-anthropic';
 
 const llm = createAnthropicLlmProvider({
   apiKey: createSecretRef(
@@ -29,5 +29,5 @@ Las pruebas de CI usan un servidor HTTP local. Para una verificación manual con
 ```powershell
 $env:KG_ANTHROPIC_LLM_LIVE = '1'
 $env:ANTHROPIC_API_KEY = '<tu-clave>'
-pnpm --filter @knowledge-graph/provider-anthropic test
+pnpm --filter @caeher/knowledge-graph-provider-anthropic test
 ```

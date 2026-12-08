@@ -1,4 +1,7 @@
-import type { LogLevel, LogLevelFilter } from '@knowledge-graph/contracts';
+import type {
+  LogLevel,
+  LogLevelFilter,
+} from '@caeher/knowledge-graph-contracts';
 
 const LOG_LEVEL_RANK: Record<LogLevel, number> = {
   debug: 10,

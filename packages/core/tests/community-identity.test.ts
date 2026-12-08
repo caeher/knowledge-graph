@@ -1,7 +1,7 @@
 import {
   normalizeCommunityInput,
   type Community,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import { describe, expect, it } from 'vitest';
 
 import { matchCommunityIdentities } from '../src/index.js';

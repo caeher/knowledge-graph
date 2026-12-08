@@ -2,7 +2,7 @@ import type {
   ParsedLink,
   ParsedTag,
   SourceTextRange,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { parseWikilinkTarget } from './parse-wikilink-target.js';
 

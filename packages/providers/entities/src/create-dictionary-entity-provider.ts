@@ -5,7 +5,7 @@ import {
   type ExtractEntitiesOptions,
   type ExtractEntitiesResult,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { buildEntityDictionaryIndex } from './entity-dictionary-index.js';
 import type { EntityDictionaryEntry } from './entity-dictionary-types.js';

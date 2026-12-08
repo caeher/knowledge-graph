@@ -1,10 +1,13 @@
-# @knowledge-graph/plugin-system
+# @caeher/knowledge-graph-plugin-system
 
 Amplía un grafo con paquetes externos, sin modificar el núcleo.
 
 ```ts
-import { createKnowledgeGraph } from '@knowledge-graph/core';
-import { definePlugin, loadPlugins } from '@knowledge-graph/plugin-system';
+import { createKnowledgeGraph } from '@caeher/knowledge-graph';
+import {
+  definePlugin,
+  loadPlugins,
+} from '@caeher/knowledge-graph-plugin-system';
 
 const people = definePlugin({
   name: 'people',

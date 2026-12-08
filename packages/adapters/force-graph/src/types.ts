@@ -3,12 +3,12 @@ import type {
   GraphAdapter,
   NodeEmphasis,
   SnapshotStore,
-} from '@knowledge-graph/adapter-core';
+} from '@caeher/knowledge-graph-adapter-core';
 import type {
   GraphViewEdge,
   GraphViewNode,
   GraphViewPosition,
-} from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-graph-view';
 
 /** La biblioteca escribe en este objeto: es el mismo mientras el nodo exista. */
 export interface ForceGraphNode {

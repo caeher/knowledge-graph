@@ -1,12 +1,12 @@
-import { KnowledgeGraphConfigurationError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphConfigurationError } from '@caeher/knowledge-graph-contracts';
 import type {
   EdgeInput,
   EdgeTypeDefinition,
   GraphTypeRegistry,
   NodeInput,
   NodeTypeDefinition,
-} from '@knowledge-graph/graph-model';
-import type { AnyStageDefinition } from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-graph-model';
+import type { AnyStageDefinition } from '@caeher/knowledge-graph-pipeline';
 
 /** Retira lo registrado. Llamarla más de una vez no tiene efecto. */
 export type RemoveExtension = () => void;

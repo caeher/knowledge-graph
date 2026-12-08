@@ -1,4 +1,4 @@
-import { KnowledgeGraphCancelledError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphCancelledError } from '@caeher/knowledge-graph-contracts';
 
 export class ProcessingTimeoutError extends Error {}
 

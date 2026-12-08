@@ -1,10 +1,10 @@
-import type { GraphView } from '@knowledge-graph/graph-view';
+import type { GraphView } from '@caeher/knowledge-graph-graph-view';
 import {
   CLIENT_SCENARIOS,
   createScenarioController,
   type MountProbe,
   type ProbeInputs,
-} from '@knowledge-graph/integration-scenarios';
+} from '@caeher/knowledge-graph-integration-scenarios';
 import { mount, unmount } from 'svelte';
 import type { Readable } from 'svelte/store';
 import { describe, expect, it } from 'vitest';

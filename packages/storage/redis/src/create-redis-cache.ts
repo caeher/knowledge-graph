@@ -8,7 +8,7 @@ import {
   type ProcessingContext,
   type ProviderLogger,
   type SecretRef,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { decodeCacheValue, encodeCacheValue } from './encode-value.js';
 import { createRedisConnection, type RedisClientLike } from './redis-client.js';

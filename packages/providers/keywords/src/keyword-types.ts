@@ -1,4 +1,4 @@
-import type { SourceTextRange } from '@knowledge-graph/contracts';
+import type { SourceTextRange } from '@caeher/knowledge-graph-contracts';
 
 /** Método de extracción empleado para puntuar el término. */
 export type KeywordExtractionMethod = 'tf-idf' | 'yake';

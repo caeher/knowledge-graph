@@ -1,4 +1,4 @@
-import type { ViewGraph } from '@knowledge-graph/adapter-graphology';
+import type { ViewGraph } from '@caeher/knowledge-graph-adapter-graphology';
 
 const CURVATURE_STEP = 0.35;
 

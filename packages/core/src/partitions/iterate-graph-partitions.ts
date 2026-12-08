@@ -2,8 +2,8 @@ import {
   KnowledgeGraphConfigurationError,
   type GraphStorageProvider,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
-import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { GraphEdge, GraphNode } from '@caeher/knowledge-graph-graph-model';
 
 const PAGE_SIZE = 256;
 const DEFAULT_MAX_NODES = 10_000;

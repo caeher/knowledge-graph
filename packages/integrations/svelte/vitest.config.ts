@@ -5,7 +5,10 @@ import { defineConfig } from 'vitest/config';
 
 const root = import.meta.dirname;
 const alias = {
-  '@knowledge-graph/integration-svelte': path.resolve(root, 'src/index.ts'),
+  '@caeher/knowledge-graph-integration-svelte': path.resolve(
+    root,
+    'src/index.ts',
+  ),
 };
 
 // Svelte tiene una implementación para el navegador y otra para el servidor.

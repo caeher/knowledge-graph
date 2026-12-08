@@ -2,7 +2,7 @@ import {
   createInMemoryCache,
   createInMemoryGraphStorage,
   createInMemoryVectorStorage,
-} from '@knowledge-graph/memory-engine';
+} from '@caeher/knowledge-graph-memory-engine';
 
 import type { ProviderRegistry } from './provider-registry-types.js';
 

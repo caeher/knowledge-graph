@@ -1,4 +1,4 @@
-# @knowledge-graph/serializer-gexf
+# @caeher/knowledge-graph-serializer-gexf
 
 Importación y exportación GEXF 1.2 (Gephi, NetworkX) con `viz:position`,
 `viz:color` y `viz:size` opcionales. El parser XML no resuelve DTDs ni

@@ -5,7 +5,7 @@ import type {
   JsonObject,
   JsonValue,
   Provenance,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { GraphsonSerializationError } from './errors.js';
 import { typed, wrapJsonValue } from './typed.js';

@@ -3,7 +3,7 @@ import {
   type CommunityInput,
   type GraphSnapshot,
   type JsonValue,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { parseCsv, rowsToObjects } from './csv.js';
 import {

@@ -2,7 +2,7 @@ import type {
   CodeReference,
   CodeSymbol,
   ParseCodeRepositoryResult,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import {
   GOLD_CODE_RELATIONS,

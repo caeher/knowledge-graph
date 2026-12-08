@@ -3,15 +3,15 @@ import type {
   JsonValue,
   ProcessingContext,
   Provider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   serializeCanonicalJson,
   sha256Hex,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import {
   PIPELINE_STAGE_CACHE_NAMESPACE,
   pipelineDocumentCacheTag,
-} from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-pipeline';
 
 import { providerCacheIdentity } from './provider-cache-identity.js';
 

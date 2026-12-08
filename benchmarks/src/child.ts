@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { createKnowledgeGraph } from '@knowledge-graph/core';
+import { createKnowledgeGraph } from '@caeher/knowledge-graph';
 
 import { runCase, type CaseSpec } from './cases.js';
 import type { Measurement } from './results.js';

@@ -1,4 +1,4 @@
-# @knowledge-graph/e2e
+# @caeher/knowledge-graph-e2e
 
 Corpus de referencia y pruebas end-to-end de calidad de extracción. Detectan
 regresiones en entidades, relaciones y resolución, no solo errores de ejecución.

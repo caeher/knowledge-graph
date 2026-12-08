@@ -1,4 +1,4 @@
-import type { Community } from '@knowledge-graph/graph-model';
+import type { Community } from '@caeher/knowledge-graph-graph-model';
 
 export const COMMUNITY_MATCH_THRESHOLD = 0.5;
 

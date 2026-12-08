@@ -1,7 +1,7 @@
 import {
   normalizeGraphSnapshotInput,
   type GraphSnapshot,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 export const SAMPLE_NOW = '2026-01-01T00:00:00.000Z';
 

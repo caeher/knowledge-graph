@@ -3,7 +3,7 @@ import {
   type LayoutGraphEdge,
   type LayoutGraphNode,
   type ParsedDocument,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   normalizeEdgeInput,
   normalizeGraphSnapshotInput,
@@ -11,7 +11,7 @@ import {
   type GraphEdge,
   type GraphNode,
   type GraphSnapshot,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 /** Texto breve con personas, lugares, acentos, pares sustitutos y varios párrafos. */
 export const SAMPLE_TEXT = `Ada Lovelace trabajó con Charles Babbage en Londres. La máquina analítica de Babbage inspiró sus notas.

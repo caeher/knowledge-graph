@@ -1,4 +1,4 @@
-import type { ParsedBlock } from '@knowledge-graph/contracts';
+import type { ParsedBlock } from '@caeher/knowledge-graph-contracts';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 

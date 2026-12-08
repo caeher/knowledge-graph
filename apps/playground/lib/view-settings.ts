@@ -1,10 +1,13 @@
-import type { GraphEdge, ProvenanceOrigin } from '@knowledge-graph/graph-model';
+import type {
+  GraphEdge,
+  ProvenanceOrigin,
+} from '@caeher/knowledge-graph-graph-model';
 import {
   createGraphView,
   type GraphView,
   type GraphViewTheme,
-} from '@knowledge-graph/graph-view';
-import type { InteractionProjection } from '@knowledge-graph/interaction-controller';
+} from '@caeher/knowledge-graph-graph-view';
+import type { InteractionProjection } from '@caeher/knowledge-graph-interaction-controller';
 
 export const RENDERERS = {
   cytoscape: 'Cytoscape',

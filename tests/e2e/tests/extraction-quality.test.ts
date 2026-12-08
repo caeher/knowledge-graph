@@ -1,8 +1,8 @@
-import type { VectorStorageProvider } from '@knowledge-graph/contracts';
+import type { VectorStorageProvider } from '@caeher/knowledge-graph-contracts';
 import {
   createSemanticEntityResolutionProvider,
   measureEntityResolutionEvaluation,
-} from '@knowledge-graph/provider-entity-resolution';
+} from '@caeher/knowledge-graph-provider-entity-resolution';
 import { describe, expect, it, vi } from 'vitest';
 
 import {

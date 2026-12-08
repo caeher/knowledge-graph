@@ -3,7 +3,7 @@ import type {
   ParsedLink,
   ParsedTag,
   SourceTextRange,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { scanWikilinksAndTagsInSegment } from './scan-inline-markup.js';
 

@@ -5,7 +5,7 @@ import {
   type ExtractRelationshipsResult,
   type ProcessingContext,
   type RelationshipProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import {
   compileDeclarativeRule,

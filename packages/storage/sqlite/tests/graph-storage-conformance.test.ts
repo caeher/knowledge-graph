@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { testProvider } from '@knowledge-graph/testing/vitest';
+import { testProvider } from '@caeher/knowledge-graph-testing/vitest';
 
 import { createSqliteGraphStorage } from '../src/index.js';
 

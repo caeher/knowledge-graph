@@ -1,5 +1,5 @@
-import type { SourceTextRange } from '@knowledge-graph/contracts';
-import { deriveChunkId } from '@knowledge-graph/graph-model';
+import type { SourceTextRange } from '@caeher/knowledge-graph-contracts';
+import { deriveChunkId } from '@caeher/knowledge-graph-graph-model';
 
 import type { DocumentChunk } from './chunking-types.js';
 

@@ -1,7 +1,7 @@
 import type {
   LayoutProvider as AnyLayoutProvider,
   ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type {
   GraphLayout,

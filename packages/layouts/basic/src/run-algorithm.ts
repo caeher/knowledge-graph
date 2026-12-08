@@ -1,4 +1,4 @@
-import type { JsonObject } from '@knowledge-graph/graph-model';
+import type { JsonObject } from '@caeher/knowledge-graph-graph-model';
 
 import { circularLayout } from './algorithms/circular.js';
 import {

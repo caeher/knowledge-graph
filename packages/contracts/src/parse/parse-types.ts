@@ -1,4 +1,4 @@
-import type { JsonObject } from '@knowledge-graph/graph-model';
+import type { JsonObject } from '@caeher/knowledge-graph-graph-model';
 
 import type { SourceDocumentOrigin } from '../source/source-types.js';
 

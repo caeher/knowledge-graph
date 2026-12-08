@@ -2,7 +2,7 @@ import type {
   ExtractRelationshipsResult,
   RelationshipEntityRef,
   RelationshipMention,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { pairKey } from './cooccurrence-corpus.js';
 import type {

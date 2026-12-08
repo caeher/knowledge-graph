@@ -38,118 +38,118 @@ importers:
 
   apps/playground:
     dependencies:
-      '@knowledge-graph/adapter-core':
+      '@caeher/knowledge-graph-adapter-core':
         specifier: workspace:*
         version: link:../../packages/adapters/core
-      '@knowledge-graph/adapter-cytoscape':
+      '@caeher/knowledge-graph-adapter-cytoscape':
         specifier: workspace:*
         version: link:../../packages/adapters/cytoscape
-      '@knowledge-graph/adapter-d3':
+      '@caeher/knowledge-graph-adapter-d3':
         specifier: workspace:*
         version: link:../../packages/adapters/d3
-      '@knowledge-graph/adapter-graphology':
+      '@caeher/knowledge-graph-adapter-graphology':
         specifier: workspace:*
         version: link:../../packages/adapters/graphology
-      '@knowledge-graph/adapter-sigma':
+      '@caeher/knowledge-graph-adapter-sigma':
         specifier: workspace:*
         version: link:../../packages/adapters/sigma
-      '@knowledge-graph/adapter-three':
+      '@caeher/knowledge-graph-adapter-three':
         specifier: workspace:*
         version: link:../../packages/adapters/three
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../packages/core
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../packages/graph-model
-      '@knowledge-graph/graph-view':
+      '@caeher/knowledge-graph-graph-view':
         specifier: workspace:*
         version: link:../../packages/graph-view
-      '@knowledge-graph/interaction-controller':
+      '@caeher/knowledge-graph-interaction-controller':
         specifier: workspace:*
         version: link:../../packages/interaction-controller
-      '@knowledge-graph/layout-basic':
+      '@caeher/knowledge-graph-layout-basic':
         specifier: workspace:*
         version: link:../../packages/layouts/basic
-      '@knowledge-graph/layout-d3-force':
+      '@caeher/knowledge-graph-layout-d3-force':
         specifier: workspace:*
         version: link:../../packages/layouts/d3-force
-      '@knowledge-graph/layout-force-atlas2':
+      '@caeher/knowledge-graph-layout-force-atlas2':
         specifier: workspace:*
         version: link:../../packages/layouts/force-atlas2
-      '@knowledge-graph/layout-fruchterman-reingold':
+      '@caeher/knowledge-graph-layout-fruchterman-reingold':
         specifier: workspace:*
         version: link:../../packages/layouts/fruchterman-reingold
-      '@knowledge-graph/provider-analytics':
+      '@caeher/knowledge-graph-provider-analytics':
         specifier: workspace:*
         version: link:../../packages/providers/analytics
-      '@knowledge-graph/provider-anthropic':
+      '@caeher/knowledge-graph-provider-anthropic':
         specifier: workspace:*
         version: link:../../packages/providers/anthropic
-      '@knowledge-graph/provider-chunking':
+      '@caeher/knowledge-graph-provider-chunking':
         specifier: workspace:*
         version: link:../../packages/providers/chunking
-      '@knowledge-graph/provider-communities':
+      '@caeher/knowledge-graph-provider-communities':
         specifier: workspace:*
         version: link:../../packages/providers/communities
-      '@knowledge-graph/provider-entities':
+      '@caeher/knowledge-graph-provider-entities':
         specifier: workspace:*
         version: link:../../packages/providers/entities
-      '@knowledge-graph/provider-gemini':
+      '@caeher/knowledge-graph-provider-gemini':
         specifier: workspace:*
         version: link:../../packages/providers/gemini
-      '@knowledge-graph/provider-ollama':
+      '@caeher/knowledge-graph-provider-ollama':
         specifier: workspace:*
         version: link:../../packages/providers/ollama
-      '@knowledge-graph/provider-openai':
+      '@caeher/knowledge-graph-provider-openai':
         specifier: workspace:*
         version: link:../../packages/providers/openai
-      '@knowledge-graph/provider-parser-docx':
+      '@caeher/knowledge-graph-provider-parser-docx':
         specifier: workspace:*
         version: link:../../packages/providers/parser-docx
-      '@knowledge-graph/provider-parser-html':
+      '@caeher/knowledge-graph-provider-parser-html':
         specifier: workspace:*
         version: link:../../packages/providers/parser-html
-      '@knowledge-graph/provider-parser-markdown':
+      '@caeher/knowledge-graph-provider-parser-markdown':
         specifier: workspace:*
         version: link:../../packages/providers/parser-markdown
-      '@knowledge-graph/provider-parser-pdf':
+      '@caeher/knowledge-graph-provider-parser-pdf':
         specifier: workspace:*
         version: link:../../packages/providers/parser-pdf
-      '@knowledge-graph/provider-relationships':
+      '@caeher/knowledge-graph-provider-relationships':
         specifier: workspace:*
         version: link:../../packages/providers/relationships
-      '@knowledge-graph/provider-retrieval':
+      '@caeher/knowledge-graph-provider-retrieval':
         specifier: workspace:*
         version: link:../../packages/providers/retrieval
-      '@knowledge-graph/serializer-gexf':
+      '@caeher/knowledge-graph-serializer-gexf':
         specifier: workspace:*
         version: link:../../packages/serializers/gexf
-      '@knowledge-graph/serializer-graphml':
+      '@caeher/knowledge-graph-serializer-graphml':
         specifier: workspace:*
         version: link:../../packages/serializers/graphml
-      '@knowledge-graph/storage-chroma':
+      '@caeher/knowledge-graph-storage-chroma':
         specifier: workspace:*
         version: link:../../packages/storage/chroma
-      '@knowledge-graph/storage-neo4j':
+      '@caeher/knowledge-graph-storage-neo4j':
         specifier: workspace:*
         version: link:../../packages/storage/neo4j
-      '@knowledge-graph/storage-pgvector':
+      '@caeher/knowledge-graph-storage-pgvector':
         specifier: workspace:*
         version: link:../../packages/storage/pgvector
-      '@knowledge-graph/storage-postgres':
+      '@caeher/knowledge-graph-storage-postgres':
         specifier: workspace:*
         version: link:../../packages/storage/postgres
-      '@knowledge-graph/storage-qdrant':
+      '@caeher/knowledge-graph-storage-qdrant':
         specifier: workspace:*
         version: link:../../packages/storage/qdrant
-      '@knowledge-graph/storage-sqlite':
+      '@caeher/knowledge-graph-storage-sqlite':
         specifier: workspace:*
         version: link:../../packages/storage/sqlite
-      '@knowledge-graph/workers':
+      '@caeher/knowledge-graph-workers':
         specifier: workspace:*
         version: link:../../packages/workers
       '@sigma/edge-curve':
@@ -228,55 +228,55 @@ importers:
 
   benchmarks:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../packages/contracts
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../packages/core
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../packages/graph-model
-      '@knowledge-graph/layout-basic':
+      '@caeher/knowledge-graph-layout-basic':
         specifier: workspace:*
         version: link:../packages/layouts/basic
-      '@knowledge-graph/layout-d3-force':
+      '@caeher/knowledge-graph-layout-d3-force':
         specifier: workspace:*
         version: link:../packages/layouts/d3-force
-      '@knowledge-graph/layout-force-atlas2':
+      '@caeher/knowledge-graph-layout-force-atlas2':
         specifier: workspace:*
         version: link:../packages/layouts/force-atlas2
-      '@knowledge-graph/layout-fruchterman-reingold':
+      '@caeher/knowledge-graph-layout-fruchterman-reingold':
         specifier: workspace:*
         version: link:../packages/layouts/fruchterman-reingold
-      '@knowledge-graph/provider-analytics':
+      '@caeher/knowledge-graph-provider-analytics':
         specifier: workspace:*
         version: link:../packages/providers/analytics
-      '@knowledge-graph/provider-communities':
+      '@caeher/knowledge-graph-provider-communities':
         specifier: workspace:*
         version: link:../packages/providers/communities
-      '@knowledge-graph/provider-entities':
+      '@caeher/knowledge-graph-provider-entities':
         specifier: workspace:*
         version: link:../packages/providers/entities
-      '@knowledge-graph/storage-chroma':
+      '@caeher/knowledge-graph-storage-chroma':
         specifier: workspace:*
         version: link:../packages/storage/chroma
-      '@knowledge-graph/storage-memory':
+      '@caeher/knowledge-graph-storage-memory':
         specifier: workspace:*
         version: link:../packages/storage/memory
-      '@knowledge-graph/storage-neo4j':
+      '@caeher/knowledge-graph-storage-neo4j':
         specifier: workspace:*
         version: link:../packages/storage/neo4j
-      '@knowledge-graph/storage-pgvector':
+      '@caeher/knowledge-graph-storage-pgvector':
         specifier: workspace:*
         version: link:../packages/storage/pgvector
-      '@knowledge-graph/storage-postgres':
+      '@caeher/knowledge-graph-storage-postgres':
         specifier: workspace:*
         version: link:../packages/storage/postgres
-      '@knowledge-graph/storage-qdrant':
+      '@caeher/knowledge-graph-storage-qdrant':
         specifier: workspace:*
         version: link:../packages/storage/qdrant
-      '@knowledge-graph/storage-sqlite':
+      '@caeher/knowledge-graph-storage-sqlite':
         specifier: workspace:*
         version: link:../packages/storage/sqlite
       '@testcontainers/neo4j':
@@ -301,16 +301,16 @@ importers:
 
   examples/code-analysis:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../packages/core
-      '@knowledge-graph/provider-analytics':
+      '@caeher/knowledge-graph-provider-analytics':
         specifier: workspace:*
         version: link:../../packages/providers/analytics
-      '@knowledge-graph/provider-tree-sitter':
+      '@caeher/knowledge-graph-provider-tree-sitter':
         specifier: workspace:*
         version: link:../../packages/providers/tree-sitter
     devDependencies:
@@ -326,10 +326,10 @@ importers:
 
   examples/custom-vector-storage:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../packages/testing
     devDependencies:
@@ -342,22 +342,22 @@ importers:
 
   examples/graphrag:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../packages/core
-      '@knowledge-graph/provider-chunking':
+      '@caeher/knowledge-graph-provider-chunking':
         specifier: workspace:*
         version: link:../../packages/providers/chunking
-      '@knowledge-graph/provider-entities':
+      '@caeher/knowledge-graph-provider-entities':
         specifier: workspace:*
         version: link:../../packages/providers/entities
-      '@knowledge-graph/provider-parser-markdown':
+      '@caeher/knowledge-graph-provider-parser-markdown':
         specifier: workspace:*
         version: link:../../packages/providers/parser-markdown
-      '@knowledge-graph/provider-retrieval':
+      '@caeher/knowledge-graph-provider-retrieval':
         specifier: workspace:*
         version: link:../../packages/providers/retrieval
     devDependencies:
@@ -373,19 +373,19 @@ importers:
 
   examples/incremental-sync:
     dependencies:
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../packages/core
-      '@knowledge-graph/provider-entities':
+      '@caeher/knowledge-graph-provider-entities':
         specifier: workspace:*
         version: link:../../packages/providers/entities
-      '@knowledge-graph/provider-parser-markdown':
+      '@caeher/knowledge-graph-provider-parser-markdown':
         specifier: workspace:*
         version: link:../../packages/providers/parser-markdown
-      '@knowledge-graph/provider-source-filesystem':
+      '@caeher/knowledge-graph-provider-source-filesystem':
         specifier: workspace:*
         version: link:../../packages/providers/source-filesystem
-      '@knowledge-graph/storage-sqlite':
+      '@caeher/knowledge-graph-storage-sqlite':
         specifier: workspace:*
         version: link:../../packages/storage/sqlite
     devDependencies:
@@ -401,7 +401,7 @@ importers:
 
   examples/manual-graph:
     dependencies:
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:
@@ -417,16 +417,16 @@ importers:
 
   examples/obsidian-notes:
     dependencies:
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../packages/core
-      '@knowledge-graph/provider-parser-markdown':
+      '@caeher/knowledge-graph-provider-parser-markdown':
         specifier: workspace:*
         version: link:../../packages/providers/parser-markdown
-      '@knowledge-graph/provider-relationships':
+      '@caeher/knowledge-graph-provider-relationships':
         specifier: workspace:*
         version: link:../../packages/providers/relationships
-      '@knowledge-graph/provider-source-filesystem':
+      '@caeher/knowledge-graph-provider-source-filesystem':
         specifier: workspace:*
         version: link:../../packages/providers/source-filesystem
     devDependencies:
@@ -442,19 +442,19 @@ importers:
 
   examples/plugin-glossary:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../packages/core
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../packages/graph-model
-      '@knowledge-graph/pipeline':
+      '@caeher/knowledge-graph-pipeline':
         specifier: workspace:*
         version: link:../../packages/pipeline
-      '@knowledge-graph/plugin-system':
+      '@caeher/knowledge-graph-plugin-system':
         specifier: workspace:*
         version: link:../../packages/plugin-system
     devDependencies:
@@ -467,13 +467,13 @@ importers:
 
   examples/vanilla:
     dependencies:
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../packages/graph-model
-      '@knowledge-graph/graph-view':
+      '@caeher/knowledge-graph-graph-view':
         specifier: workspace:*
         version: link:../../packages/graph-view
-      '@knowledge-graph/interaction-controller':
+      '@caeher/knowledge-graph-interaction-controller':
         specifier: workspace:*
         version: link:../../packages/interaction-controller
     devDependencies:
@@ -489,25 +489,25 @@ importers:
 
   examples/vector-databases:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../packages/core
-      '@knowledge-graph/provider-parser-markdown':
+      '@caeher/knowledge-graph-provider-parser-markdown':
         specifier: workspace:*
         version: link:../../packages/providers/parser-markdown
-      '@knowledge-graph/storage-chroma':
+      '@caeher/knowledge-graph-storage-chroma':
         specifier: workspace:*
         version: link:../../packages/storage/chroma
-      '@knowledge-graph/storage-memory':
+      '@caeher/knowledge-graph-storage-memory':
         specifier: workspace:*
         version: link:../../packages/storage/memory
-      '@knowledge-graph/storage-pgvector':
+      '@caeher/knowledge-graph-storage-pgvector':
         specifier: workspace:*
         version: link:../../packages/storage/pgvector
-      '@knowledge-graph/storage-qdrant':
+      '@caeher/knowledge-graph-storage-qdrant':
         specifier: workspace:*
         version: link:../../packages/storage/qdrant
     devDependencies:
@@ -529,13 +529,13 @@ importers:
 
   packages/adapters/core:
     dependencies:
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
-      '@knowledge-graph/graph-view':
+      '@caeher/knowledge-graph-graph-view':
         specifier: workspace:*
         version: link:../../graph-view
-      '@knowledge-graph/interaction-controller':
+      '@caeher/knowledge-graph-interaction-controller':
         specifier: workspace:*
         version: link:../../interaction-controller
     devDependencies:
@@ -548,10 +548,10 @@ importers:
 
   packages/adapters/cytoscape:
     dependencies:
-      '@knowledge-graph/adapter-core':
+      '@caeher/knowledge-graph-adapter-core':
         specifier: workspace:*
         version: link:../core
-      '@knowledge-graph/graph-view':
+      '@caeher/knowledge-graph-graph-view':
         specifier: workspace:*
         version: link:../../graph-view
     devDependencies:
@@ -570,10 +570,10 @@ importers:
 
   packages/adapters/d3:
     dependencies:
-      '@knowledge-graph/adapter-core':
+      '@caeher/knowledge-graph-adapter-core':
         specifier: workspace:*
         version: link:../core
-      '@knowledge-graph/graph-view':
+      '@caeher/knowledge-graph-graph-view':
         specifier: workspace:*
         version: link:../../graph-view
     devDependencies:
@@ -607,10 +607,10 @@ importers:
 
   packages/adapters/force-graph:
     dependencies:
-      '@knowledge-graph/adapter-core':
+      '@caeher/knowledge-graph-adapter-core':
         specifier: workspace:*
         version: link:../core
-      '@knowledge-graph/graph-view':
+      '@caeher/knowledge-graph-graph-view':
         specifier: workspace:*
         version: link:../../graph-view
     devDependencies:
@@ -644,13 +644,13 @@ importers:
 
   packages/adapters/graphology:
     dependencies:
-      '@knowledge-graph/adapter-core':
+      '@caeher/knowledge-graph-adapter-core':
         specifier: workspace:*
         version: link:../core
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
-      '@knowledge-graph/graph-view':
+      '@caeher/knowledge-graph-graph-view':
         specifier: workspace:*
         version: link:../../graph-view
     devDependencies:
@@ -672,10 +672,10 @@ importers:
 
   packages/adapters/react-flow:
     dependencies:
-      '@knowledge-graph/adapter-core':
+      '@caeher/knowledge-graph-adapter-core':
         specifier: workspace:*
         version: link:../core
-      '@knowledge-graph/graph-view':
+      '@caeher/knowledge-graph-graph-view':
         specifier: workspace:*
         version: link:../../graph-view
     devDependencies:
@@ -706,13 +706,13 @@ importers:
 
   packages/adapters/sigma:
     dependencies:
-      '@knowledge-graph/adapter-core':
+      '@caeher/knowledge-graph-adapter-core':
         specifier: workspace:*
         version: link:../core
-      '@knowledge-graph/adapter-graphology':
+      '@caeher/knowledge-graph-adapter-graphology':
         specifier: workspace:*
         version: link:../graphology
-      '@knowledge-graph/graph-view':
+      '@caeher/knowledge-graph-graph-view':
         specifier: workspace:*
         version: link:../../graph-view
     devDependencies:
@@ -740,10 +740,10 @@ importers:
 
   packages/adapters/three:
     dependencies:
-      '@knowledge-graph/adapter-core':
+      '@caeher/knowledge-graph-adapter-core':
         specifier: workspace:*
         version: link:../core
-      '@knowledge-graph/graph-view':
+      '@caeher/knowledge-graph-graph-view':
         specifier: workspace:*
         version: link:../../graph-view
     devDependencies:
@@ -765,7 +765,7 @@ importers:
 
   packages/contracts:
     dependencies:
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../graph-model
     devDependencies:
@@ -781,38 +781,38 @@ importers:
 
   packages/core:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@knowledge-graph/event-system':
+      '@caeher/knowledge-graph-event-system':
         specifier: workspace:*
         version: link:../event-system
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../graph-model
-      '@knowledge-graph/memory-engine':
+      '@caeher/knowledge-graph-memory-engine':
         specifier: workspace:*
         version: link:../memory-engine
-      '@knowledge-graph/pipeline':
+      '@caeher/knowledge-graph-pipeline':
         specifier: workspace:*
         version: link:../pipeline
-      '@knowledge-graph/query-engine':
+      '@caeher/knowledge-graph-query-engine':
         specifier: workspace:*
         version: link:../query-engine
     devDependencies:
-      '@knowledge-graph/provider-communities':
+      '@caeher/knowledge-graph-provider-communities':
         specifier: workspace:*
         version: link:../providers/communities
-      '@knowledge-graph/provider-keywords':
+      '@caeher/knowledge-graph-provider-keywords':
         specifier: workspace:*
         version: link:../providers/keywords
-      '@knowledge-graph/provider-parser-markdown':
+      '@caeher/knowledge-graph-provider-parser-markdown':
         specifier: workspace:*
         version: link:../providers/parser-markdown
-      '@knowledge-graph/storage-memory':
+      '@caeher/knowledge-graph-storage-memory':
         specifier: workspace:*
         version: link:../storage/memory
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../testing
       fast-check:
@@ -827,7 +827,7 @@ importers:
 
   packages/event-system:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../contracts
     devDependencies:
@@ -855,7 +855,7 @@ importers:
 
   packages/graph-view:
     dependencies:
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../graph-model
     devDependencies:
@@ -868,10 +868,10 @@ importers:
 
   packages/integrations/angular:
     dependencies:
-      '@knowledge-graph/graph-view':
+      '@caeher/knowledge-graph-graph-view':
         specifier: workspace:*
         version: link:../../graph-view
-      '@knowledge-graph/interaction-controller':
+      '@caeher/knowledge-graph-interaction-controller':
         specifier: workspace:*
         version: link:../../interaction-controller
     devDependencies:
@@ -890,10 +890,10 @@ importers:
       '@angular/platform-server':
         specifier: ^21.0.0
         version: 21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/compiler@21.2.27)(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)))(rxjs@7.8.2)
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
-      '@knowledge-graph/integration-scenarios':
+      '@caeher/knowledge-graph-integration-scenarios':
         specifier: workspace:*
         version: link:../scenarios
       jsdom:
@@ -914,14 +914,14 @@ importers:
 
   packages/integrations/react:
     dependencies:
-      '@knowledge-graph/graph-view':
+      '@caeher/knowledge-graph-graph-view':
         specifier: workspace:*
         version: link:../../graph-view
-      '@knowledge-graph/interaction-controller':
+      '@caeher/knowledge-graph-interaction-controller':
         specifier: workspace:*
         version: link:../../interaction-controller
     devDependencies:
-      '@knowledge-graph/integration-scenarios':
+      '@caeher/knowledge-graph-integration-scenarios':
         specifier: workspace:*
         version: link:../scenarios
       '@types/react':
@@ -948,10 +948,10 @@ importers:
 
   packages/integrations/scenarios:
     dependencies:
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
-      '@knowledge-graph/interaction-controller':
+      '@caeher/knowledge-graph-interaction-controller':
         specifier: workspace:*
         version: link:../../interaction-controller
     devDependencies:
@@ -961,17 +961,17 @@ importers:
 
   packages/integrations/svelte:
     dependencies:
-      '@knowledge-graph/graph-view':
+      '@caeher/knowledge-graph-graph-view':
         specifier: workspace:*
         version: link:../../graph-view
-      '@knowledge-graph/interaction-controller':
+      '@caeher/knowledge-graph-interaction-controller':
         specifier: workspace:*
         version: link:../../interaction-controller
     devDependencies:
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
-      '@knowledge-graph/integration-scenarios':
+      '@caeher/knowledge-graph-integration-scenarios':
         specifier: workspace:*
         version: link:../scenarios
       '@sveltejs/vite-plugin-svelte':
@@ -995,14 +995,14 @@ importers:
 
   packages/integrations/vue:
     dependencies:
-      '@knowledge-graph/graph-view':
+      '@caeher/knowledge-graph-graph-view':
         specifier: workspace:*
         version: link:../../graph-view
-      '@knowledge-graph/interaction-controller':
+      '@caeher/knowledge-graph-interaction-controller':
         specifier: workspace:*
         version: link:../../interaction-controller
     devDependencies:
-      '@knowledge-graph/integration-scenarios':
+      '@caeher/knowledge-graph-integration-scenarios':
         specifier: workspace:*
         version: link:../scenarios
       '@vue/server-renderer':
@@ -1023,10 +1023,10 @@ importers:
 
   packages/interaction-controller:
     dependencies:
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../graph-model
-      '@knowledge-graph/query-engine':
+      '@caeher/knowledge-graph-query-engine':
         specifier: workspace:*
         version: link:../query-engine
     devDependencies:
@@ -1039,17 +1039,17 @@ importers:
 
   packages/layouts/basic:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/event-system':
+      '@caeher/knowledge-graph-event-system':
         specifier: workspace:*
         version: link:../../event-system
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       typescript:
@@ -1061,17 +1061,17 @@ importers:
 
   packages/layouts/d3-force:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/layout-force-core':
+      '@caeher/knowledge-graph-layout-force-core':
         specifier: workspace:*
         version: link:../force-core
       d3-force-3d:
         specifier: ^3.0.6
         version: 3.0.8
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       typescript:
@@ -1083,14 +1083,14 @@ importers:
 
   packages/layouts/force-atlas2:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/layout-force-core':
+      '@caeher/knowledge-graph-layout-force-core':
         specifier: workspace:*
         version: link:../force-core
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       typescript:
@@ -1102,13 +1102,13 @@ importers:
 
   packages/layouts/force-core:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/event-system':
+      '@caeher/knowledge-graph-event-system':
         specifier: workspace:*
         version: link:../../event-system
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
@@ -1121,14 +1121,14 @@ importers:
 
   packages/layouts/fruchterman-reingold:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/layout-force-core':
+      '@caeher/knowledge-graph-layout-force-core':
         specifier: workspace:*
         version: link:../force-core
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       typescript:
@@ -1140,10 +1140,10 @@ importers:
 
   packages/memory-engine:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../graph-model
     devDependencies:
@@ -1156,20 +1156,20 @@ importers:
 
   packages/pipeline:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@knowledge-graph/event-system':
+      '@caeher/knowledge-graph-event-system':
         specifier: workspace:*
         version: link:../event-system
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../graph-model
     devDependencies:
-      '@knowledge-graph/storage-memory':
+      '@caeher/knowledge-graph-storage-memory':
         specifier: workspace:*
         version: link:../storage/memory
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../testing
       fast-check:
@@ -1184,22 +1184,22 @@ importers:
 
   packages/plugin-system:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../core
-      '@knowledge-graph/event-system':
+      '@caeher/knowledge-graph-event-system':
         specifier: workspace:*
         version: link:../event-system
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../graph-model
-      '@knowledge-graph/pipeline':
+      '@caeher/knowledge-graph-pipeline':
         specifier: workspace:*
         version: link:../pipeline
-      '@knowledge-graph/query-engine':
+      '@caeher/knowledge-graph-query-engine':
         specifier: workspace:*
         version: link:../query-engine
       semver:
@@ -1218,14 +1218,14 @@ importers:
 
   packages/providers/analytics:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       fast-check:
@@ -1240,14 +1240,14 @@ importers:
 
   packages/providers/anthropic:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/node':
@@ -1262,20 +1262,20 @@ importers:
 
   packages/providers/chunking:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
-      '@knowledge-graph/pipeline':
+      '@caeher/knowledge-graph-pipeline':
         specifier: workspace:*
         version: link:../../pipeline
     devDependencies:
-      '@knowledge-graph/provider-parser-markdown':
+      '@caeher/knowledge-graph-provider-parser-markdown':
         specifier: workspace:*
         version: link:../parser-markdown
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       fast-check:
@@ -1290,14 +1290,14 @@ importers:
 
   packages/providers/communities:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       fast-check:
@@ -1312,32 +1312,32 @@ importers:
 
   packages/providers/entities:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../core
-      '@knowledge-graph/pipeline':
+      '@caeher/knowledge-graph-pipeline':
         specifier: workspace:*
         version: link:../../pipeline
-      '@knowledge-graph/provider-chunking':
+      '@caeher/knowledge-graph-provider-chunking':
         specifier: workspace:*
         version: link:../chunking
     devDependencies:
-      '@knowledge-graph/event-system':
+      '@caeher/knowledge-graph-event-system':
         specifier: workspace:*
         version: link:../../event-system
-      '@knowledge-graph/provider-keywords':
+      '@caeher/knowledge-graph-provider-keywords':
         specifier: workspace:*
         version: link:../keywords
-      '@knowledge-graph/provider-parser-markdown':
+      '@caeher/knowledge-graph-provider-parser-markdown':
         specifier: workspace:*
         version: link:../parser-markdown
-      '@knowledge-graph/storage-memory':
+      '@caeher/knowledge-graph-storage-memory':
         specifier: workspace:*
         version: link:../../storage/memory
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       typescript:
@@ -1349,17 +1349,17 @@ importers:
 
   packages/providers/entity-resolution:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
-      '@knowledge-graph/storage-memory':
+      '@caeher/knowledge-graph-storage-memory':
         specifier: workspace:*
         version: link:../../storage/memory
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       fast-check:
@@ -1374,14 +1374,14 @@ importers:
 
   packages/providers/gemini:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/node':
@@ -1396,17 +1396,17 @@ importers:
 
   packages/providers/http:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/provider-keywords':
+      '@caeher/knowledge-graph-provider-keywords':
         specifier: workspace:*
         version: link:../keywords
-      '@knowledge-graph/provider-source-web':
+      '@caeher/knowledge-graph-provider-source-web':
         specifier: workspace:*
         version: link:../source-web
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/node':
@@ -1421,17 +1421,17 @@ importers:
 
   packages/providers/keywords:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/pipeline':
+      '@caeher/knowledge-graph-pipeline':
         specifier: workspace:*
         version: link:../../pipeline
-      '@knowledge-graph/provider-chunking':
+      '@caeher/knowledge-graph-provider-chunking':
         specifier: workspace:*
         version: link:../chunking
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       typescript:
@@ -1443,14 +1443,14 @@ importers:
 
   packages/providers/ollama:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/node':
@@ -1465,14 +1465,14 @@ importers:
 
   packages/providers/openai:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/node':
@@ -1487,10 +1487,10 @@ importers:
 
   packages/providers/parser-docx:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
       fast-xml-parser:
@@ -1500,7 +1500,7 @@ importers:
         specifier: ^3.10.1
         version: 3.10.2
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       docx:
@@ -1515,10 +1515,10 @@ importers:
 
   packages/providers/parser-html:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
       '@mozilla/readability':
@@ -1528,7 +1528,7 @@ importers:
         specifier: ^0.18.12
         version: 0.18.15
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       typescript:
@@ -1540,10 +1540,10 @@ importers:
 
   packages/providers/parser-markdown:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
       js-yaml:
@@ -1562,7 +1562,7 @@ importers:
         specifier: ^5.0.0
         version: 5.2.0
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/js-yaml':
@@ -1583,17 +1583,17 @@ importers:
 
   packages/providers/parser-pdf:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
       pdfjs-dist:
         specifier: ^5.4.394
         version: 5.7.284
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/pdfkit':
@@ -1614,32 +1614,32 @@ importers:
 
   packages/providers/relationships:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../core
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
-      '@knowledge-graph/pipeline':
+      '@caeher/knowledge-graph-pipeline':
         specifier: workspace:*
         version: link:../../pipeline
     devDependencies:
-      '@knowledge-graph/event-system':
+      '@caeher/knowledge-graph-event-system':
         specifier: workspace:*
         version: link:../../event-system
-      '@knowledge-graph/provider-chunking':
+      '@caeher/knowledge-graph-provider-chunking':
         specifier: workspace:*
         version: link:../chunking
-      '@knowledge-graph/provider-parser-markdown':
+      '@caeher/knowledge-graph-provider-parser-markdown':
         specifier: workspace:*
         version: link:../parser-markdown
-      '@knowledge-graph/storage-memory':
+      '@caeher/knowledge-graph-storage-memory':
         specifier: workspace:*
         version: link:../../storage/memory
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       typescript:
@@ -1651,29 +1651,29 @@ importers:
 
   packages/providers/retrieval:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
-      '@knowledge-graph/query-engine':
+      '@caeher/knowledge-graph-query-engine':
         specifier: workspace:*
         version: link:../../query-engine
-      '@knowledge-graph/storage-memory':
+      '@caeher/knowledge-graph-storage-memory':
         specifier: workspace:*
         version: link:../../storage/memory
     devDependencies:
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../core
-      '@knowledge-graph/provider-analytics':
+      '@caeher/knowledge-graph-provider-analytics':
         specifier: workspace:*
         version: link:../analytics
-      '@knowledge-graph/provider-entities':
+      '@caeher/knowledge-graph-provider-entities':
         specifier: workspace:*
         version: link:../entities
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       typescript:
@@ -1685,11 +1685,11 @@ importers:
 
   packages/providers/similarity:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       fast-check:
@@ -1704,10 +1704,10 @@ importers:
 
   packages/providers/source-filesystem:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
       ignore:
@@ -1717,10 +1717,10 @@ importers:
         specifier: ^10.0.1
         version: 10.2.6
     devDependencies:
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../core
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/node':
@@ -1735,23 +1735,23 @@ importers:
 
   packages/providers/source-github:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
-      '@knowledge-graph/provider-source-web':
+      '@caeher/knowledge-graph-provider-source-web':
         specifier: workspace:*
         version: link:../source-web
       minimatch:
         specifier: ^10.0.1
         version: 10.2.6
     devDependencies:
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../core
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/node':
@@ -1766,20 +1766,20 @@ importers:
 
   packages/providers/source-web:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
       minimatch:
         specifier: ^10.0.1
         version: 10.2.6
     devDependencies:
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../core
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/node':
@@ -1797,11 +1797,11 @@ importers:
       '@huggingface/transformers':
         specifier: ^3.4.2
         version: 3.8.1
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/node':
@@ -1816,10 +1816,10 @@ importers:
 
   packages/providers/tree-sitter:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
       tree-sitter-wasms:
@@ -1829,7 +1829,7 @@ importers:
         specifier: ^0.25.10
         version: 0.25.10
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/node':
@@ -1844,17 +1844,17 @@ importers:
 
   packages/query-engine:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../graph-model
     devDependencies:
-      '@knowledge-graph/storage-memory':
+      '@caeher/knowledge-graph-storage-memory':
         specifier: workspace:*
         version: link:../storage/memory
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../testing
       fast-check:
@@ -1869,7 +1869,7 @@ importers:
 
   packages/serializers/csv:
     dependencies:
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
@@ -1882,7 +1882,7 @@ importers:
 
   packages/serializers/gexf:
     dependencies:
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
@@ -1895,7 +1895,7 @@ importers:
 
   packages/serializers/graphml:
     dependencies:
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
@@ -1908,7 +1908,7 @@ importers:
 
   packages/serializers/graphson:
     dependencies:
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
@@ -1927,7 +1927,7 @@ importers:
 
   packages/serializers/json-ld:
     dependencies:
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
@@ -1949,7 +1949,7 @@ importers:
 
   packages/serializers/rdf:
     dependencies:
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
@@ -1971,14 +1971,14 @@ importers:
 
   packages/storage/chroma:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/node':
@@ -1996,17 +1996,17 @@ importers:
 
   packages/storage/memory:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/memory-engine':
+      '@caeher/knowledge-graph-memory-engine':
         specifier: workspace:*
         version: link:../../memory-engine
     devDependencies:
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       typescript:
@@ -2018,17 +2018,17 @@ importers:
 
   packages/storage/neo4j:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
       neo4j-driver:
         specifier: ^5.28.1
         version: 5.28.3
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@testcontainers/neo4j':
@@ -2046,17 +2046,17 @@ importers:
 
   packages/storage/pgvector:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
       pg:
         specifier: ^8.16.3
         version: 8.23.1
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@testcontainers/postgresql':
@@ -2077,17 +2077,17 @@ importers:
 
   packages/storage/postgres:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
       pg:
         specifier: ^8.16.3
         version: 8.23.1
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@testcontainers/postgresql':
@@ -2108,17 +2108,17 @@ importers:
 
   packages/storage/qdrant:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
-      '@knowledge-graph/storage-memory':
+      '@caeher/knowledge-graph-storage-memory':
         specifier: workspace:*
         version: link:../memory
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/node':
@@ -2136,17 +2136,17 @@ importers:
 
   packages/storage/redis:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
       redis:
         specifier: ^5.9.0
         version: 5.12.5
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/node':
@@ -2164,14 +2164,14 @@ importers:
 
   packages/storage/sqlite:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../graph-model
     devDependencies:
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../testing
       '@types/node':
@@ -2186,14 +2186,14 @@ importers:
 
   packages/testing:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../graph-model
     devDependencies:
-      '@knowledge-graph/memory-engine':
+      '@caeher/knowledge-graph-memory-engine':
         specifier: workspace:*
         version: link:../memory-engine
       fast-check:
@@ -2208,23 +2208,23 @@ importers:
 
   packages/workers:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../contracts
     devDependencies:
-      '@knowledge-graph/layout-d3-force':
+      '@caeher/knowledge-graph-layout-d3-force':
         specifier: workspace:*
         version: link:../layouts/d3-force
-      '@knowledge-graph/layout-force-atlas2':
+      '@caeher/knowledge-graph-layout-force-atlas2':
         specifier: workspace:*
         version: link:../layouts/force-atlas2
-      '@knowledge-graph/provider-analytics':
+      '@caeher/knowledge-graph-provider-analytics':
         specifier: workspace:*
         version: link:../providers/analytics
-      '@knowledge-graph/provider-communities':
+      '@caeher/knowledge-graph-provider-communities':
         specifier: workspace:*
         version: link:../providers/communities
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../testing
       '@types/node':
@@ -2245,202 +2245,202 @@ importers:
 
   tests/acceptance:
     dependencies:
-      '@knowledge-graph/adapter-core':
+      '@caeher/knowledge-graph-adapter-core':
         specifier: workspace:*
         version: link:../../packages/adapters/core
-      '@knowledge-graph/adapter-cytoscape':
+      '@caeher/knowledge-graph-adapter-cytoscape':
         specifier: workspace:*
         version: link:../../packages/adapters/cytoscape
-      '@knowledge-graph/adapter-d3':
+      '@caeher/knowledge-graph-adapter-d3':
         specifier: workspace:*
         version: link:../../packages/adapters/d3
-      '@knowledge-graph/adapter-force-graph':
+      '@caeher/knowledge-graph-adapter-force-graph':
         specifier: workspace:*
         version: link:../../packages/adapters/force-graph
-      '@knowledge-graph/adapter-graphology':
+      '@caeher/knowledge-graph-adapter-graphology':
         specifier: workspace:*
         version: link:../../packages/adapters/graphology
-      '@knowledge-graph/adapter-react-flow':
+      '@caeher/knowledge-graph-adapter-react-flow':
         specifier: workspace:*
         version: link:../../packages/adapters/react-flow
-      '@knowledge-graph/adapter-sigma':
+      '@caeher/knowledge-graph-adapter-sigma':
         specifier: workspace:*
         version: link:../../packages/adapters/sigma
-      '@knowledge-graph/adapter-three':
+      '@caeher/knowledge-graph-adapter-three':
         specifier: workspace:*
         version: link:../../packages/adapters/three
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../packages/core
-      '@knowledge-graph/event-system':
+      '@caeher/knowledge-graph-event-system':
         specifier: workspace:*
         version: link:../../packages/event-system
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../packages/graph-model
-      '@knowledge-graph/graph-view':
+      '@caeher/knowledge-graph-graph-view':
         specifier: workspace:*
         version: link:../../packages/graph-view
-      '@knowledge-graph/integration-angular':
+      '@caeher/knowledge-graph-integration-angular':
         specifier: workspace:*
         version: link:../../packages/integrations/angular
-      '@knowledge-graph/integration-react':
+      '@caeher/knowledge-graph-integration-react':
         specifier: workspace:*
         version: link:../../packages/integrations/react
-      '@knowledge-graph/integration-svelte':
+      '@caeher/knowledge-graph-integration-svelte':
         specifier: workspace:*
         version: link:../../packages/integrations/svelte
-      '@knowledge-graph/integration-vue':
+      '@caeher/knowledge-graph-integration-vue':
         specifier: workspace:*
         version: link:../../packages/integrations/vue
-      '@knowledge-graph/interaction-controller':
+      '@caeher/knowledge-graph-interaction-controller':
         specifier: workspace:*
         version: link:../../packages/interaction-controller
-      '@knowledge-graph/layout-basic':
+      '@caeher/knowledge-graph-layout-basic':
         specifier: workspace:*
         version: link:../../packages/layouts/basic
-      '@knowledge-graph/layout-d3-force':
+      '@caeher/knowledge-graph-layout-d3-force':
         specifier: workspace:*
         version: link:../../packages/layouts/d3-force
-      '@knowledge-graph/layout-force-atlas2':
+      '@caeher/knowledge-graph-layout-force-atlas2':
         specifier: workspace:*
         version: link:../../packages/layouts/force-atlas2
-      '@knowledge-graph/layout-force-core':
+      '@caeher/knowledge-graph-layout-force-core':
         specifier: workspace:*
         version: link:../../packages/layouts/force-core
-      '@knowledge-graph/layout-fruchterman-reingold':
+      '@caeher/knowledge-graph-layout-fruchterman-reingold':
         specifier: workspace:*
         version: link:../../packages/layouts/fruchterman-reingold
-      '@knowledge-graph/memory-engine':
+      '@caeher/knowledge-graph-memory-engine':
         specifier: workspace:*
         version: link:../../packages/memory-engine
-      '@knowledge-graph/pipeline':
+      '@caeher/knowledge-graph-pipeline':
         specifier: workspace:*
         version: link:../../packages/pipeline
-      '@knowledge-graph/plugin-system':
+      '@caeher/knowledge-graph-plugin-system':
         specifier: workspace:*
         version: link:../../packages/plugin-system
-      '@knowledge-graph/provider-analytics':
+      '@caeher/knowledge-graph-provider-analytics':
         specifier: workspace:*
         version: link:../../packages/providers/analytics
-      '@knowledge-graph/provider-anthropic':
+      '@caeher/knowledge-graph-provider-anthropic':
         specifier: workspace:*
         version: link:../../packages/providers/anthropic
-      '@knowledge-graph/provider-chunking':
+      '@caeher/knowledge-graph-provider-chunking':
         specifier: workspace:*
         version: link:../../packages/providers/chunking
-      '@knowledge-graph/provider-communities':
+      '@caeher/knowledge-graph-provider-communities':
         specifier: workspace:*
         version: link:../../packages/providers/communities
-      '@knowledge-graph/provider-entities':
+      '@caeher/knowledge-graph-provider-entities':
         specifier: workspace:*
         version: link:../../packages/providers/entities
-      '@knowledge-graph/provider-entity-resolution':
+      '@caeher/knowledge-graph-provider-entity-resolution':
         specifier: workspace:*
         version: link:../../packages/providers/entity-resolution
-      '@knowledge-graph/provider-gemini':
+      '@caeher/knowledge-graph-provider-gemini':
         specifier: workspace:*
         version: link:../../packages/providers/gemini
-      '@knowledge-graph/provider-http':
+      '@caeher/knowledge-graph-provider-http':
         specifier: workspace:*
         version: link:../../packages/providers/http
-      '@knowledge-graph/provider-keywords':
+      '@caeher/knowledge-graph-provider-keywords':
         specifier: workspace:*
         version: link:../../packages/providers/keywords
-      '@knowledge-graph/provider-ollama':
+      '@caeher/knowledge-graph-provider-ollama':
         specifier: workspace:*
         version: link:../../packages/providers/ollama
-      '@knowledge-graph/provider-openai':
+      '@caeher/knowledge-graph-provider-openai':
         specifier: workspace:*
         version: link:../../packages/providers/openai
-      '@knowledge-graph/provider-parser-docx':
+      '@caeher/knowledge-graph-provider-parser-docx':
         specifier: workspace:*
         version: link:../../packages/providers/parser-docx
-      '@knowledge-graph/provider-parser-html':
+      '@caeher/knowledge-graph-provider-parser-html':
         specifier: workspace:*
         version: link:../../packages/providers/parser-html
-      '@knowledge-graph/provider-parser-markdown':
+      '@caeher/knowledge-graph-provider-parser-markdown':
         specifier: workspace:*
         version: link:../../packages/providers/parser-markdown
-      '@knowledge-graph/provider-parser-pdf':
+      '@caeher/knowledge-graph-provider-parser-pdf':
         specifier: workspace:*
         version: link:../../packages/providers/parser-pdf
-      '@knowledge-graph/provider-relationships':
+      '@caeher/knowledge-graph-provider-relationships':
         specifier: workspace:*
         version: link:../../packages/providers/relationships
-      '@knowledge-graph/provider-retrieval':
+      '@caeher/knowledge-graph-provider-retrieval':
         specifier: workspace:*
         version: link:../../packages/providers/retrieval
-      '@knowledge-graph/provider-similarity':
+      '@caeher/knowledge-graph-provider-similarity':
         specifier: workspace:*
         version: link:../../packages/providers/similarity
-      '@knowledge-graph/provider-source-filesystem':
+      '@caeher/knowledge-graph-provider-source-filesystem':
         specifier: workspace:*
         version: link:../../packages/providers/source-filesystem
-      '@knowledge-graph/provider-source-github':
+      '@caeher/knowledge-graph-provider-source-github':
         specifier: workspace:*
         version: link:../../packages/providers/source-github
-      '@knowledge-graph/provider-source-web':
+      '@caeher/knowledge-graph-provider-source-web':
         specifier: workspace:*
         version: link:../../packages/providers/source-web
-      '@knowledge-graph/provider-transformers':
+      '@caeher/knowledge-graph-provider-transformers':
         specifier: workspace:*
         version: link:../../packages/providers/transformers
-      '@knowledge-graph/provider-tree-sitter':
+      '@caeher/knowledge-graph-provider-tree-sitter':
         specifier: workspace:*
         version: link:../../packages/providers/tree-sitter
-      '@knowledge-graph/query-engine':
+      '@caeher/knowledge-graph-query-engine':
         specifier: workspace:*
         version: link:../../packages/query-engine
-      '@knowledge-graph/serializer-csv':
+      '@caeher/knowledge-graph-serializer-csv':
         specifier: workspace:*
         version: link:../../packages/serializers/csv
-      '@knowledge-graph/serializer-gexf':
+      '@caeher/knowledge-graph-serializer-gexf':
         specifier: workspace:*
         version: link:../../packages/serializers/gexf
-      '@knowledge-graph/serializer-graphml':
+      '@caeher/knowledge-graph-serializer-graphml':
         specifier: workspace:*
         version: link:../../packages/serializers/graphml
-      '@knowledge-graph/serializer-graphson':
+      '@caeher/knowledge-graph-serializer-graphson':
         specifier: workspace:*
         version: link:../../packages/serializers/graphson
-      '@knowledge-graph/serializer-json-ld':
+      '@caeher/knowledge-graph-serializer-json-ld':
         specifier: workspace:*
         version: link:../../packages/serializers/json-ld
-      '@knowledge-graph/serializer-rdf':
+      '@caeher/knowledge-graph-serializer-rdf':
         specifier: workspace:*
         version: link:../../packages/serializers/rdf
-      '@knowledge-graph/storage-chroma':
+      '@caeher/knowledge-graph-storage-chroma':
         specifier: workspace:*
         version: link:../../packages/storage/chroma
-      '@knowledge-graph/storage-memory':
+      '@caeher/knowledge-graph-storage-memory':
         specifier: workspace:*
         version: link:../../packages/storage/memory
-      '@knowledge-graph/storage-neo4j':
+      '@caeher/knowledge-graph-storage-neo4j':
         specifier: workspace:*
         version: link:../../packages/storage/neo4j
-      '@knowledge-graph/storage-pgvector':
+      '@caeher/knowledge-graph-storage-pgvector':
         specifier: workspace:*
         version: link:../../packages/storage/pgvector
-      '@knowledge-graph/storage-postgres':
+      '@caeher/knowledge-graph-storage-postgres':
         specifier: workspace:*
         version: link:../../packages/storage/postgres
-      '@knowledge-graph/storage-qdrant':
+      '@caeher/knowledge-graph-storage-qdrant':
         specifier: workspace:*
         version: link:../../packages/storage/qdrant
-      '@knowledge-graph/storage-redis':
+      '@caeher/knowledge-graph-storage-redis':
         specifier: workspace:*
         version: link:../../packages/storage/redis
-      '@knowledge-graph/storage-sqlite':
+      '@caeher/knowledge-graph-storage-sqlite':
         specifier: workspace:*
         version: link:../../packages/storage/sqlite
-      '@knowledge-graph/testing':
+      '@caeher/knowledge-graph-testing':
         specifier: workspace:*
         version: link:../../packages/testing
-      '@knowledge-graph/workers':
+      '@caeher/knowledge-graph-workers':
         specifier: workspace:*
         version: link:../../packages/workers
     devDependencies:
@@ -2483,46 +2483,46 @@ importers:
 
   tests/compat:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../packages/core
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../packages/graph-model
-      '@knowledge-graph/provider-entities':
+      '@caeher/knowledge-graph-provider-entities':
         specifier: workspace:*
         version: link:../../packages/providers/entities
-      '@knowledge-graph/provider-parser-markdown':
+      '@caeher/knowledge-graph-provider-parser-markdown':
         specifier: workspace:*
         version: link:../../packages/providers/parser-markdown
-      '@knowledge-graph/provider-relationships':
+      '@caeher/knowledge-graph-provider-relationships':
         specifier: workspace:*
         version: link:../../packages/providers/relationships
-      '@knowledge-graph/storage-chroma':
+      '@caeher/knowledge-graph-storage-chroma':
         specifier: workspace:*
         version: link:../../packages/storage/chroma
-      '@knowledge-graph/storage-memory':
+      '@caeher/knowledge-graph-storage-memory':
         specifier: workspace:*
         version: link:../../packages/storage/memory
-      '@knowledge-graph/storage-neo4j':
+      '@caeher/knowledge-graph-storage-neo4j':
         specifier: workspace:*
         version: link:../../packages/storage/neo4j
-      '@knowledge-graph/storage-pgvector':
+      '@caeher/knowledge-graph-storage-pgvector':
         specifier: workspace:*
         version: link:../../packages/storage/pgvector
-      '@knowledge-graph/storage-postgres':
+      '@caeher/knowledge-graph-storage-postgres':
         specifier: workspace:*
         version: link:../../packages/storage/postgres
-      '@knowledge-graph/storage-qdrant':
+      '@caeher/knowledge-graph-storage-qdrant':
         specifier: workspace:*
         version: link:../../packages/storage/qdrant
-      '@knowledge-graph/storage-redis':
+      '@caeher/knowledge-graph-storage-redis':
         specifier: workspace:*
         version: link:../../packages/storage/redis
-      '@knowledge-graph/storage-sqlite':
+      '@caeher/knowledge-graph-storage-sqlite':
         specifier: workspace:*
         version: link:../../packages/storage/sqlite
     devDependencies:
@@ -2547,31 +2547,31 @@ importers:
 
   tests/e2e:
     dependencies:
-      '@knowledge-graph/contracts':
+      '@caeher/knowledge-graph-contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@knowledge-graph/core':
+      '@caeher/knowledge-graph':
         specifier: workspace:*
         version: link:../../packages/core
-      '@knowledge-graph/graph-model':
+      '@caeher/knowledge-graph-graph-model':
         specifier: workspace:*
         version: link:../../packages/graph-model
-      '@knowledge-graph/provider-entities':
+      '@caeher/knowledge-graph-provider-entities':
         specifier: workspace:*
         version: link:../../packages/providers/entities
-      '@knowledge-graph/provider-entity-resolution':
+      '@caeher/knowledge-graph-provider-entity-resolution':
         specifier: workspace:*
         version: link:../../packages/providers/entity-resolution
-      '@knowledge-graph/provider-parser-markdown':
+      '@caeher/knowledge-graph-provider-parser-markdown':
         specifier: workspace:*
         version: link:../../packages/providers/parser-markdown
-      '@knowledge-graph/provider-relationships':
+      '@caeher/knowledge-graph-provider-relationships':
         specifier: workspace:*
         version: link:../../packages/providers/relationships
-      '@knowledge-graph/provider-source-filesystem':
+      '@caeher/knowledge-graph-provider-source-filesystem':
         specifier: workspace:*
         version: link:../../packages/providers/source-filesystem
-      '@knowledge-graph/provider-tree-sitter':
+      '@caeher/knowledge-graph-provider-tree-sitter':
         specifier: workspace:*
         version: link:../../packages/providers/tree-sitter
     devDependencies:

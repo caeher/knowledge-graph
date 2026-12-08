@@ -1,4 +1,4 @@
-import type { CodePathMapping } from '@knowledge-graph/contracts';
+import type { CodePathMapping } from '@caeher/knowledge-graph-contracts';
 
 import { joinPosix, toPosixPath } from './paths.js';
 

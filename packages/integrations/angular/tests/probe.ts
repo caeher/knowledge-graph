@@ -7,7 +7,7 @@ import {
   signal,
   type ApplicationConfig,
 } from '@angular/core';
-import type { ProbeSetup } from '@knowledge-graph/integration-scenarios';
+import type { ProbeSetup } from '@caeher/knowledge-graph-integration-scenarios';
 
 import {
   InteractionService,

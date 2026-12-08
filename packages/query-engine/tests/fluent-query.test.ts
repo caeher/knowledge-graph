@@ -1,9 +1,9 @@
 import {
   normalizeEdgeInput,
   normalizeNodeInput,
-} from '@knowledge-graph/graph-model';
-import { createInMemoryGraphStorage } from '@knowledge-graph/storage-memory';
-import { createTestProcessingContext } from '@knowledge-graph/testing';
+} from '@caeher/knowledge-graph-graph-model';
+import { createInMemoryGraphStorage } from '@caeher/knowledge-graph-storage-memory';
+import { createTestProcessingContext } from '@caeher/knowledge-graph-testing';
 import { describe, expect, it } from 'vitest';
 
 import {

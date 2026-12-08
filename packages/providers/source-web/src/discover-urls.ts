@@ -1,4 +1,4 @@
-import { assertNotCancelled } from '@knowledge-graph/contracts';
+import { assertNotCancelled } from '@caeher/knowledge-graph-contracts';
 
 import type { ConditionalFetcher } from './conditional-fetcher.js';
 import {

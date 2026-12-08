@@ -1,5 +1,8 @@
-import type { ParseWarning } from '@knowledge-graph/contracts';
-import type { JsonObject, JsonValue } from '@knowledge-graph/graph-model';
+import type { ParseWarning } from '@caeher/knowledge-graph-contracts';
+import type {
+  JsonObject,
+  JsonValue,
+} from '@caeher/knowledge-graph-graph-model';
 import { CORE_SCHEMA, load } from 'js-yaml';
 
 /**

@@ -19,7 +19,7 @@ import {
   type StandardSchema,
   type ValidationIssue,
   type VerifiableQuote,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { ProviderExecutor } from '../provider-executor-types.js';
 import type {

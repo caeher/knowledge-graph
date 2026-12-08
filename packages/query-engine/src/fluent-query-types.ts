@@ -1,12 +1,12 @@
 import type {
   AnalyticsAlgorithm,
   GraphStorageFilter,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type {
   GraphEdge,
   GraphNode,
   JsonValue,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import type { GraphFluentEvidenceFilter } from './fluent-evidence.js';
 import type { GraphFluentMetricFilter } from './fluent-metrics.js';

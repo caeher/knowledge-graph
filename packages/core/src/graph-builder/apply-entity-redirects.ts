@@ -1,4 +1,4 @@
-import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
+import type { GraphEdge, GraphNode } from '@caeher/knowledge-graph-graph-model';
 
 import { resolveRedirectChain } from '../entity-identity/entity-identity-state.js';
 import type { EntityIdentityState } from '../entity-identity/entity-identity-types.js';

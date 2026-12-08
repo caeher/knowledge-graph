@@ -1,8 +1,8 @@
 import type {
   GraphStorageTraversalQuery,
   GraphStorageTraversalStep,
-} from '@knowledge-graph/contracts';
-import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { GraphEdge, GraphNode } from '@caeher/knowledge-graph-graph-model';
 
 import { assertNotCancelled } from './assert-not-cancelled.js';
 import { loadNodes } from './load-nodes.js';

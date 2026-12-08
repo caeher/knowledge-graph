@@ -4,8 +4,8 @@ import {
   matchesGraphStorageFilter,
   type GraphStorageFilter,
   type GraphStorageFilterScalar,
-} from '@knowledge-graph/contracts';
-import type { GraphNode } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { GraphNode } from '@caeher/knowledge-graph-graph-model';
 
 import type {
   GraphFluentComparisonOperator,

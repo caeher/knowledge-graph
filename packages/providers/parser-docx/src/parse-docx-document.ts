@@ -3,7 +3,7 @@ import {
   KnowledgeGraphError,
   type ParseDocumentInput,
   type ParseDocumentResult,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { throwDocxParseError } from './docx-errors.js';
 import { readDocxZipParts } from './inspect-docx-zip.js';

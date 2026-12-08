@@ -5,7 +5,7 @@ import {
   type GraphMetadata,
   type GraphNode,
   type GraphSnapshot,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import { MultiGraph } from 'graphology';
 
 /** Los campos del modelo son atributos, listos para los algoritmos de Graphology. */

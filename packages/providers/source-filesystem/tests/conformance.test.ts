@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { testProvider } from '@knowledge-graph/testing/vitest';
+import { testProvider } from '@caeher/knowledge-graph-testing/vitest';
 import { afterAll, beforeAll } from 'vitest';
 
 import { createFilesystemSourceProvider } from '../src/index.js';

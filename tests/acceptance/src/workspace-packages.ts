@@ -70,7 +70,8 @@ export function assertBuilt(packages: readonly WorkspacePackage[]): void {
 }
 
 export const isInternal = (name: string): boolean =>
-  name.startsWith('@knowledge-graph/');
+  name === '@caeher/knowledge-graph' ||
+  name.startsWith('@caeher/knowledge-graph-');
 
 /** Paquetes del proyecto que se instalan con `name`, incluido él mismo. */
 export function internalClosure(

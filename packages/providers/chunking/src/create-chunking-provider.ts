@@ -2,7 +2,7 @@ import {
   assertNotCancelled,
   type EmbeddingProvider,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { chunkDocument } from './chunk-document.js';
 import type {

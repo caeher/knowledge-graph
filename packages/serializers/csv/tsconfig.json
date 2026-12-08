@@ -5,7 +5,9 @@
     "outDir": "dist",
     "baseUrl": ".",
     "paths": {
-      "@knowledge-graph/graph-model": ["../../graph-model/dist/index.d.ts"]
+      "@caeher/knowledge-graph-graph-model": [
+        "../../graph-model/dist/index.d.ts"
+      ]
     }
   },
   "include": ["src/**/*.ts"]

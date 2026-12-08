@@ -1,12 +1,15 @@
 import { readFileSync } from 'node:fs';
 
-import type { EmbeddingProvider } from '@knowledge-graph/contracts';
+import type { EmbeddingProvider } from '@caeher/knowledge-graph-contracts';
 import {
   createKnowledgeGraph,
   KNOWLEDGE_GRAPH_VERSION,
-} from '@knowledge-graph/core';
-import type { GraphSnapshot } from '@knowledge-graph/graph-model';
-import { asAnyStageDefinition, defineStage } from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph';
+import type { GraphSnapshot } from '@caeher/knowledge-graph-graph-model';
+import {
+  asAnyStageDefinition,
+  defineStage,
+} from '@caeher/knowledge-graph-pipeline';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import {
@@ -69,7 +72,7 @@ describe('versiones y dependencias', () => {
     await expect(
       loadPlugins(graph, [plugin('a', { core: '^99.0.0', setup })]),
     ).rejects.toThrow(
-      `Plugin "a" 1.0.0 requires @knowledge-graph/core ^99.0.0, but the installed version is ${KNOWLEDGE_GRAPH_VERSION}.`,
+      `Plugin "a" 1.0.0 requires @caeher/knowledge-graph ^99.0.0, but the installed version is ${KNOWLEDGE_GRAPH_VERSION}.`,
     );
     expect(setup).not.toHaveBeenCalled();
   });

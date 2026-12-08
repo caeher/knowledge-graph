@@ -4,7 +4,7 @@ import type {
   GraphNode,
   GraphSnapshot,
   Provenance,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 export interface SerializationLoss {
   readonly code: string;

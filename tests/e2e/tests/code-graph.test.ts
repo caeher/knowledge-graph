@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createTreeSitterCodeParserProvider } from '@knowledge-graph/provider-tree-sitter';
+import { createTreeSitterCodeParserProvider } from '@caeher/knowledge-graph-provider-tree-sitter';
 
 import {
   formatCodeQualityDiff,

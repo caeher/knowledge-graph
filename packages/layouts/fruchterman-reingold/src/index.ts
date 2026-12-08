@@ -3,4 +3,4 @@ export {
   type FruchtermanReingoldLayoutProvider,
   type FruchtermanReingoldOptions,
 } from './create-fruchterman-reingold-layout.js';
-export type { ForceLayoutProviderOptions } from '@knowledge-graph/layout-force-core';
+export type { ForceLayoutProviderOptions } from '@caeher/knowledge-graph-layout-force-core';

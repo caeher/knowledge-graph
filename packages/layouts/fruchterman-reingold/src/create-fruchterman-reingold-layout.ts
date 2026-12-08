@@ -1,4 +1,4 @@
-import { KnowledgeGraphConfigurationError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphConfigurationError } from '@caeher/knowledge-graph-contracts';
 import {
   addCommunityForce,
   applyLeash,
@@ -11,7 +11,7 @@ import {
   type ForceLayoutProvider,
   type ForceLayoutProviderOptions,
   type ForceProblem,
-} from '@knowledge-graph/layout-force-core';
+} from '@caeher/knowledge-graph-layout-force-core';
 
 const DEFAULT_MAX_NODES = 1_000;
 

@@ -1,8 +1,8 @@
-import { KnowledgeGraphValidationError } from '@knowledge-graph/contracts';
-import { normalizeNodeInput } from '@knowledge-graph/graph-model';
-import { createStorageGraphQuerySource } from '@knowledge-graph/query-engine';
-import { createInMemoryGraphStorage } from '@knowledge-graph/storage-memory';
-import { createTestProcessingContext } from '@knowledge-graph/testing';
+import { KnowledgeGraphValidationError } from '@caeher/knowledge-graph-contracts';
+import { normalizeNodeInput } from '@caeher/knowledge-graph-graph-model';
+import { createStorageGraphQuerySource } from '@caeher/knowledge-graph-query-engine';
+import { createInMemoryGraphStorage } from '@caeher/knowledge-graph-storage-memory';
+import { createTestProcessingContext } from '@caeher/knowledge-graph-testing';
 import { describe, expect, it } from 'vitest';
 
 import {

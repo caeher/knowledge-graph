@@ -3,7 +3,7 @@ import { readonly, writable, type Readable } from 'svelte/store';
 import {
   shallowEqual,
   type InteractionController,
-} from '@knowledge-graph/interaction-controller';
+} from '@caeher/knowledge-graph-interaction-controller';
 
 import { getInteractionController } from './context.js';
 import {

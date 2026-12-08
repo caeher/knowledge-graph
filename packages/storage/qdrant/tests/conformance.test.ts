@@ -1,4 +1,4 @@
-import { testProvider } from '@knowledge-graph/testing/vitest';
+import { testProvider } from '@caeher/knowledge-graph-testing/vitest';
 import { describe, inject } from 'vitest';
 
 import { createQdrantStorage } from '../src/index.js';

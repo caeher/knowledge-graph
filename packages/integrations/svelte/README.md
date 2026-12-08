@@ -1,6 +1,6 @@
-# @knowledge-graph/integration-svelte
+# @caeher/knowledge-graph-integration-svelte
 
-Capa fina de Svelte sobre `@knowledge-graph/interaction-controller`. Todo son
+Capa fina de Svelte sobre `@caeher/knowledge-graph-interaction-controller`. Todo son
 stores que cumplen el contrato de suscripción de Svelte, así que se leen con
 `$store`. La lógica permanece en el controlador.
 
@@ -21,7 +21,7 @@ inicializarse:
     interactionQuery,
     interactionSearch,
     interactionSelector,
-  } from '@knowledge-graph/integration-svelte';
+  } from '@caeher/knowledge-graph-integration-svelte';
 
   let term = $state('');
   const view = graphView();

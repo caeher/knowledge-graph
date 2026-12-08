@@ -1,10 +1,10 @@
-# @knowledge-graph/storage-chroma
+# @caeher/knowledge-graph-storage-chroma
 
 Almacenamiento vectorial en [Chroma](https://www.trychroma.com) 1.x. Implementa
 `VectorStorageProvider` sobre la API REST v2, sin dependencias adicionales.
 
 ```ts
-import { createChromaStorage } from '@knowledge-graph/storage-chroma';
+import { createChromaStorage } from '@caeher/knowledge-graph-storage-chroma';
 
 const vectors = createChromaStorage({ url: 'http://localhost:8000' });
 ```

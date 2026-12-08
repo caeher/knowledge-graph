@@ -3,7 +3,7 @@ import {
   normalizeGraphSnapshotInput,
   type GraphMetadataInput,
   type GraphSnapshotInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import {
   KnowledgeGraphValidationError,

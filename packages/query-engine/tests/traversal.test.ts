@@ -1,11 +1,11 @@
-import { KnowledgeGraphCancelledError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphCancelledError } from '@caeher/knowledge-graph-contracts';
 import {
   normalizeEdgeInput,
   normalizeGraphSnapshotInput,
   normalizeNodeInput,
-} from '@knowledge-graph/graph-model';
-import { createInMemoryGraphStorage } from '@knowledge-graph/storage-memory';
-import { createTestProcessingContext } from '@knowledge-graph/testing';
+} from '@caeher/knowledge-graph-graph-model';
+import { createInMemoryGraphStorage } from '@caeher/knowledge-graph-storage-memory';
+import { createTestProcessingContext } from '@caeher/knowledge-graph-testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -18,9 +18,11 @@ import {
 
 async function collectSteps(
   generator: AsyncGenerator<
-    import('@knowledge-graph/contracts').GraphStorageTraversalStep
+    import('@caeher/knowledge-graph-contracts').GraphStorageTraversalStep
   >,
-): Promise<import('@knowledge-graph/contracts').GraphStorageTraversalStep[]> {
+): Promise<
+  import('@caeher/knowledge-graph-contracts').GraphStorageTraversalStep[]
+> {
   const steps = [];
   for await (const step of generator) {
     steps.push(step);

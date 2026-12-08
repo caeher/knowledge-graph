@@ -1,7 +1,7 @@
 import type {
   EntityExtractionMethod,
   EntityExtractionType,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { KGE_PROTOCOL_ID, KgeOperation } from './constants.js';
 

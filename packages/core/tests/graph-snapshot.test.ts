@@ -1,5 +1,5 @@
 import * as fc from 'fast-check';
-import { KnowledgeGraphValidationError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphValidationError } from '@caeher/knowledge-graph-contracts';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createKnowledgeGraph } from '../src/index.js';

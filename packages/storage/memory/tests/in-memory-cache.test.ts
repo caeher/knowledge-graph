@@ -1,4 +1,4 @@
-import { createTestProcessingContext } from '@knowledge-graph/testing';
+import { createTestProcessingContext } from '@caeher/knowledge-graph-testing';
 import { describe, expect, it } from 'vitest';
 
 import { createInMemoryCache } from '../src/index.js';

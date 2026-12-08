@@ -1,14 +1,14 @@
 /* global document */
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createInteractionController } from '@knowledge-graph/interaction-controller';
-import { normalizeGraphSnapshotInput } from '@knowledge-graph/graph-model';
+import { createInteractionController } from '@caeher/knowledge-graph-interaction-controller';
+import { normalizeGraphSnapshotInput } from '@caeher/knowledge-graph-graph-model';
 import {
   InteractionProvider,
   useInteractionQuery,
   useInteractionSearch,
   useInteractionSelector,
-} from '@knowledge-graph/integration-react';
+} from '@caeher/knowledge-graph-integration-react';
 
 const graph = normalizeGraphSnapshotInput({
   nodes: [

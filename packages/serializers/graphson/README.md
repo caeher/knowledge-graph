@@ -1,4 +1,4 @@
-# @knowledge-graph/serializer-graphson
+# @caeher/knowledge-graph-serializer-graphson
 
 GraphSON compatible con TinkerPop. La versión es **obligatoria** en la
 exportación (`1.0`, `2.0` o `3.0`) y viaja en el campo `version` del documento.

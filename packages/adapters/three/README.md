@@ -1,11 +1,11 @@
-# @knowledge-graph/adapter-three
+# @caeher/knowledge-graph-adapter-three
 
 Dibuja un `GraphView` en una escena de [Three.js](https://threejs.org), que es una
 `peerDependency`. La escena, la cámara y el bucle de dibujo son de la aplicación.
 
 ```ts
-import { connectController } from '@knowledge-graph/adapter-core';
-import { createThreeAdapter } from '@knowledge-graph/adapter-three';
+import { connectController } from '@caeher/knowledge-graph-adapter-core';
+import { createThreeAdapter } from '@caeher/knowledge-graph-adapter-three';
 
 const adapter = createThreeAdapter({ camera, element: renderer.domElement });
 scene.add(adapter.object);

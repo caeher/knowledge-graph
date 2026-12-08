@@ -1,5 +1,5 @@
-import type { DocumentChunk } from '@knowledge-graph/contracts';
-import { deriveChunkId } from '@knowledge-graph/graph-model';
+import type { DocumentChunk } from '@caeher/knowledge-graph-contracts';
+import { deriveChunkId } from '@caeher/knowledge-graph-graph-model';
 
 /** Un único fragmento que cubre todo el documento. */
 export async function chunkDocumentFallback(

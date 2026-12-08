@@ -1,4 +1,4 @@
-import type { JsonObject } from '@knowledge-graph/graph-model';
+import type { JsonObject } from '@caeher/knowledge-graph-graph-model';
 
 /** Origen declarativo de un documento ingerido. */
 export interface SourceDocumentOrigin {

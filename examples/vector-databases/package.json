@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/example-vector-databases",
+  "name": "@caeher/knowledge-graph-example-vector-databases",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -11,13 +11,13 @@
     "test": "vitest run -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/core": "workspace:*",
-    "@knowledge-graph/provider-parser-markdown": "workspace:*",
-    "@knowledge-graph/storage-chroma": "workspace:*",
-    "@knowledge-graph/storage-memory": "workspace:*",
-    "@knowledge-graph/storage-pgvector": "workspace:*",
-    "@knowledge-graph/storage-qdrant": "workspace:*"
+    "@caeher/knowledge-graph-contracts": "workspace:*",
+    "@caeher/knowledge-graph": "workspace:*",
+    "@caeher/knowledge-graph-provider-parser-markdown": "workspace:*",
+    "@caeher/knowledge-graph-storage-chroma": "workspace:*",
+    "@caeher/knowledge-graph-storage-memory": "workspace:*",
+    "@caeher/knowledge-graph-storage-pgvector": "workspace:*",
+    "@caeher/knowledge-graph-storage-qdrant": "workspace:*"
   },
   "devDependencies": {
     "@testcontainers/postgresql": "^11.10.0",

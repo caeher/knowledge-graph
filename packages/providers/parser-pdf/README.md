@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-parser-pdf
+# @caeher/knowledge-graph-provider-parser-pdf
 
 Provider `parser` para **PDF**: extrae texto por página, metadatos del documento y procedencia
 con número de página por bloque (`metadata.frontmatter.blockProvenance`).
@@ -6,11 +6,11 @@ con número de página por bloque (`metadata.frontmatter.blockProvenance`).
 ## Uso
 
 ```ts
-import { selectDocumentParser } from '@knowledge-graph/contracts';
+import { selectDocumentParser } from '@caeher/knowledge-graph-contracts';
 import {
   createPdfDocumentParserProvider,
   readBlockProvenancePage,
-} from '@knowledge-graph/provider-parser-pdf';
+} from '@caeher/knowledge-graph-provider-parser-pdf';
 
 const pdf = createPdfDocumentParserProvider({
   limits: { maxPages: 500 },

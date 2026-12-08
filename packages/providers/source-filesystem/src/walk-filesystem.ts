@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { assertNotCancelled } from '@knowledge-graph/contracts';
+import { assertNotCancelled } from '@caeher/knowledge-graph-contracts';
 import ignore, { type Ignore } from 'ignore';
 
 import { pathMatchesGlobs, shouldIncludeFile } from './match-path.js';

@@ -1,4 +1,4 @@
-# @knowledge-graph/pipeline
+# @caeher/knowledge-graph-pipeline
 
 Motor de etapas de procesamiento con dependencias, paralelismo configurable,
 fallos parciales y mutaciones sobre pipelines existentes.
@@ -24,12 +24,12 @@ Las etapas con `storable: false` siempre se ejecutan y no usan la caché de etap
 ## Uso básico
 
 ```ts
-import { createEventBus } from '@knowledge-graph/event-system';
+import { createEventBus } from '@caeher/knowledge-graph-event-system';
 import {
   asAnyStageDefinition,
   defineStage,
   runPipeline,
-} from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-pipeline';
 
 const parse = defineStage({
   id: 'parse',
@@ -82,4 +82,4 @@ for await (const result of extracted) {
 Los resultados salen en el orden de la fuente. Si algo falla o el consumidor se detiene, aborta
 la señal que recibe cada función y espera a lo que estaba en curso. Una fuente que no atienda su
 propia cancelación retrasa ese cierre. Para construir un grafo así, usa `graph.buildStream()` de
-`@knowledge-graph/core`.
+`@caeher/knowledge-graph-core`.

@@ -11,7 +11,7 @@ import {
   type KnowledgeGraphError,
   type KnowledgeGraphErrorCode,
   type ValidationIssue,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { PackedInput, PackedLayout } from './pack-graph.js';
 

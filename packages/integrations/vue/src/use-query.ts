@@ -1,6 +1,6 @@
 import { computed, shallowRef, watch } from 'vue';
 import type { ComputedRef, ShallowRef } from 'vue';
-import type { InteractionController } from '@knowledge-graph/interaction-controller';
+import type { InteractionController } from '@caeher/knowledge-graph-interaction-controller';
 
 import {
   IDLE_QUERY_RESULT,

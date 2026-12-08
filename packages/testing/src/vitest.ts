@@ -1,4 +1,4 @@
-import type { ProviderKind } from '@knowledge-graph/contracts';
+import type { ProviderKind } from '@caeher/knowledge-graph-contracts';
 import { describe, it } from 'vitest';
 
 import { testProvider as register } from './provider-kit.js';

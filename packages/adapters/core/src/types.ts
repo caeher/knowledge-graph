@@ -2,7 +2,7 @@ import type {
   GraphView,
   GraphViewDiff,
   GraphViewPosition,
-} from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-graph-view';
 
 export type AdapterCapability =
   | '2d'

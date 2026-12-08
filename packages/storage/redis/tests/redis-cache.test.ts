@@ -1,4 +1,4 @@
-import { createTestProcessingContext } from '@knowledge-graph/testing';
+import { createTestProcessingContext } from '@caeher/knowledge-graph-testing';
 import { createClient } from 'redis';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 

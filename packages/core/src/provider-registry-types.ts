@@ -6,8 +6,8 @@ import type {
   ProviderResolver,
   ProviderWorkspace,
   Logger,
-} from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-contracts';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
 
 export type ProviderFactory<K extends ProviderKind> = () =>
   Provider<K> | Promise<Provider<K>>;

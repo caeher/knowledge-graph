@@ -314,7 +314,7 @@ export type {
   GraphSnapshot,
   JsonObject,
   JsonValue,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 export {
   assertGraphStorageFullTextCapability,
   assertGraphStorageNativeTraversalCapability,

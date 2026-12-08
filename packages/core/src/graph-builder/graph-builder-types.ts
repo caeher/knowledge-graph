@@ -3,8 +3,8 @@ import type {
   PipelineForceExecution,
   PipelineProgressUpdate,
   PipelineRunStatus,
-} from '@knowledge-graph/pipeline';
-import type { ProviderKind } from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-pipeline';
+import type { ProviderKind } from '@caeher/knowledge-graph-contracts';
 import type { OrphanNodePolicy } from './orphan-node-policy.js';
 
 /** Preajustes del pipeline de construcción del grafo. */

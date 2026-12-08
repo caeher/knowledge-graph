@@ -1,4 +1,4 @@
-import { testProvider } from '@knowledge-graph/testing/vitest';
+import { testProvider } from '@caeher/knowledge-graph-testing/vitest';
 
 import { createAnalyticsProvider } from '../src/index.js';
 

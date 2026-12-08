@@ -3,9 +3,12 @@ import {
   type DocumentParserProvider,
   type ParseDocumentInput,
   type ParseDocumentResult,
-} from '@knowledge-graph/contracts';
-import { defineStage } from '@knowledge-graph/pipeline';
-import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-contracts';
+import { defineStage } from '@caeher/knowledge-graph-pipeline';
+import type {
+  StageDefinition,
+  StageInputBag,
+} from '@caeher/knowledge-graph-pipeline';
 
 import { parseDocumentFallback } from '../fallback-parse.js';
 import { providerCacheIdentity } from '../provider-cache-identity.js';

@@ -2,7 +2,7 @@ import type {
   ExtractRelationshipsInput,
   ProcessingContext,
   RelationshipMention,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 export interface RelationshipPropertyMatch {
   readonly key: string;

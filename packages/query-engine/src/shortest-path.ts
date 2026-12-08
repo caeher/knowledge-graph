@@ -1,4 +1,4 @@
-import type { GraphEdge } from '@knowledge-graph/graph-model';
+import type { GraphEdge } from '@caeher/knowledge-graph-graph-model';
 
 import { assertNotCancelled } from './assert-not-cancelled.js';
 import { loadNodes } from './load-nodes.js';

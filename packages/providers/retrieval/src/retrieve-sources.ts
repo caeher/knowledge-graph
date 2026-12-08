@@ -1,13 +1,13 @@
-import type { RetrievalSourceKind } from '@knowledge-graph/contracts';
+import type { RetrievalSourceKind } from '@caeher/knowledge-graph-contracts';
 import type {
   GraphEdge,
   GraphNode,
   TextRange,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import type {
   FluentGraphQuery,
   GraphQueryEngine,
-} from '@knowledge-graph/query-engine';
+} from '@caeher/knowledge-graph-query-engine';
 
 import type { AccessPolicy } from './access-filter.js';
 import type { SourceList } from './retrieval-types.js';

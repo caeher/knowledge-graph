@@ -1,4 +1,4 @@
-# @knowledge-graph/serializer-json-ld
+# @caeher/knowledge-graph-serializer-json-ld
 
 Serializa un `GraphSnapshot` a JSON-LD 1.1 con `@context` configurable y
 correspondencia de tipos de nodo y relación a vocabularios (schema.org, SKOS,

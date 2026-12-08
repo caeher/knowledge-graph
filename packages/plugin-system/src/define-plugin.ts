@@ -1,7 +1,7 @@
 import {
   KnowledgeGraphValidationError,
   type ValidationIssue,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import semver from 'semver';
 
 import type { Algorithms, PluginDefinition, QueryExtensions } from './types.js';

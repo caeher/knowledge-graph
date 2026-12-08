@@ -1,4 +1,4 @@
-import type { EntityDictionaryEntry } from '@knowledge-graph/provider-entities';
+import type { EntityDictionaryEntry } from '@caeher/knowledge-graph-provider-entities';
 
 /** Diccionario revisado a mano para el corpus de referencia. */
 export const CORPUS_ENTITY_DICTIONARY: readonly EntityDictionaryEntry[] = [

@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/integration-scenarios",
+  "name": "@caeher/knowledge-graph-integration-scenarios",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -15,8 +15,8 @@
     "lint": "eslint src"
   },
   "dependencies": {
-    "@knowledge-graph/graph-model": "workspace:*",
-    "@knowledge-graph/interaction-controller": "workspace:*"
+    "@caeher/knowledge-graph-graph-model": "workspace:*",
+    "@caeher/knowledge-graph-interaction-controller": "workspace:*"
   },
   "devDependencies": {
     "typescript": "~5.9.3"

@@ -1,5 +1,5 @@
-import { KnowledgeGraphCancelledError } from '@knowledge-graph/contracts';
-import { createEventBus } from '@knowledge-graph/event-system';
+import { KnowledgeGraphCancelledError } from '@caeher/knowledge-graph-contracts';
+import { createEventBus } from '@caeher/knowledge-graph-event-system';
 import { describe, expect, it, vi } from 'vitest';
 
 import {

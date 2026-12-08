@@ -1,6 +1,6 @@
-import type { ParsedDocument } from '@knowledge-graph/contracts';
-import { deriveChunkId } from '@knowledge-graph/graph-model';
-import { parseMarkdownDocument } from '@knowledge-graph/provider-parser-markdown';
+import type { ParsedDocument } from '@caeher/knowledge-graph-contracts';
+import { deriveChunkId } from '@caeher/knowledge-graph-graph-model';
+import { parseMarkdownDocument } from '@caeher/knowledge-graph-provider-parser-markdown';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 

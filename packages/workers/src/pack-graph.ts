@@ -4,7 +4,7 @@ import type {
   LayoutGraphNode,
   LayoutInput,
   LayoutPosition,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 /** Textos en dos arrays: sus unidades UTF-16 seguidas y dónde termina cada uno. */
 export interface PackedStrings {

@@ -1,4 +1,4 @@
-import type { JsonObject } from '@knowledge-graph/graph-model';
+import type { JsonObject } from '@caeher/knowledge-graph-graph-model';
 
 import { computeBounds } from './bounds.js';
 import { createFreeSpots, minimumGap } from './free-spots.js';

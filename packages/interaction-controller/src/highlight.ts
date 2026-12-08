@@ -1,9 +1,9 @@
-import type { GraphSnapshot } from '@knowledge-graph/graph-model';
+import type { GraphSnapshot } from '@caeher/knowledge-graph-graph-model';
 import {
   expandNeighborhood,
   findShortestPath,
   type GraphQuerySource,
-} from '@knowledge-graph/query-engine';
+} from '@caeher/knowledge-graph-query-engine';
 import { compareIds } from './ids.js';
 
 export async function neighborIdsFor(

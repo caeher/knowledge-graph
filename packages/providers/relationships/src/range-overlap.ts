@@ -1,4 +1,4 @@
-import type { SourceTextRange } from '@knowledge-graph/contracts';
+import type { SourceTextRange } from '@caeher/knowledge-graph-contracts';
 
 export function rangesOverlap(
   left: SourceTextRange,

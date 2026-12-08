@@ -1,11 +1,11 @@
 import type {
   GraphStorageProvider,
   ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type {
   GraphMetadata,
   GraphMetadataInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 const queues = new WeakMap<
   GraphStorageProvider,

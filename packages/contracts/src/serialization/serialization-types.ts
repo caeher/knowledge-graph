@@ -4,7 +4,7 @@ import type {
   GraphMetadata,
   GraphNode,
   JsonObject,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import type { GraphStorageMetrics } from '../graph-storage/graph-storage-types.js';
 import type { VectorCollectionVectorSpace } from '../vector-storage/vector-storage-types.js';

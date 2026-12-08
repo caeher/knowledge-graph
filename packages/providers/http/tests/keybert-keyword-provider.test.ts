@@ -1,4 +1,4 @@
-import { testProvider } from '@knowledge-graph/testing/vitest';
+import { testProvider } from '@caeher/knowledge-graph-testing/vitest';
 import { afterEach } from 'vitest';
 
 import { createKeyBERTKeywordProvider } from '../src/create-keybert-keyword-provider.js';

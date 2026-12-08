@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 
-import type { EmbeddingTextKind } from '@knowledge-graph/contracts';
+import type { EmbeddingTextKind } from '@caeher/knowledge-graph-contracts';
 
 import type { TestHttpServer } from './test-http-server.js';
 import { startTestHttpServer } from './test-http-server.js';

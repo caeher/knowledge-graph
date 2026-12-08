@@ -6,11 +6,11 @@ import type {
   ParsedTag,
   RelationshipMention,
   RelationshipWarning,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   normalizeNodeInput,
   type NodeInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import type { NoteCatalog } from './note-catalog.js';
 import { headingSlug, isExternalLinkTarget } from './note-path.js';

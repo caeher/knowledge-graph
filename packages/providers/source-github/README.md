@@ -1,12 +1,12 @@
-# @knowledge-graph/provider-source-github
+# @caeher/knowledge-graph-provider-source-github
 
 Provider `source` para archivos, issues y discusiones de un repositorio de GitHub.
 
 ## Uso
 
 ```ts
-import { createSecretRef } from '@knowledge-graph/contracts';
-import { createGithubSourceProvider } from '@knowledge-graph/provider-source-github';
+import { createSecretRef } from '@caeher/knowledge-graph-contracts';
+import { createGithubSourceProvider } from '@caeher/knowledge-graph-provider-source-github';
 
 const github = createGithubSourceProvider({
   owner: 'caeher',

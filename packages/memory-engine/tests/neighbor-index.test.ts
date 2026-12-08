@@ -1,7 +1,7 @@
 import {
   normalizeEdgeInput,
   normalizeNodeInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import { describe, expect, it, vi } from 'vitest';
 
 import { collectNeighborEdgeIds } from '../src/neighbor-index.js';

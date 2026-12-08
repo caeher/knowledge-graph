@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/example-custom-vector-storage",
+  "name": "@caeher/knowledge-graph-example-custom-vector-storage",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -11,8 +11,8 @@
     "test": "vitest run -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/testing": "workspace:*"
+    "@caeher/knowledge-graph-contracts": "workspace:*",
+    "@caeher/knowledge-graph-testing": "workspace:*"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

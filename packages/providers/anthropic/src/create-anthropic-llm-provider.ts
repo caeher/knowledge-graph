@@ -10,7 +10,7 @@ import {
   type ProcessingContext,
   type ProviderContext,
   type ProviderHealthCheckResult,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { resolveAnthropicCapabilities } from './anthropic-capabilities.js';
 import { mapAnthropicHttpError, throwIfAborted } from './anthropic-errors.js';

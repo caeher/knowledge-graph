@@ -6,26 +6,26 @@ import type {
   ProcessingContext,
   SourceProvider,
   VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import { createKnowledgeGraph } from '@knowledge-graph/core';
-import { sha256Hex } from '@knowledge-graph/graph-model';
-import { createBasicLayoutProvider } from '@knowledge-graph/layout-basic';
-import { createD3ForceLayout } from '@knowledge-graph/layout-d3-force';
-import { createForceAtlas2Layout } from '@knowledge-graph/layout-force-atlas2';
-import { createFruchtermanReingoldLayout } from '@knowledge-graph/layout-fruchterman-reingold';
-import { createAnalyticsProvider } from '@knowledge-graph/provider-analytics';
-import { createCommunityProvider } from '@knowledge-graph/provider-communities';
-import { createDictionaryEntityProvider } from '@knowledge-graph/provider-entities';
-import { createChromaStorage } from '@knowledge-graph/storage-chroma';
+} from '@caeher/knowledge-graph-contracts';
+import { createKnowledgeGraph } from '@caeher/knowledge-graph';
+import { sha256Hex } from '@caeher/knowledge-graph-graph-model';
+import { createBasicLayoutProvider } from '@caeher/knowledge-graph-layout-basic';
+import { createD3ForceLayout } from '@caeher/knowledge-graph-layout-d3-force';
+import { createForceAtlas2Layout } from '@caeher/knowledge-graph-layout-force-atlas2';
+import { createFruchtermanReingoldLayout } from '@caeher/knowledge-graph-layout-fruchterman-reingold';
+import { createAnalyticsProvider } from '@caeher/knowledge-graph-provider-analytics';
+import { createCommunityProvider } from '@caeher/knowledge-graph-provider-communities';
+import { createDictionaryEntityProvider } from '@caeher/knowledge-graph-provider-entities';
+import { createChromaStorage } from '@caeher/knowledge-graph-storage-chroma';
 import {
   createInMemoryGraphStorage,
   createInMemoryVectorStorage,
-} from '@knowledge-graph/storage-memory';
-import { createNeo4jGraphStorage } from '@knowledge-graph/storage-neo4j';
-import { createPgVectorStorage } from '@knowledge-graph/storage-pgvector';
-import { createPostgresGraphStorage } from '@knowledge-graph/storage-postgres';
-import { createQdrantStorage } from '@knowledge-graph/storage-qdrant';
-import { createSqliteGraphStorage } from '@knowledge-graph/storage-sqlite';
+} from '@caeher/knowledge-graph-storage-memory';
+import { createNeo4jGraphStorage } from '@caeher/knowledge-graph-storage-neo4j';
+import { createPgVectorStorage } from '@caeher/knowledge-graph-storage-pgvector';
+import { createPostgresGraphStorage } from '@caeher/knowledge-graph-storage-postgres';
+import { createQdrantStorage } from '@caeher/knowledge-graph-storage-qdrant';
+import { createSqliteGraphStorage } from '@caeher/knowledge-graph-storage-sqlite';
 
 import {
   createDocuments,

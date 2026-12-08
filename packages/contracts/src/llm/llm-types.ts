@@ -1,4 +1,4 @@
-import type { JsonObject } from '@knowledge-graph/graph-model';
+import type { JsonObject } from '@caeher/knowledge-graph-graph-model';
 
 /** Esquema JSON portable para modos de salida estructurada nativos del proveedor. */
 export type LlmJsonSchema = JsonObject;

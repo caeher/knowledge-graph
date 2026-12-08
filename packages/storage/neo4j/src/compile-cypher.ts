@@ -1,4 +1,4 @@
-import { KnowledgeGraphConfigurationError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphConfigurationError } from '@caeher/knowledge-graph-contracts';
 import type {
   GraphStorageFieldRef,
   GraphStorageFilter,
@@ -10,7 +10,7 @@ import type {
   GraphStorageNeighborDirection,
   GraphStorageTextSearchQuery,
   GraphStorageTraversalQuery,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import {
   KG_COMMUNITY_LABEL,

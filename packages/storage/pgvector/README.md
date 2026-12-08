@@ -1,4 +1,4 @@
-# @knowledge-graph/storage-pgvector
+# @caeher/knowledge-graph-storage-pgvector
 
 Almacenamiento vectorial en PostgreSQL con la extensión
 [pgvector](https://github.com/pgvector/pgvector). Implementa
@@ -6,7 +6,7 @@ Almacenamiento vectorial en PostgreSQL con la extensión
 su pool y su base de datos.
 
 ```ts
-import { createPgVectorStorage } from '@knowledge-graph/storage-pgvector';
+import { createPgVectorStorage } from '@caeher/knowledge-graph-storage-pgvector';
 
 const vectors = createPgVectorStorage({
   connectionString: process.env.DATABASE_URL,

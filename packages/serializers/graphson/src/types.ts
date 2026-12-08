@@ -3,7 +3,7 @@ import type {
   GraphMetadata,
   JsonObject,
   JsonValue,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 export const GRAPHSON_VERSIONS = ['1.0', '2.0', '3.0'] as const;
 

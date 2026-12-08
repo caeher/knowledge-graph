@@ -1,6 +1,12 @@
-import { KnowledgeGraphConfigurationError } from '@knowledge-graph/contracts';
-import { defineStage, flattenStageInput } from '@knowledge-graph/pipeline';
-import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
+import { KnowledgeGraphConfigurationError } from '@caeher/knowledge-graph-contracts';
+import {
+  defineStage,
+  flattenStageInput,
+} from '@caeher/knowledge-graph-pipeline';
+import type {
+  StageDefinition,
+  StageInputBag,
+} from '@caeher/knowledge-graph-pipeline';
 
 import type { VectorIndexServiceDeps } from './vector-index-service.js';
 import {

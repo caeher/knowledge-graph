@@ -1,4 +1,4 @@
-import type { VectorFilter } from '@knowledge-graph/contracts';
+import type { VectorFilter } from '@caeher/knowledge-graph-contracts';
 
 import { existsToken, numberKey, valueToken } from './facets.js';
 

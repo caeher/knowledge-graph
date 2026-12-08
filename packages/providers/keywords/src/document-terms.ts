@@ -1,4 +1,4 @@
-import type { SourceTextRange } from '@knowledge-graph/contracts';
+import type { SourceTextRange } from '@caeher/knowledge-graph-contracts';
 
 import type { KeywordAppearance } from './keyword-types.js';
 import { type SourceToken, tokenizeSource } from './tokenize-source.js';

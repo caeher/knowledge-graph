@@ -1,8 +1,8 @@
 import {
   KnowledgeGraphValidationError,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
-import { testProvider } from '@knowledge-graph/testing/vitest';
+} from '@caeher/knowledge-graph-contracts';
+import { testProvider } from '@caeher/knowledge-graph-testing/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createOllamaEmbeddingProvider } from '../src/create-ollama-embedding-provider.js';

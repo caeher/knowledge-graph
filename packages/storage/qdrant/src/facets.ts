@@ -1,9 +1,9 @@
-import type { VectorFilterScalar } from '@knowledge-graph/contracts';
+import type { VectorFilterScalar } from '@caeher/knowledge-graph-contracts';
 import {
   sha256Hex,
   type JsonObject,
   type JsonValue,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 /** Valores más largos se indexan por su resumen para no duplicar textos completos. */
 const MAX_TOKEN_LENGTH = 256;

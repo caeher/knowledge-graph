@@ -1,9 +1,12 @@
-import type { GraphLayout, LayoutGraphNode } from '@knowledge-graph/contracts';
+import type {
+  GraphLayout,
+  LayoutGraphNode,
+} from '@caeher/knowledge-graph-contracts';
 import {
   createClusteredLayoutInput,
   createTestProcessingContext,
-} from '@knowledge-graph/testing';
-import { testProvider } from '@knowledge-graph/testing/vitest';
+} from '@caeher/knowledge-graph-testing';
+import { testProvider } from '@caeher/knowledge-graph-testing/vitest';
 import { describe, expect, it } from 'vitest';
 
 import { createFruchtermanReingoldLayout } from '../src/index.js';

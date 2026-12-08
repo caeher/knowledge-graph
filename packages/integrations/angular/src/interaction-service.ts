@@ -9,13 +9,16 @@ import {
   untracked,
   type Signal,
 } from '@angular/core';
-import { createGraphView, type GraphView } from '@knowledge-graph/graph-view';
+import {
+  createGraphView,
+  type GraphView,
+} from '@caeher/knowledge-graph-graph-view';
 import {
   shallowEqual,
   type InteractionController,
   type InteractionState,
   type SelectorEquals,
-} from '@knowledge-graph/interaction-controller';
+} from '@caeher/knowledge-graph-interaction-controller';
 import { Observable } from 'rxjs';
 
 import {

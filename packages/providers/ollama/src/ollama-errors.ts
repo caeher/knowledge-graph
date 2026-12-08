@@ -5,7 +5,7 @@ import {
   KnowledgeGraphNotFoundError,
   KnowledgeGraphProviderError,
   KnowledgeGraphTimeoutError,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 function providerNameContext(providerName: string): Record<string, unknown> {
   return { provider: 'llm', name: providerName };

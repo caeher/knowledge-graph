@@ -6,7 +6,7 @@ import type {
   GraphMetadataInput,
   GraphNode,
   NodeInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import type { ProcessingContext } from '../provider-context.js';
 import type { Provider } from '../provider.js';

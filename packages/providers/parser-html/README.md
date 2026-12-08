@@ -1,14 +1,14 @@
-# @knowledge-graph/provider-parser-html
+# @caeher/knowledge-graph-provider-parser-html
 
 Provider `parser` para **HTML**: convierte páginas en {@link ParsedDocument} según el contrato de
-`@knowledge-graph/contracts`, con extracción opcional del contenido principal (Mozilla Readability)
+`@caeher/knowledge-graph-contracts`, con extracción opcional del contenido principal (Mozilla Readability)
 y metadatos de cabecera (Open Graph, JSON-LD, URL canónica, autoría y fecha).
 
 ## Uso
 
 ```ts
-import { createHtmlDocumentParserProvider } from '@knowledge-graph/provider-parser-html';
-import { selectDocumentParser } from '@knowledge-graph/contracts';
+import { createHtmlDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-html';
+import { selectDocumentParser } from '@caeher/knowledge-graph-contracts';
 
 const html = createHtmlDocumentParserProvider({
   extractMainContent: true,

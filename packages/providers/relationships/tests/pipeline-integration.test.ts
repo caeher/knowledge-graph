@@ -1,17 +1,17 @@
-import { createEventBus } from '@knowledge-graph/event-system';
-import { createRelationshipExtractionStage } from '@knowledge-graph/core';
+import { createEventBus } from '@caeher/knowledge-graph-event-system';
+import { createRelationshipExtractionStage } from '@caeher/knowledge-graph';
 import {
   asAnyStageDefinition,
   defineStage,
   runPipeline,
-} from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-pipeline';
 import {
   createChunkStage,
   createNormalizeStage,
   createParseStage,
-} from '@knowledge-graph/provider-chunking';
-import { createMarkdownDocumentParserProvider } from '@knowledge-graph/provider-parser-markdown';
-import { createInMemoryCache } from '@knowledge-graph/storage-memory';
+} from '@caeher/knowledge-graph-provider-chunking';
+import { createMarkdownDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-markdown';
+import { createInMemoryCache } from '@caeher/knowledge-graph-storage-memory';
 import { expect, it } from 'vitest';
 
 import { createStructuralRelationshipProvider } from '../src/index.js';

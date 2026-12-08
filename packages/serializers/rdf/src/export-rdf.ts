@@ -1,4 +1,4 @@
-import type { GraphSnapshot } from '@knowledge-graph/graph-model';
+import type { GraphSnapshot } from '@caeher/knowledge-graph-graph-model';
 
 import { snapshotToQuads } from './graph-quads.js';
 import { quadsToNQuads } from './nquads.js';

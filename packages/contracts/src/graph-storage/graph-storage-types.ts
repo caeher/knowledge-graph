@@ -6,7 +6,7 @@ import type {
   GraphMetadataInput,
   GraphNode,
   JsonObject,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import type { GraphStorageFilter } from './graph-storage-filter.js';
 

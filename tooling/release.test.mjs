@@ -41,13 +41,13 @@ test('versionado conjunto, simulación y rechazo sin escrituras parciales', () =
         JSON.stringify({
           name:
             directory === core
-              ? '@knowledge-graph/core'
+              ? '@caeher/knowledge-graph'
               : directory === provider
-                ? '@knowledge-graph/sample'
-                : '@knowledge-graph/integration-scenarios',
+                ? '@caeher/knowledge-graph-sample'
+                : '@caeher/knowledge-graph-integration-scenarios',
           version: '0.0.0',
           private: directory === helper,
-          dependencies: { '@knowledge-graph/core': 'workspace:*' },
+          dependencies: { '@caeher/knowledge-graph': 'workspace:*' },
         }),
       );
     }
@@ -64,7 +64,7 @@ test('versionado conjunto, simulación y rechazo sin escrituras parciales', () =
     assert.equal(JSON.parse(read(manifest(helper))).version, '0.0.0');
     assert.equal(
       JSON.parse(read(manifest(provider))).dependencies[
-        '@knowledge-graph/core'
+        '@caeher/knowledge-graph'
       ],
       'workspace:*',
     );

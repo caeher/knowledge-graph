@@ -1,4 +1,4 @@
-# @knowledge-graph/query-engine
+# @caeher/knowledge-graph-query-engine
 
 Motor de consultas de grafo: recorridos, vecindarios, rutas sin peso y extracción de
 subgrafos. Opera sobre vistas definidas por contratos (`GraphStorageProvider` +
@@ -91,5 +91,5 @@ conjunto (relaciones internas).
 ## Pruebas locales
 
 ```sh
-pnpm --filter @knowledge-graph/query-engine test
+pnpm --filter @caeher/knowledge-graph-query-engine test
 ```

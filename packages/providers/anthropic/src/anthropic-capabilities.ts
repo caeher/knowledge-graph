@@ -1,4 +1,4 @@
-import type { LlmCapability } from '@knowledge-graph/contracts';
+import type { LlmCapability } from '@caeher/knowledge-graph-contracts';
 
 /** Modelos heredados sin streaming ni salida estructurada nativa. */
 const BATCH_ONLY_MODELS = new Set(['claude-instant-1', 'claude-instant-1.2']);

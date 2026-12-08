@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import {
   normalizeGraphSnapshotInput,
   type NodeInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import { describe, expect, it } from 'vitest';
 
 import {

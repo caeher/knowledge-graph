@@ -1,11 +1,11 @@
-# @knowledge-graph/adapter-d3
+# @caeher/knowledge-graph-adapter-d3
 
 Prepara un `GraphView` para dibujarlo con D3 en SVG o Canvas, sin imponer el aspecto.
 `d3-selection`, `d3-drag` y `d3-zoom` son `peerDependencies`.
 
 ```ts
-import { connectController } from '@knowledge-graph/adapter-core';
-import { createD3Adapter } from '@knowledge-graph/adapter-d3';
+import { connectController } from '@caeher/knowledge-graph-adapter-core';
+import { createD3Adapter } from '@caeher/knowledge-graph-adapter-d3';
 import { select } from 'd3-selection';
 
 const root = select(svg).append('g');

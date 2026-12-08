@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/provider-transformers",
+  "name": "@caeher/knowledge-graph-provider-transformers",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -26,10 +26,10 @@
   },
   "dependencies": {
     "@huggingface/transformers": "^3.4.2",
-    "@knowledge-graph/contracts": "workspace:*"
+    "@caeher/knowledge-graph-contracts": "workspace:*"
   },
   "devDependencies": {
-    "@knowledge-graph/testing": "workspace:*",
+    "@caeher/knowledge-graph-testing": "workspace:*",
     "@types/node": "^22.19.0",
     "typescript": "~5.9.3",
     "vitest": "^4.0.14"

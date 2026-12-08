@@ -1,9 +1,9 @@
-import type { GraphStorageProvider } from '@knowledge-graph/contracts';
-import { createKeywordProvider } from '@knowledge-graph/provider-keywords';
+import type { GraphStorageProvider } from '@caeher/knowledge-graph-contracts';
+import { createKeywordProvider } from '@caeher/knowledge-graph-provider-keywords';
 import {
   createMarkdownDocumentParserProvider,
   createPlainTextDocumentParserProvider,
-} from '@knowledge-graph/provider-parser-markdown';
+} from '@caeher/knowledge-graph-provider-parser-markdown';
 import { describe, expect, it } from 'vitest';
 
 import { createKnowledgeGraph, type KnowledgeGraph } from '../src/index.js';

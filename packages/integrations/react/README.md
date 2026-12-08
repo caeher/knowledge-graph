@@ -1,6 +1,6 @@
-# @knowledge-graph/integration-react
+# @caeher/knowledge-graph-integration-react
 
-Capa fina de React sobre `@knowledge-graph/interaction-controller`. La lógica
+Capa fina de React sobre `@caeher/knowledge-graph-interaction-controller`. La lógica
 de exploración permanece en el controlador; aquí solo hay contexto y hooks.
 
 `react` es `peerDependency` (>= 18). Compatible con SSR: no toca `window` ni
@@ -9,13 +9,13 @@ de exploración permanece en el controlador; aquí solo hay contexto y hooks.
 ## Uso
 
 ```js
-import { createInteractionController } from '@knowledge-graph/interaction-controller';
+import { createInteractionController } from '@caeher/knowledge-graph-interaction-controller';
 import {
   InteractionProvider,
   useInteractionSelector,
   useInteractionQuery,
   useInteractionSearch,
-} from '@knowledge-graph/integration-react';
+} from '@caeher/knowledge-graph-integration-react';
 
 const controller = createInteractionController({ graph });
 ```

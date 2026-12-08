@@ -1,9 +1,15 @@
 import type {
   DocumentChunk,
   RelationshipMention,
-} from '@knowledge-graph/contracts';
-import { deriveNodeId, type NodeInput } from '@knowledge-graph/graph-model';
-import { asAnyStageDefinition, defineStage } from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-contracts';
+import {
+  deriveNodeId,
+  type NodeInput,
+} from '@caeher/knowledge-graph-graph-model';
+import {
+  asAnyStageDefinition,
+  defineStage,
+} from '@caeher/knowledge-graph-pipeline';
 
 /** `**Término**: definición`, una por línea. */
 const DEFINITION = /^\*\*(?<term>[^*\n]+)\*\*:[ \t]*(?<definition>\S.*)$/gmu;

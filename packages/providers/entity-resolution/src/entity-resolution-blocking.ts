@@ -1,5 +1,5 @@
-import { compareIds } from '@knowledge-graph/contracts';
-import { normalizeCanonicalKey } from '@knowledge-graph/graph-model';
+import { compareIds } from '@caeher/knowledge-graph-contracts';
+import { normalizeCanonicalKey } from '@caeher/knowledge-graph-graph-model';
 
 import type {
   EntityResolutionEntity,

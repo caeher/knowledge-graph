@@ -1,4 +1,4 @@
-import type { LlmModelDescriptor } from '@knowledge-graph/contracts';
+import type { LlmModelDescriptor } from '@caeher/knowledge-graph-contracts';
 
 import type { FetchLike } from './ollama-http.js';
 

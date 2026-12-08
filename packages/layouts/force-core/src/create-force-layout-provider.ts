@@ -4,9 +4,9 @@ import {
   type GraphLayout,
   type LayoutPosition,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
-import type { JsonObject } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
+import type { JsonObject } from '@caeher/knowledge-graph-graph-model';
 
 import { applyLeash, separateOverlaps } from './constraints.js';
 import { createForceProblem } from './create-problem.js';

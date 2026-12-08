@@ -6,7 +6,7 @@ import {
   type CommunityDetectionResult,
   type CommunityProvider,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { runCommunityDetection } from './detect.js';
 

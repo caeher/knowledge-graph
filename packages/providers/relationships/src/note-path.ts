@@ -1,4 +1,4 @@
-import { normalizeCanonicalKey } from '@knowledge-graph/graph-model';
+import { normalizeCanonicalKey } from '@caeher/knowledge-graph-graph-model';
 
 const NOTE_EXTENSION_PATTERN = /\.(md|markdown|mdx)$/iu;
 

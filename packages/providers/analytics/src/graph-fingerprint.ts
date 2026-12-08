@@ -2,11 +2,11 @@ import {
   canonicalizeJsonValue,
   serializeCanonicalJson,
   sha256Hex,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import type {
   AnalyticsGraphEdge,
   AnalyticsGraphNode,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 export async function computeAnalyticsGraphFingerprint(
   nodes: readonly AnalyticsGraphNode[],

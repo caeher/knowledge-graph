@@ -1,5 +1,5 @@
 import type { InjectionKey } from 'vue';
-import type { InteractionController } from '@knowledge-graph/interaction-controller';
+import type { InteractionController } from '@caeher/knowledge-graph-interaction-controller';
 
 export const interactionControllerKey: InjectionKey<InteractionController> =
   Symbol('knowledge-graph.interaction-controller');

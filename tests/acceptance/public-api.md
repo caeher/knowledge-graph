@@ -1,6 +1,165 @@
 # API pública
 
-## @knowledge-graph/adapter-core
+## @caeher/knowledge-graph
+
+Valores:
+- ANALYTICS_METADATA_KEY
+- COMMUNITY_MATCH_THRESHOLD
+- DEFAULT_PROVIDER_RETRY_POLICY
+- DEFAULT_RELATIONSHIP_ENGINE_CONFIG
+- KNOWLEDGE_GRAPH_VERSION
+- RELATIONSHIP_SIMILARITY_METADATA_KEY
+- RELATIONSHIP_VERIFICATION_METADATA_KEY
+- copyGraph
+- copyVectors
+- createExecutionId
+- createExecutionTrace
+- createKnowledgeGraph
+- createLogSinkFromBindingsLogger
+- createNoopLogger
+- createNoopTracer
+- createProviderExecutor
+- createProviderRegistry
+- createRelationshipEngine
+- createRelationshipExtractionStage
+- createStructuredLogger
+- createVectorIndexStage
+- deriveRelationshipVerificationStatus
+- invokeStructuredLlm
+- isLogLevelEnabled
+- isProtectedProvenance
+- isProtectedRelationship
+- listRelationshipBacklinks
+- matchCommunityIdentities
+- mergeRelationshipEdge
+- normalizeLogLevelFilter
+- pruneRelationships
+- synthesizeRelationships
+- toDocumentRange
+- toProviderLogger
+
+Tipos:
+- BindingsLogger
+- CommunityDetectionOptions
+- CommunityDetectionResult
+- CommunityIdentityAssignment
+- CommunityIdentityKind
+- ConfidenceAggregationStrategy
+- CopyGraphCheckpoint
+- CopyGraphOptions
+- CopyGraphPhase
+- CopyGraphReport
+- CopyVectorsCheckpoint
+- CopyVectorsOptions
+- CopyVectorsReport
+- CreateGraphVectorsFacadeDeps
+- CreateKnowledgeGraphOptions
+- CreateProviderExecutorOptions
+- CreateProviderRegistryOptions
+- CreateRelationshipStageOptions
+- EntityMergeAuthorship
+- EntityMergeInput
+- EntityMergeProposeResult
+- EntityMergeRecord
+- EntityMergeResult
+- EntityMergeReviewCandidate
+- EntityMergeReviewCandidateInput
+- EntityPropertyMergePolicy
+- EntityPropertyMergeStrategy
+- EntitySplitResult
+- EvidenceQuoteExtractor
+- ExecutionTrace
+- ExecutionTraceOptions
+- GraphAnalysisOptions
+- GraphBacklink
+- GraphBuildOmittedReason
+- GraphBuildOmittedStage
+- GraphBuildOptions
+- GraphBuildProgress
+- GraphBuildReport
+- GraphBuildStreamBatch
+- GraphBuildStreamOptions
+- GraphBuildStreamReport
+- GraphConsistencyOptions
+- GraphEdgesFacade
+- GraphEntitiesFacade
+- GraphExportOptions
+- GraphExportResult
+- GraphExtensions
+- GraphImportOptions
+- GraphImportResult
+- GraphImportSource
+- GraphIngestInput
+- GraphIngestOptions
+- GraphIngestReport
+- GraphNodesFacade
+- GraphPartition
+- GraphPartitionOptions
+- GraphPipelinePreset
+- GraphRepairReport
+- GraphRetrieveOptions
+- GraphSnapshotOptions
+- GraphSyncChangeKind
+- GraphSyncEntry
+- GraphSyncOptions
+- GraphSyncReport
+- GraphSyncSource
+- GraphValidator
+- GraphVectorsFacade
+- GraphVerifyReport
+- InvokeStructuredLlmInput
+- InvokeStructuredLlmOptions
+- KnowledgeGraph
+- KnowledgeGraphHealthReport
+- KnowledgeGraphLifecycleState
+- KnowledgeGraphPipelineConfig
+- KnowledgeGraphProviderCategoryInput
+- KnowledgeGraphProvidersConfig
+- KnowledgeGraphWorkspace
+- ManualEdgeInput
+- OrphanNodePolicy
+- PipelineExecutionScope
+- ProviderBatchOutcome
+- ProviderBatchResult
+- ProviderCompositionConfig
+- ProviderCompositionStrategy
+- ProviderExecutionScope
+- ProviderExecutor
+- ProviderExecutorRunOptions
+- ProviderFactory
+- ProviderFactoryRegistration
+- ProviderInstanceRegistration
+- ProviderRegistration
+- ProviderRegistry
+- ProviderRegistryHealthEntry
+- ProviderRegistryHealthReport
+- ProviderRetryPolicy
+- RelationshipEngine
+- RelationshipEngineConfig
+- RelationshipPruningConfig
+- RelationshipStageEntityChunkResult
+- RelationshipStageInput
+- RelationshipStageOutput
+- RelationshipThresholdRule
+- RelationshipWeightMode
+- RemoveExtension
+- StageExecutionScope
+- StructuredLlmInvocationReport
+- StructuredLlmInvocationResult
+- StructuredLlmOutcome
+- StructuredLoggerOptions
+- SurplusVector
+- SynthesizeRelationshipsResult
+- VectorIndexItem
+- VectorIndexReport
+- VectorIndexServiceDeps
+- VectorIndexStageInput
+- VectorIndexStageOutput
+- VectorIndexedNodeKind
+- VectorReindexOptions
+- VectorReindexReport
+
+## @caeher/knowledge-graph-adapter-core
 
 Valores:
 - EMPTY_HIGHLIGHT
@@ -28,7 +187,7 @@ Tipos:
 - RenderBackend
 - SnapshotStore
 
-## @knowledge-graph/adapter-core/testing
+## @caeher/knowledge-graph-adapter-core/testing
 
 Valores:
 - ADAPTER_FIXTURE_POSITIONS
@@ -40,7 +199,7 @@ Tipos:
 - DefineAdapterConformanceSuiteOptions
 - DrawnEdge
 
-## @knowledge-graph/adapter-cytoscape
+## @caeher/knowledge-graph-adapter-cytoscape
 
 Valores:
 - communityKey
@@ -53,7 +212,7 @@ Tipos:
 - CytoscapeAdapter
 - CytoscapeAdapterOptions
 
-## @knowledge-graph/adapter-d3
+## @caeher/knowledge-graph-adapter-d3
 
 Valores:
 - createD3Adapter
@@ -67,7 +226,7 @@ Tipos:
 - D3GraphNode
 - D3RenderReason
 
-## @knowledge-graph/adapter-force-graph
+## @caeher/knowledge-graph-adapter-force-graph
 
 Valores:
 - createForceGraph2DAdapter
@@ -85,7 +244,7 @@ Tipos:
 - ForceGraphMethodsLike
 - ForceGraphNode
 
-## @knowledge-graph/adapter-graphology
+## @caeher/knowledge-graph-adapter-graphology
 
 Valores:
 - applyViewDiff
@@ -103,7 +262,7 @@ Tipos:
 - SnapshotNodeAttributes
 - ViewGraph
 
-## @knowledge-graph/adapter-react-flow
+## @caeher/knowledge-graph-adapter-react-flow
 
 Valores:
 - createReactFlowAdapter
@@ -119,7 +278,7 @@ Tipos:
 - ReactFlowNode
 - ReactFlowNodeData
 
-## @knowledge-graph/adapter-sigma
+## @caeher/knowledge-graph-adapter-sigma
 
 Valores:
 - createSigmaAdapter
@@ -132,7 +291,7 @@ Tipos:
 - SigmaRenderer
 - SigmaSettings
 
-## @knowledge-graph/adapter-three
+## @caeher/knowledge-graph-adapter-three
 
 Valores:
 - createThreeAdapter
@@ -142,7 +301,7 @@ Tipos:
 - ThreeAdapterOptions
 - ThreeLabel
 
-## @knowledge-graph/contracts
+## @caeher/knowledge-graph-contracts
 
 Valores:
 - BUILTIN_PROVIDER_KINDS
@@ -613,166 +772,7 @@ Tipos:
 - VerifiableQuote
 - VersionedSnapshotFileV1
 
-## @knowledge-graph/core
-
-Valores:
-- ANALYTICS_METADATA_KEY
-- COMMUNITY_MATCH_THRESHOLD
-- DEFAULT_PROVIDER_RETRY_POLICY
-- DEFAULT_RELATIONSHIP_ENGINE_CONFIG
-- KNOWLEDGE_GRAPH_VERSION
-- RELATIONSHIP_SIMILARITY_METADATA_KEY
-- RELATIONSHIP_VERIFICATION_METADATA_KEY
-- copyGraph
-- copyVectors
-- createExecutionId
-- createExecutionTrace
-- createKnowledgeGraph
-- createLogSinkFromBindingsLogger
-- createNoopLogger
-- createNoopTracer
-- createProviderExecutor
-- createProviderRegistry
-- createRelationshipEngine
-- createRelationshipExtractionStage
-- createStructuredLogger
-- createVectorIndexStage
-- deriveRelationshipVerificationStatus
-- invokeStructuredLlm
-- isLogLevelEnabled
-- isProtectedProvenance
-- isProtectedRelationship
-- listRelationshipBacklinks
-- matchCommunityIdentities
-- mergeRelationshipEdge
-- normalizeLogLevelFilter
-- pruneRelationships
-- synthesizeRelationships
-- toDocumentRange
-- toProviderLogger
-
-Tipos:
-- BindingsLogger
-- CommunityDetectionOptions
-- CommunityDetectionResult
-- CommunityIdentityAssignment
-- CommunityIdentityKind
-- ConfidenceAggregationStrategy
-- CopyGraphCheckpoint
-- CopyGraphOptions
-- CopyGraphPhase
-- CopyGraphReport
-- CopyVectorsCheckpoint
-- CopyVectorsOptions
-- CopyVectorsReport
-- CreateGraphVectorsFacadeDeps
-- CreateKnowledgeGraphOptions
-- CreateProviderExecutorOptions
-- CreateProviderRegistryOptions
-- CreateRelationshipStageOptions
-- EntityMergeAuthorship
-- EntityMergeInput
-- EntityMergeProposeResult
-- EntityMergeRecord
-- EntityMergeResult
-- EntityMergeReviewCandidate
-- EntityMergeReviewCandidateInput
-- EntityPropertyMergePolicy
-- EntityPropertyMergeStrategy
-- EntitySplitResult
-- EvidenceQuoteExtractor
-- ExecutionTrace
-- ExecutionTraceOptions
-- GraphAnalysisOptions
-- GraphBacklink
-- GraphBuildOmittedReason
-- GraphBuildOmittedStage
-- GraphBuildOptions
-- GraphBuildProgress
-- GraphBuildReport
-- GraphBuildStreamBatch
-- GraphBuildStreamOptions
-- GraphBuildStreamReport
-- GraphConsistencyOptions
-- GraphEdgesFacade
-- GraphEntitiesFacade
-- GraphExportOptions
-- GraphExportResult
-- GraphExtensions
-- GraphImportOptions
-- GraphImportResult
-- GraphImportSource
-- GraphIngestInput
-- GraphIngestOptions
-- GraphIngestReport
-- GraphNodesFacade
-- GraphPartition
-- GraphPartitionOptions
-- GraphPipelinePreset
-- GraphRepairReport
-- GraphRetrieveOptions
-- GraphSnapshotOptions
-- GraphSyncChangeKind
-- GraphSyncEntry
-- GraphSyncOptions
-- GraphSyncReport
-- GraphSyncSource
-- GraphValidator
-- GraphVectorsFacade
-- GraphVerifyReport
-- InvokeStructuredLlmInput
-- InvokeStructuredLlmOptions
-- KnowledgeGraph
-- KnowledgeGraphHealthReport
-- KnowledgeGraphLifecycleState
-- KnowledgeGraphPipelineConfig
-- KnowledgeGraphProviderCategoryInput
-- KnowledgeGraphProvidersConfig
-- KnowledgeGraphWorkspace
-- ManualEdgeInput
-- OrphanNodePolicy
-- PipelineExecutionScope
-- ProviderBatchOutcome
-- ProviderBatchResult
-- ProviderCompositionConfig
-- ProviderCompositionStrategy
-- ProviderExecutionScope
-- ProviderExecutor
-- ProviderExecutorRunOptions
-- ProviderFactory
-- ProviderFactoryRegistration
-- ProviderInstanceRegistration
-- ProviderRegistration
-- ProviderRegistry
-- ProviderRegistryHealthEntry
-- ProviderRegistryHealthReport
-- ProviderRetryPolicy
-- RelationshipEngine
-- RelationshipEngineConfig
-- RelationshipPruningConfig
-- RelationshipStageEntityChunkResult
-- RelationshipStageInput
-- RelationshipStageOutput
-- RelationshipThresholdRule
-- RelationshipWeightMode
-- RemoveExtension
-- StageExecutionScope
-- StructuredLlmInvocationReport
-- StructuredLlmInvocationResult
-- StructuredLlmOutcome
-- StructuredLoggerOptions
-- SurplusVector
-- SynthesizeRelationshipsResult
-- VectorIndexItem
-- VectorIndexReport
-- VectorIndexServiceDeps
-- VectorIndexStageInput
-- VectorIndexStageOutput
-- VectorIndexedNodeKind
-- VectorReindexOptions
-- VectorReindexReport
-
-## @knowledge-graph/event-system
+## @caeher/knowledge-graph-event-system
 
 Valores:
 - KNOWLEDGE_GRAPH_ALL_EVENTS
@@ -808,7 +808,7 @@ Tipos:
 - SubscribeOptions
 - UnsubscribeFn
 
-## @knowledge-graph/graph-model
+## @caeher/knowledge-graph-graph-model
 
 Valores:
 - DEFAULT_EDGE_CONFIDENCE
@@ -877,7 +877,7 @@ Tipos:
 - ProvenanceOrigin
 - TextRange
 
-## @knowledge-graph/graph-view
+## @caeher/knowledge-graph-graph-view
 
 Valores:
 - DARK_COMMUNITY_PALETTE
@@ -930,7 +930,7 @@ Tipos:
 - GraphViewVisuals
 - NodeMetricsMap
 
-## @knowledge-graph/integration-angular
+## @caeher/knowledge-graph-integration-angular
 
 Valores:
 - IDLE_QUERY_RESULT
@@ -948,7 +948,7 @@ Tipos:
 - InteractionState
 - SelectorEquals
 
-## @knowledge-graph/integration-react
+## @caeher/knowledge-graph-integration-react
 
 Valores:
 - IDLE_QUERY_RESULT
@@ -969,7 +969,7 @@ Tipos:
 - InteractionState
 - SelectorEquals
 
-## @knowledge-graph/integration-svelte
+## @caeher/knowledge-graph-integration-svelte
 
 Valores:
 - IDLE_QUERY_RESULT
@@ -989,7 +989,7 @@ Tipos:
 - InteractionState
 - SelectorEquals
 
-## @knowledge-graph/integration-vue
+## @caeher/knowledge-graph-integration-vue
 
 Valores:
 - IDLE_QUERY_RESULT
@@ -1011,7 +1011,7 @@ Tipos:
 - InteractionState
 - SelectorEquals
 
-## @knowledge-graph/interaction-controller
+## @caeher/knowledge-graph-interaction-controller
 
 Valores:
 - COMMUNITY_AGGREGATE_PREFIX
@@ -1049,7 +1049,7 @@ Tipos:
 - SerializedInteractionView
 - Unsubscribe
 
-## @knowledge-graph/layout-basic
+## @caeher/knowledge-graph-layout-basic
 
 Valores:
 - LAYOUT_CAPABILITIES
@@ -1079,7 +1079,7 @@ Tipos:
 - LayoutProvider
 - LayoutStepState
 
-## @knowledge-graph/layout-d3-force
+## @caeher/knowledge-graph-layout-d3-force
 
 Valores:
 - createD3ForceLayout
@@ -1089,7 +1089,7 @@ Tipos:
 - D3ForceOptions
 - ForceLayoutProviderOptions
 
-## @knowledge-graph/layout-force-atlas2
+## @caeher/knowledge-graph-layout-force-atlas2
 
 Valores:
 - createForceAtlas2Layout
@@ -1099,7 +1099,7 @@ Tipos:
 - ForceAtlas2Options
 - ForceLayoutProviderOptions
 
-## @knowledge-graph/layout-force-core
+## @caeher/knowledge-graph-layout-force-core
 
 Valores:
 - DEFAULT_SPACING
@@ -1122,7 +1122,7 @@ Tipos:
 - ForceProblem
 - ForceState
 
-## @knowledge-graph/layout-fruchterman-reingold
+## @caeher/knowledge-graph-layout-fruchterman-reingold
 
 Valores:
 - createFruchtermanReingoldLayout
@@ -1132,7 +1132,7 @@ Tipos:
 - FruchtermanReingoldLayoutProvider
 - FruchtermanReingoldOptions
 
-## @knowledge-graph/memory-engine
+## @caeher/knowledge-graph-memory-engine
 
 Valores:
 - createInMemoryCache
@@ -1144,7 +1144,7 @@ Tipos:
 - InMemoryGraphStorageOptions
 - InMemoryVectorStorageOptions
 
-## @knowledge-graph/pipeline
+## @caeher/knowledge-graph-pipeline
 
 Valores:
 - PIPELINE_STAGE_CACHE_NAMESPACE
@@ -1189,7 +1189,7 @@ Tipos:
 - StageScope
 - ValidatePipelineOptions
 
-## @knowledge-graph/plugin-system
+## @caeher/knowledge-graph-plugin-system
 
 Valores:
 - createPluginHost
@@ -1214,7 +1214,7 @@ Tipos:
 - QueryExtensions
 - QueryOf
 
-## @knowledge-graph/provider-analytics
+## @caeher/knowledge-graph-provider-analytics
 
 Valores:
 - analyzeNeighborhood
@@ -1240,7 +1240,7 @@ Tipos:
 - WeightedPath
 - WeightedPathRequest
 
-## @knowledge-graph/provider-anthropic
+## @caeher/knowledge-graph-provider-anthropic
 
 Valores:
 - createAnthropicLlmProvider
@@ -1250,7 +1250,7 @@ Tipos:
 - AnthropicLlmOptions
 - FetchLike
 
-## @knowledge-graph/provider-chunking
+## @caeher/knowledge-graph-provider-chunking
 
 Valores:
 - DEFAULT_MAX_CHUNK_TOKENS
@@ -1290,7 +1290,7 @@ Tipos:
 - SemanticThresholdBreakpoint
 - TokenCounter
 
-## @knowledge-graph/provider-communities
+## @caeher/knowledge-graph-provider-communities
 
 Valores:
 - computeCommunityGraphFingerprint
@@ -1300,7 +1300,7 @@ Valores:
 Tipos:
 - CreateCommunityProviderOptions
 
-## @knowledge-graph/provider-entities
+## @caeher/knowledge-graph-provider-entities
 
 Valores:
 - DEFAULT_LLM_ENTITY_PROMPT
@@ -1329,7 +1329,7 @@ Tipos:
 - LlmEntityProviderOptions
 - RulesEntityProviderOptions
 
-## @knowledge-graph/provider-entity-resolution
+## @caeher/knowledge-graph-provider-entity-resolution
 
 Valores:
 - DEFAULT_ENTITY_RESOLUTION_SIGNAL_WEIGHTS
@@ -1368,7 +1368,7 @@ Tipos:
 - SemanticEntityResolutionGuardOptions
 - SemanticEntityResolutionProvider
 
-## @knowledge-graph/provider-gemini
+## @caeher/knowledge-graph-provider-gemini
 
 Valores:
 - createGeminiEmbeddingProvider
@@ -1382,7 +1382,7 @@ Tipos:
 - GeminiLlmOptions
 - PrepareEmbeddingTextOptions
 
-## @knowledge-graph/provider-http
+## @caeher/knowledge-graph-provider-http
 
 Valores:
 - KGE_OPERATIONS
@@ -1406,7 +1406,7 @@ Tipos:
 - SentenceTransformerEmbeddingProviderOptions
 - SpacyEntityProviderOptions
 
-## @knowledge-graph/provider-keywords
+## @caeher/knowledge-graph-provider-keywords
 
 Valores:
 - TfidfCorpus
@@ -1432,7 +1432,7 @@ Tipos:
 - KeywordStageOutput
 - ResolvedKeywordFilters
 
-## @knowledge-graph/provider-ollama
+## @caeher/knowledge-graph-provider-ollama
 
 Valores:
 - createOllamaEmbeddingProvider
@@ -1445,7 +1445,7 @@ Tipos:
 - OllamaLlmOptions
 - PrepareEmbeddingTextOptions
 
-## @knowledge-graph/provider-openai
+## @caeher/knowledge-graph-provider-openai
 
 Valores:
 - createOpenAiCompatibleEmbeddingProvider
@@ -1458,7 +1458,7 @@ Tipos:
 - OpenAiCompatibleLlmOptions
 - PrepareEmbeddingTextOptions
 
-## @knowledge-graph/provider-parser-docx
+## @caeher/knowledge-graph-provider-parser-docx
 
 Valores:
 - DEFAULT_DOCX_PARSER_LIMITS
@@ -1469,7 +1469,7 @@ Tipos:
 - DocxParserLimits
 - DocxParserProviderOptions
 
-## @knowledge-graph/provider-parser-html
+## @caeher/knowledge-graph-provider-parser-html
 
 Valores:
 - createHtmlDocumentParserProvider
@@ -1479,7 +1479,7 @@ Tipos:
 - HtmlParserProviderOptions
 - ParseHtmlDocumentConfig
 
-## @knowledge-graph/provider-parser-markdown
+## @caeher/knowledge-graph-provider-parser-markdown
 
 Valores:
 - createMarkdownDocumentParserProvider
@@ -1491,7 +1491,7 @@ Tipos:
 - MarkdownParserProviderOptions
 - PlainTextParserProviderOptions
 
-## @knowledge-graph/provider-parser-pdf
+## @caeher/knowledge-graph-provider-parser-pdf
 
 Valores:
 - DEFAULT_PDF_PARSER_LIMITS
@@ -1507,7 +1507,7 @@ Tipos:
 - PdfParserLimits
 - PdfParserProviderOptions
 
-## @knowledge-graph/provider-relationships
+## @caeher/knowledge-graph-provider-relationships
 
 Valores:
 - CooccurrenceCorpus
@@ -1559,7 +1559,7 @@ Tipos:
 - StructuralRelationshipProvider
 - StructuralRelationshipProviderOptions
 
-## @knowledge-graph/provider-retrieval
+## @caeher/knowledge-graph-provider-retrieval
 
 Valores:
 - DEFAULT_RETRIEVAL_WEIGHTS
@@ -1582,7 +1582,7 @@ Tipos:
 - SourceHit
 - SourceList
 
-## @knowledge-graph/provider-similarity
+## @caeher/knowledge-graph-provider-similarity
 
 Valores:
 - BM25_SIMILARITY_RANGE
@@ -1614,7 +1614,7 @@ Tipos:
 - SimilarityScoreRange
 - SimilarityScoredCandidate
 
-## @knowledge-graph/provider-source-filesystem
+## @caeher/knowledge-graph-provider-source-filesystem
 
 Valores:
 - createFilesystemSourceProvider
@@ -1622,7 +1622,7 @@ Valores:
 Tipos:
 - FilesystemSourceOptions
 
-## @knowledge-graph/provider-source-github
+## @caeher/knowledge-graph-provider-source-github
 
 Valores:
 - createGithubSourceProvider
@@ -1630,7 +1630,7 @@ Valores:
 Tipos:
 - GithubSourceOptions
 
-## @knowledge-graph/provider-source-web
+## @caeher/knowledge-graph-provider-source-web
 
 Valores:
 - ConditionalFetcher
@@ -1656,7 +1656,7 @@ Tipos:
 - WebDiscoveryMode
 - WebSourceOptions
 
-## @knowledge-graph/provider-transformers
+## @caeher/knowledge-graph-provider-transformers
 
 Valores:
 - createTransformersEmbeddingProvider
@@ -1670,7 +1670,7 @@ Tipos:
 - TransformersEmbeddingOptions
 - TransformersEmbeddingRuntime
 
-## @knowledge-graph/provider-tree-sitter
+## @caeher/knowledge-graph-provider-tree-sitter
 
 Valores:
 - builtinCodeLanguages
@@ -1688,7 +1688,7 @@ Tipos:
 - CodeLanguageQueries
 - TreeSitterCodeParserProviderOptions
 
-## @knowledge-graph/query-engine
+## @caeher/knowledge-graph-query-engine
 
 Valores:
 - TextSearchIndex
@@ -1757,7 +1757,7 @@ Tipos:
 - TextSearchSnippet
 - TraversalStepFingerprint
 
-## @knowledge-graph/serializer-csv
+## @caeher/knowledge-graph-serializer-csv
 
 Valores:
 - DEFAULT_COMMUNITY_COLUMNS
@@ -1783,7 +1783,7 @@ Tipos:
 - SerializationLoss
 - SerializationReport
 
-## @knowledge-graph/serializer-gexf
+## @caeher/knowledge-graph-serializer-gexf
 
 Valores:
 - UnsafeXmlError
@@ -1804,7 +1804,7 @@ Tipos:
 - SerializationLoss
 - SerializationReport
 
-## @knowledge-graph/serializer-graphml
+## @caeher/knowledge-graph-serializer-graphml
 
 Valores:
 - UnsafeXmlError
@@ -1821,7 +1821,7 @@ Tipos:
 - SerializationLoss
 - SerializationReport
 
-## @knowledge-graph/serializer-graphson
+## @caeher/knowledge-graph-serializer-graphson
 
 Valores:
 - GRAPHSON_VERSIONS
@@ -1836,7 +1836,7 @@ Tipos:
 - GraphsonExportOptions
 - GraphsonVersion
 
-## @knowledge-graph/serializer-json-ld
+## @caeher/knowledge-graph-serializer-json-ld
 
 Valores:
 - DEFAULT_EDGE_TYPE_VOCABULARY
@@ -1868,7 +1868,7 @@ Tipos:
 - JsonLdNode
 - JsonLdTypeVocabulary
 
-## @knowledge-graph/serializer-rdf
+## @caeher/knowledge-graph-serializer-rdf
 
 Valores:
 - DEFAULT_GRAPH_IRI
@@ -1894,7 +1894,7 @@ Tipos:
 - RdfImportOptions
 - RdfQuad
 
-## @knowledge-graph/storage-chroma
+## @caeher/knowledge-graph-storage-chroma
 
 Valores:
 - createChromaStorage
@@ -1903,7 +1903,7 @@ Tipos:
 - ChromaStorageOptions
 - FetchLike
 
-## @knowledge-graph/storage-memory
+## @caeher/knowledge-graph-storage-memory
 
 Valores:
 - MemoryCache
@@ -1918,7 +1918,7 @@ Tipos:
 - InMemoryGraphStorageOptions
 - InMemoryVectorStorageOptions
 
-## @knowledge-graph/storage-neo4j
+## @caeher/knowledge-graph-storage-neo4j
 
 Valores:
 - Neo4jGraphStorage
@@ -1929,7 +1929,7 @@ Tipos:
 - Neo4jGraphStorageDiagnostics
 - Neo4jGraphStorageOptions
 
-## @knowledge-graph/storage-pgvector
+## @caeher/knowledge-graph-storage-pgvector
 
 Valores:
 - createPgVectorStorage
@@ -1942,7 +1942,7 @@ Tipos:
 - PgVectorNoIndex
 - PgVectorStorageOptions
 
-## @knowledge-graph/storage-postgres
+## @caeher/knowledge-graph-storage-postgres
 
 Valores:
 - CURRENT_POSTGRES_SCHEMA_VERSION
@@ -1957,7 +1957,7 @@ Tipos:
 - PostgresGraphStorageDiagnostics
 - PostgresGraphStorageOptions
 
-## @knowledge-graph/storage-qdrant
+## @caeher/knowledge-graph-storage-qdrant
 
 Valores:
 - createQdrantStorage
@@ -1966,7 +1966,7 @@ Tipos:
 - FetchLike
 - QdrantStorageOptions
 
-## @knowledge-graph/storage-redis
+## @caeher/knowledge-graph-storage-redis
 
 Valores:
 - createRedisCache
@@ -1975,7 +1975,7 @@ Tipos:
 - RedisCacheOptions
 - RedisClientLike
 
-## @knowledge-graph/storage-sqlite
+## @caeher/knowledge-graph-storage-sqlite
 
 Valores:
 - CURRENT_SQLITE_SCHEMA_VERSION
@@ -1988,7 +1988,7 @@ Valores:
 Tipos:
 - SqliteGraphStorageOptions
 
-## @knowledge-graph/testing
+## @caeher/knowledge-graph-testing
 
 Valores:
 - ContractViolationError
@@ -2022,12 +2022,12 @@ Tipos:
 - SimilarityProviderLike
 - TestRunner
 
-## @knowledge-graph/testing/vitest
+## @caeher/knowledge-graph-testing/vitest
 
 Valores:
 - testProvider
 
-## @knowledge-graph/testing/arbitraries
+## @caeher/knowledge-graph-testing/arbitraries
 
 Valores:
 - documentTextArbitrary
@@ -2038,7 +2038,7 @@ Valores:
 Tipos:
 - GraphArbitraryOptions
 
-## @knowledge-graph/workers
+## @caeher/knowledge-graph-workers
 
 Valores:
 - createWorkerPool
@@ -2054,7 +2054,7 @@ Tipos:
 - WorkerPoolStats
 - WorkerProvider
 
-## @knowledge-graph/workers/worker
+## @caeher/knowledge-graph-workers/worker
 
 Valores:
 - serveProviders

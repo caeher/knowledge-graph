@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-transformers
+# @caeher/knowledge-graph-provider-transformers
 
 `EmbeddingProvider` local basado en [Transformers.js](https://huggingface.co/docs/transformers.js)
 (`@huggingface/transformers`) para modelos tipo Sentence Transformers en Node.js o navegador.
@@ -6,7 +6,7 @@
 ## Uso con runtime inyectado (recomendado en pruebas)
 
 ```ts
-import { createTransformersEmbeddingProvider } from '@knowledge-graph/provider-transformers';
+import { createTransformersEmbeddingProvider } from '@caeher/knowledge-graph-provider-transformers';
 
 const embedding = createTransformersEmbeddingProvider({
   embeddingVectorSpace: {
@@ -25,7 +25,7 @@ const embedding = createTransformersEmbeddingProvider({
 import {
   createTransformersEmbeddingProvider,
   createTransformersJsEmbeddingRuntime,
-} from '@knowledge-graph/provider-transformers';
+} from '@caeher/knowledge-graph-provider-transformers';
 
 const model = 'Xenova/all-MiniLM-L6-v2';
 const runtime = await createTransformersJsEmbeddingRuntime({

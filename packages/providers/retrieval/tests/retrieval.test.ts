@@ -2,8 +2,8 @@ import {
   KnowledgeGraphValidationError,
   type RetrievalHit,
   type RetrievalReranker,
-} from '@knowledge-graph/contracts';
-import { createInMemoryGraphStorage } from '@knowledge-graph/storage-memory';
+} from '@caeher/knowledge-graph-contracts';
+import { createInMemoryGraphStorage } from '@caeher/knowledge-graph-storage-memory';
 import { describe, expect, it } from 'vitest';
 
 import { createLocalGraphRag } from '../src/example-local-graphrag.js';

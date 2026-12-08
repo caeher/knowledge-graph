@@ -6,7 +6,7 @@ import {
   type LlmProvider,
   type SecretRef,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type {
   CatalogOption,
@@ -50,7 +50,7 @@ const graphStorage: Record<string, Entry<GraphStorageProvider>> = {
     env: [],
     async create() {
       const { createSqliteGraphStorage } =
-        await import('@knowledge-graph/storage-sqlite');
+        await import('@caeher/knowledge-graph-storage-sqlite');
       return createSqliteGraphStorage({
         path: env('SQLITE_PATH') ?? 'playground.sqlite',
       });
@@ -62,7 +62,7 @@ const graphStorage: Record<string, Entry<GraphStorageProvider>> = {
     env: ['DATABASE_URL'],
     async create() {
       const { createPostgresGraphStorage } =
-        await import('@knowledge-graph/storage-postgres');
+        await import('@caeher/knowledge-graph-storage-postgres');
       return createPostgresGraphStorage({
         connectionString: env('DATABASE_URL'),
       });
@@ -74,7 +74,7 @@ const graphStorage: Record<string, Entry<GraphStorageProvider>> = {
     env: ['NEO4J_URI', 'NEO4J_USERNAME', 'NEO4J_PASSWORD'],
     async create() {
       const { createNeo4jGraphStorage } =
-        await import('@knowledge-graph/storage-neo4j');
+        await import('@caeher/knowledge-graph-storage-neo4j');
       return createNeo4jGraphStorage({
         uri: env('NEO4J_URI'),
         username: env('NEO4J_USERNAME'),
@@ -97,7 +97,7 @@ const vectorStorage: Record<string, Entry<VectorStorageProvider>> = {
     env: ['DATABASE_URL'],
     async create() {
       const { createPgVectorStorage } =
-        await import('@knowledge-graph/storage-pgvector');
+        await import('@caeher/knowledge-graph-storage-pgvector');
       return createPgVectorStorage({ connectionString: env('DATABASE_URL') });
     },
   },
@@ -107,7 +107,7 @@ const vectorStorage: Record<string, Entry<VectorStorageProvider>> = {
     env: ['QDRANT_URL'],
     async create() {
       const { createQdrantStorage } =
-        await import('@knowledge-graph/storage-qdrant');
+        await import('@caeher/knowledge-graph-storage-qdrant');
       return createQdrantStorage({
         url: env('QDRANT_URL')!,
         ...(env('QDRANT_API_KEY') === undefined
@@ -122,7 +122,7 @@ const vectorStorage: Record<string, Entry<VectorStorageProvider>> = {
     env: ['CHROMA_URL'],
     async create() {
       const { createChromaStorage } =
-        await import('@knowledge-graph/storage-chroma');
+        await import('@caeher/knowledge-graph-storage-chroma');
       return createChromaStorage({
         url: env('CHROMA_URL')!,
         ...(env('CHROMA_API_KEY') === undefined
@@ -147,7 +147,7 @@ const llm: Record<string, Entry<LlmProvider>> = {
     defaultModel: 'claude-opus-5-5',
     async create(model) {
       const { createAnthropicLlmProvider } =
-        await import('@knowledge-graph/provider-anthropic');
+        await import('@caeher/knowledge-graph-provider-anthropic');
       return createAnthropicLlmProvider({
         apiKey: secret('ANTHROPIC_API_KEY'),
         defaultModel: model,
@@ -161,7 +161,7 @@ const llm: Record<string, Entry<LlmProvider>> = {
     defaultModel: 'gpt-4.1-mini',
     async create(model) {
       const { createOpenAiCompatibleLlmProvider } =
-        await import('@knowledge-graph/provider-openai');
+        await import('@caeher/knowledge-graph-provider-openai');
       return createOpenAiCompatibleLlmProvider({
         apiKey: secret('OPENAI_API_KEY'),
         ...baseUrl('OPENAI_BASE_URL'),
@@ -176,7 +176,7 @@ const llm: Record<string, Entry<LlmProvider>> = {
     defaultModel: 'gemini-2.5-flash',
     async create(model) {
       const { createGeminiLlmProvider } =
-        await import('@knowledge-graph/provider-gemini');
+        await import('@caeher/knowledge-graph-provider-gemini');
       return createGeminiLlmProvider({
         apiKey: secret('GEMINI_API_KEY'),
         defaultModel: model,
@@ -190,7 +190,7 @@ const llm: Record<string, Entry<LlmProvider>> = {
     defaultModel: 'llama3.2',
     async create(model) {
       const { createOllamaLlmProvider } =
-        await import('@knowledge-graph/provider-ollama');
+        await import('@caeher/knowledge-graph-provider-ollama');
       return createOllamaLlmProvider({
         ...baseUrl('OLLAMA_BASE_URL'),
         defaultModel: model,
@@ -213,7 +213,7 @@ const embedding: Record<string, Entry<EmbeddingProvider>> = {
     env: ['OPENAI_API_KEY'],
     async create() {
       const { createOpenAiCompatibleEmbeddingProvider } =
-        await import('@knowledge-graph/provider-openai');
+        await import('@caeher/knowledge-graph-provider-openai');
       return createOpenAiCompatibleEmbeddingProvider({
         apiKey: secret('OPENAI_API_KEY'),
         ...baseUrl('OPENAI_BASE_URL'),
@@ -231,7 +231,7 @@ const embedding: Record<string, Entry<EmbeddingProvider>> = {
     env: ['GEMINI_API_KEY'],
     async create() {
       const { createGeminiEmbeddingProvider } =
-        await import('@knowledge-graph/provider-gemini');
+        await import('@caeher/knowledge-graph-provider-gemini');
       return createGeminiEmbeddingProvider({
         apiKey: secret('GEMINI_API_KEY'),
         embeddingVectorSpace: {
@@ -248,7 +248,7 @@ const embedding: Record<string, Entry<EmbeddingProvider>> = {
     env: [],
     async create() {
       const { createOllamaEmbeddingProvider } =
-        await import('@knowledge-graph/provider-ollama');
+        await import('@caeher/knowledge-graph-provider-ollama');
       return createOllamaEmbeddingProvider({
         ...baseUrl('OLLAMA_BASE_URL'),
         embeddingVectorSpace: {

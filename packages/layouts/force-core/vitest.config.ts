@@ -7,15 +7,15 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   resolve: {
     alias: {
-      '@knowledge-graph/graph-model': path.resolve(
+      '@caeher/knowledge-graph-graph-model': path.resolve(
         root,
         '../../graph-model/dist/index.js',
       ),
-      '@knowledge-graph/contracts': path.resolve(
+      '@caeher/knowledge-graph-contracts': path.resolve(
         root,
         '../../contracts/dist/index.js',
       ),
-      '@knowledge-graph/event-system': path.resolve(
+      '@caeher/knowledge-graph-event-system': path.resolve(
         root,
         '../../event-system/dist/index.js',
       ),

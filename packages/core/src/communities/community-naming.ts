@@ -2,7 +2,7 @@ import {
   tryParseJsonFromModelText,
   type LlmProvider,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { nameFromKeywords } from './community-keywords.js';
 

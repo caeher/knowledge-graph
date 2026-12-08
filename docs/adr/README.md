@@ -22,15 +22,15 @@ No hay aristas inversas ni ciclos.
 
 ```mermaid
 flowchart BT
-  gm["@knowledge-graph/graph-model"]
-  ct["@knowledge-graph/contracts"]
-  es["@knowledge-graph/event-system"]
-  qe["@knowledge-graph/query-engine"]
-  me["@knowledge-graph/memory-engine"]
-  pl["@knowledge-graph/pipeline"]
-  co["@knowledge-graph/core"]
-  ps["@knowledge-graph/plugin-system"]
-  ic["@knowledge-graph/interaction-controller"]
+  gm["@caeher/knowledge-graph-graph-model"]
+  ct["@caeher/knowledge-graph-contracts"]
+  es["@caeher/knowledge-graph-event-system"]
+  qe["@caeher/knowledge-graph-query-engine"]
+  me["@caeher/knowledge-graph-memory-engine"]
+  pl["@caeher/knowledge-graph-pipeline"]
+  co["@caeher/knowledge-graph"]
+  ps["@caeher/knowledge-graph-plugin-system"]
+  ic["@caeher/knowledge-graph-interaction-controller"]
 
   ct --> gm
   es --> ct

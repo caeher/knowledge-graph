@@ -1,4 +1,4 @@
-# @knowledge-graph/interaction-controller
+# @caeher/knowledge-graph-interaction-controller
 
 Estado de exploración del grafo **independiente del framework**. Sirve a React,
 Vue, Angular, Svelte o JavaScript puro: no usa hooks, señales ni el DOM.

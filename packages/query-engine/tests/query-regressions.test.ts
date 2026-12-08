@@ -1,8 +1,8 @@
 import * as fc from 'fast-check';
-import type { GraphStorageTraversalStep } from '@knowledge-graph/contracts';
-import { createInMemoryGraphStorage } from '@knowledge-graph/storage-memory';
-import { createTestProcessingContext } from '@knowledge-graph/testing';
-import type { EdgeInput, NodeInput } from '@knowledge-graph/graph-model';
+import type { GraphStorageTraversalStep } from '@caeher/knowledge-graph-contracts';
+import { createInMemoryGraphStorage } from '@caeher/knowledge-graph-storage-memory';
+import { createTestProcessingContext } from '@caeher/knowledge-graph-testing';
+import type { EdgeInput, NodeInput } from '@caeher/knowledge-graph-graph-model';
 import { describe, expect, it, vi } from 'vitest';
 
 import {

@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/integration-svelte",
+  "name": "@caeher/knowledge-graph-integration-svelte",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -29,12 +29,12 @@
     "svelte": ">=5"
   },
   "dependencies": {
-    "@knowledge-graph/graph-view": "workspace:*",
-    "@knowledge-graph/interaction-controller": "workspace:*"
+    "@caeher/knowledge-graph-graph-view": "workspace:*",
+    "@caeher/knowledge-graph-interaction-controller": "workspace:*"
   },
   "devDependencies": {
-    "@knowledge-graph/graph-model": "workspace:*",
-    "@knowledge-graph/integration-scenarios": "workspace:*",
+    "@caeher/knowledge-graph-graph-model": "workspace:*",
+    "@caeher/knowledge-graph-integration-scenarios": "workspace:*",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "jsdom": "31.0.1",
     "svelte": "^5.60.2",

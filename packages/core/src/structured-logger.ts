@@ -7,8 +7,8 @@ import type {
   LogRecord,
   LogRedactionOptions,
   LogSink,
-} from '@knowledge-graph/contracts';
-import { serializeForLog } from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
+import { serializeForLog } from '@caeher/knowledge-graph-contracts';
 
 import { isLogLevelEnabled, normalizeLogLevelFilter } from './log-level.js';
 

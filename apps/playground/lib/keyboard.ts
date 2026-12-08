@@ -1,5 +1,5 @@
-import type { GraphSnapshot } from '@knowledge-graph/graph-model';
-import type { InteractionPositions } from '@knowledge-graph/interaction-controller';
+import type { GraphSnapshot } from '@caeher/knowledge-graph-graph-model';
+import type { InteractionPositions } from '@caeher/knowledge-graph-interaction-controller';
 
 const DIRECTIONS: Record<string, readonly [number, number]> = {
   ArrowRight: [1, 0],

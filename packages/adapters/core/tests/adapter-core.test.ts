@@ -1,4 +1,4 @@
-import { createInteractionController } from '@knowledge-graph/interaction-controller';
+import { createInteractionController } from '@caeher/knowledge-graph-interaction-controller';
 import { describe, expect, it, vi } from 'vitest';
 
 import {

@@ -4,7 +4,7 @@ import type {
   EntityMention,
   SourceDocumentOrigin,
   SourceTextRange,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   deriveEdgeId,
   deriveNodeId,
@@ -14,7 +14,7 @@ import {
   type GraphNode,
   type NodeInput,
   type ProvenanceInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import type { RelationshipEngineConfig } from '../relationships/relationship-engine-types.js';
 import { toDocumentRange } from './document-range.js';

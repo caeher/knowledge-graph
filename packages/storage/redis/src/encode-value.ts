@@ -1,5 +1,8 @@
-import type { CacheValue } from '@knowledge-graph/contracts';
-import type { JsonObject, JsonValue } from '@knowledge-graph/graph-model';
+import type { CacheValue } from '@caeher/knowledge-graph-contracts';
+import type {
+  JsonObject,
+  JsonValue,
+} from '@caeher/knowledge-graph-graph-model';
 
 /** Por debajo, el JSON normal ocupa lo mismo o menos. */
 const MIN_VECTOR_LENGTH = 16;

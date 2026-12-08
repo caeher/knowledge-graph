@@ -3,7 +3,7 @@ import {
   type ProcessingContext,
   type VectorStorageProvider,
   type VectorStoredRecord,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { deleteVectorsForNodeIds } from '../manual-graph/vector-cleanup.js';
 

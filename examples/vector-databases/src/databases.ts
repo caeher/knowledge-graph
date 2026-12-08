@@ -1,8 +1,8 @@
-import type { VectorStorageProvider } from '@knowledge-graph/contracts';
-import { createChromaStorage } from '@knowledge-graph/storage-chroma';
-import { createInMemoryVectorStorage } from '@knowledge-graph/storage-memory';
-import { createPgVectorStorage } from '@knowledge-graph/storage-pgvector';
-import { createQdrantStorage } from '@knowledge-graph/storage-qdrant';
+import type { VectorStorageProvider } from '@caeher/knowledge-graph-contracts';
+import { createChromaStorage } from '@caeher/knowledge-graph-storage-chroma';
+import { createInMemoryVectorStorage } from '@caeher/knowledge-graph-storage-memory';
+import { createPgVectorStorage } from '@caeher/knowledge-graph-storage-pgvector';
+import { createQdrantStorage } from '@caeher/knowledge-graph-storage-qdrant';
 
 export const DATABASES = {
   memory: () => createInMemoryVectorStorage(),

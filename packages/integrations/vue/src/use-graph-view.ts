@@ -1,6 +1,9 @@
 import { computed, shallowRef } from 'vue';
 import type { ComputedRef } from 'vue';
-import { createGraphView, type GraphView } from '@knowledge-graph/graph-view';
+import {
+  createGraphView,
+  type GraphView,
+} from '@caeher/knowledge-graph-graph-view';
 
 import { useInteractionController } from './use-controller.js';
 import { whileMounted } from './while-mounted.js';

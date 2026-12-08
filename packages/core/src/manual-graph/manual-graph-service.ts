@@ -8,12 +8,12 @@ import {
   type ProcessingContext,
   type ValidationIssue,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type {
   EventBus,
   KnowledgeGraphEventMap,
   KnowledgeGraphEventName,
-} from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-event-system';
 import {
   GraphModelValidationError,
   GraphTypeRegistryError,
@@ -25,7 +25,7 @@ import {
   type GraphNode,
   type GraphTypeRegistry,
   type NodeInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import {
   clearPendingVectors,

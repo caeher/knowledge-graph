@@ -6,7 +6,7 @@ import {
   type EmbeddingProvider,
   type ProcessingContext,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { buildEntityResolutionRepresentation } from './build-entity-resolution-representation.js';
 import {

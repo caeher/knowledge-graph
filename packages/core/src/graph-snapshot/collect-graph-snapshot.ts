@@ -10,15 +10,15 @@ import {
   type VectorCollectionSpec,
   type VectorStorageProvider,
   type VectorStoredRecord,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   normalizeGraphMetadataInput,
   type Community,
   type GraphEdge,
   type GraphNode,
   type GraphSnapshot,
-} from '@knowledge-graph/graph-model';
-import type { FluentGraphQuery } from '@knowledge-graph/query-engine';
+} from '@caeher/knowledge-graph-graph-model';
+import type { FluentGraphQuery } from '@caeher/knowledge-graph-query-engine';
 
 import { loadWholeGraph } from '../load-whole-graph.js';
 import { withoutVectorJournal } from '../consistency/vector-journal.js';

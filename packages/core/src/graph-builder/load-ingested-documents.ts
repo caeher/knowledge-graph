@@ -3,9 +3,9 @@ import type {
   GraphStorageProvider,
   ProcessingContext,
   SourceDocumentOrigin,
-} from '@knowledge-graph/contracts';
-import type { JsonValue } from '@knowledge-graph/graph-model';
-import type { PipelineDocument } from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-contracts';
+import type { JsonValue } from '@caeher/knowledge-graph-graph-model';
+import type { PipelineDocument } from '@caeher/knowledge-graph-pipeline';
 
 import {
   INGEST_BODY_METADATA_KEY,

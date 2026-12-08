@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/plugin-system",
+  "name": "@caeher/knowledge-graph-plugin-system",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -25,12 +25,12 @@
     "test": "vitest run --typecheck -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/core": "workspace:*",
-    "@knowledge-graph/event-system": "workspace:*",
-    "@knowledge-graph/graph-model": "workspace:*",
-    "@knowledge-graph/pipeline": "workspace:*",
-    "@knowledge-graph/query-engine": "workspace:*",
+    "@caeher/knowledge-graph-contracts": "workspace:*",
+    "@caeher/knowledge-graph": "workspace:*",
+    "@caeher/knowledge-graph-event-system": "workspace:*",
+    "@caeher/knowledge-graph-graph-model": "workspace:*",
+    "@caeher/knowledge-graph-pipeline": "workspace:*",
+    "@caeher/knowledge-graph-query-engine": "workspace:*",
     "semver": "^7.7.0"
   },
   "devDependencies": {

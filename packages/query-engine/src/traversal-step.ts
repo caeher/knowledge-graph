@@ -1,4 +1,4 @@
-import type { GraphStorageTraversalStep } from '@knowledge-graph/contracts';
+import type { GraphStorageTraversalStep } from '@caeher/knowledge-graph-contracts';
 
 export interface TraversalStepFingerprint {
   readonly kind: GraphStorageTraversalStep['kind'];

@@ -1,4 +1,4 @@
-import { checkProvider } from '@knowledge-graph/testing';
+import { checkProvider } from '@caeher/knowledge-graph-testing';
 
 import { createMapVectorStorage } from './map-vector-storage.js';
 

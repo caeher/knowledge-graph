@@ -1,7 +1,7 @@
 import {
   compareIds,
   KnowledgeGraphValidationError,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { DocumentKeyword, KeywordFilterOptions } from './keyword-types.js';
 import {

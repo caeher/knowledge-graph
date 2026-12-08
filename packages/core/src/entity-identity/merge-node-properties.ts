@@ -1,5 +1,8 @@
-import type { JsonObject, JsonValue } from '@knowledge-graph/graph-model';
-import type { GraphNode } from '@knowledge-graph/graph-model';
+import type {
+  JsonObject,
+  JsonValue,
+} from '@caeher/knowledge-graph-graph-model';
+import type { GraphNode } from '@caeher/knowledge-graph-graph-model';
 
 import type {
   EntityPropertyMergePolicy,

@@ -3,11 +3,11 @@ import type {
   GraphEdge,
   GraphNode,
   GraphSnapshot,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import {
   normalizeEdgeInput,
   normalizeNodeInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import { widestFirst } from './filters.js';
 import { compareIds } from './ids.js';
 

@@ -6,7 +6,7 @@
     interactionQuery,
     interactionSearch,
     interactionSelector,
-  } from '@knowledge-graph/integration-svelte';
+  } from '@caeher/knowledge-graph-integration-svelte';
 
   const controller = getInteractionController();
   const term = writable('');

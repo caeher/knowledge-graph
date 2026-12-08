@@ -1,4 +1,4 @@
-import { KnowledgeGraphConfigurationError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphConfigurationError } from '@caeher/knowledge-graph-contracts';
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_POSTGRES_SCHEMA } from '../src/index.js';

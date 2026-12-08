@@ -2,7 +2,7 @@ import {
   KnowledgeGraphCancelledError,
   KnowledgeGraphConfigurationError,
   KnowledgeGraphValidationError,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type {
   CreateTransformersJsEmbeddingRuntimeOptions,

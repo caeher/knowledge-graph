@@ -1,4 +1,4 @@
-import { compareIds } from '@knowledge-graph/contracts';
+import { compareIds } from '@caeher/knowledge-graph-contracts';
 
 import { assembleLayout } from '../assemble.js';
 import type {

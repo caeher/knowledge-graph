@@ -1,4 +1,4 @@
-import { KnowledgeGraphCancelledError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphCancelledError } from '@caeher/knowledge-graph-contracts';
 
 export type FetchLike = (
   input: string | URL | Request,

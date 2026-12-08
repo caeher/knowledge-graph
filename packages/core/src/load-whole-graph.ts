@@ -2,8 +2,8 @@ import {
   assertGraphSizeWithinLimit,
   type GraphStorageProvider,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
-import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { GraphEdge, GraphNode } from '@caeher/knowledge-graph-graph-model';
 
 const PAGE_SIZE = 512;
 

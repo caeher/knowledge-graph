@@ -7,7 +7,7 @@ import {
   KnowledgeGraphProviderError,
   KnowledgeGraphValidationError,
   readRetryAfterMs,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import {
   assertHostResolvesPublicly,

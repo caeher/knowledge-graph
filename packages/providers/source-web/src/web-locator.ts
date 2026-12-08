@@ -1,4 +1,4 @@
-import { KnowledgeGraphValidationError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphValidationError } from '@caeher/knowledge-graph-contracts';
 
 /** Interpreta un localizador JSON y comprueba su forma. */
 export function decodeLocator<T>(

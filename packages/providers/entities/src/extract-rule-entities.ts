@@ -3,7 +3,7 @@ import {
   type EntityExtractionSchema,
   type EntityMention,
   type ExtractEntitiesInput,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { filterSchemaTypes } from './extract-dictionary-entities.js';
 import type { EntityRuleDefinition } from './entity-rule-types.js';

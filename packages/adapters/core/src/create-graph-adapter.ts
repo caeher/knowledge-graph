@@ -2,7 +2,7 @@ import {
   DEFAULT_GRAPH_VIEW_STYLE,
   diffGraphViews,
   type GraphView,
-} from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-graph-view';
 
 import { changedEmphasis, EMPTY_HIGHLIGHT } from './emphasis.js';
 import type {

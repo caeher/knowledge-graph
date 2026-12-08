@@ -3,7 +3,7 @@ import {
   type ParseDocumentInput,
   type ParseDocumentResult,
   type ParseWarning,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import { Readability } from '@mozilla/readability';
 import { parseHTML } from 'linkedom';
 

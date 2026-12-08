@@ -1,5 +1,5 @@
-import type { NodeEmphasis } from '@knowledge-graph/adapter-core';
-import type { GraphViewPosition } from '@knowledge-graph/graph-view';
+import type { NodeEmphasis } from '@caeher/knowledge-graph-adapter-core';
+import type { GraphViewPosition } from '@caeher/knowledge-graph-graph-view';
 import {
   BufferAttribute,
   BufferGeometry,

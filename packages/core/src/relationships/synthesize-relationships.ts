@@ -1,7 +1,7 @@
 import {
   compareIds,
   type RelationshipMention,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   deriveEdgeId,
   normalizeEdgeInput,
@@ -10,7 +10,7 @@ import {
   type GraphEdge,
   type JsonValue,
   type Provenance,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import {
   aggregateEvidenceMetrics,

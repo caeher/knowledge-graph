@@ -1,12 +1,12 @@
 import {
   createRecordedLlmProvider,
   type LlmStructuredGenerateResult,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   createProviderExecutor,
   RELATIONSHIP_VERIFICATION_METADATA_KEY,
   synthesizeRelationships,
-} from '@knowledge-graph/core';
+} from '@caeher/knowledge-graph';
 import { describe, expect, it } from 'vitest';
 
 import {

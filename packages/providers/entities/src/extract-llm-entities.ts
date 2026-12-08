@@ -14,12 +14,12 @@ import {
   type LlmProvider,
   type ProcessingContext,
   type StandardSchema,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   createProviderExecutor,
   invokeStructuredLlm,
   type ProviderExecutor,
-} from '@knowledge-graph/core';
+} from '@caeher/knowledge-graph';
 
 import { parseEntityType } from './extract-dictionary-entities.js';
 import { hasTermWordBoundaries } from './word-boundaries.js';

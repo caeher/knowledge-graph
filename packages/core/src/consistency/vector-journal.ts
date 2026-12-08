@@ -2,14 +2,14 @@ import type {
   GraphStorageProvider,
   ProcessingContext,
   VectorCollectionVectorSpace,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   normalizeGraphMetadataInput,
   type GraphMetadata,
   type GraphMetadataInput,
   type JsonObject,
   type JsonValue,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { updateGraphMetadata } from './update-graph-metadata.js';
 

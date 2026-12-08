@@ -1,15 +1,15 @@
 import {
   normalizeGraphSnapshotInput,
   type GraphSnapshot,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import {
   applyPositions,
   applyStyle,
   createGraphView,
   type GraphView,
   type GraphViewPosition,
-} from '@knowledge-graph/graph-view';
-import { createInteractionController } from '@knowledge-graph/interaction-controller';
+} from '@caeher/knowledge-graph-graph-view';
+import { createInteractionController } from '@caeher/knowledge-graph-interaction-controller';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { connectController } from '../connect-controller.js';

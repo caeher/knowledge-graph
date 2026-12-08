@@ -1,11 +1,11 @@
-# @knowledge-graph/storage-qdrant
+# @caeher/knowledge-graph-storage-qdrant
 
 Almacenamiento vectorial en [Qdrant](https://qdrant.tech). Implementa
 `VectorStorageProvider` sobre la API REST, sin dependencias adicionales.
 
 ```ts
-import { createSecretRef } from '@knowledge-graph/contracts';
-import { createQdrantStorage } from '@knowledge-graph/storage-qdrant';
+import { createSecretRef } from '@caeher/knowledge-graph-contracts';
+import { createQdrantStorage } from '@caeher/knowledge-graph-storage-qdrant';
 
 const vectors = createQdrantStorage({
   url: 'http://localhost:6333',

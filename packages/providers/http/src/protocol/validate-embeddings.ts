@@ -1,4 +1,4 @@
-import { KnowledgeGraphProviderError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphProviderError } from '@caeher/knowledge-graph-contracts';
 
 import type { KgeEmbeddingEmbedResponse } from './types.js';
 import {

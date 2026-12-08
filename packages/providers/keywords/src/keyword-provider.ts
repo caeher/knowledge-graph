@@ -1,4 +1,7 @@
-import type { ProcessingContext, Provider } from '@knowledge-graph/contracts';
+import type {
+  ProcessingContext,
+  Provider,
+} from '@caeher/knowledge-graph-contracts';
 
 import type {
   ExtractKeywordsInput,

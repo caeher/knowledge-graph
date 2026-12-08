@@ -1,6 +1,6 @@
-import type { ProviderResolver } from '@knowledge-graph/contracts';
-import { createEventBus } from '@knowledge-graph/event-system';
-import { createInMemoryCache } from '@knowledge-graph/storage-memory';
+import type { ProviderResolver } from '@caeher/knowledge-graph-contracts';
+import { createEventBus } from '@caeher/knowledge-graph-event-system';
+import { createInMemoryCache } from '@caeher/knowledge-graph-storage-memory';
 import { describe, expect, it, vi } from 'vitest';
 
 import {

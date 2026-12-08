@@ -1,7 +1,7 @@
 import type {
   GraphIngestSourceInput,
   SourceDocumentOrigin,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type { OrphanNodePolicy } from './orphan-node-policy.js';
 
 export type GraphSyncSource = string | GraphIngestSourceInput;

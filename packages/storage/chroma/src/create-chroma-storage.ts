@@ -15,8 +15,8 @@ import {
   type VectorFilter,
   type VectorStorageProvider,
   type VectorStoredRecord,
-} from '@knowledge-graph/contracts';
-import { sha256Hex } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import { sha256Hex } from '@caeher/knowledge-graph-graph-model';
 
 import {
   compileVectorFilter,

@@ -3,8 +3,8 @@ import {
   ADAPTER_FIXTURE_POSITIONS,
   defineAdapterConformanceSuite,
   type AdapterProbe,
-} from '@knowledge-graph/adapter-core/testing';
-import { createGraphView } from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-adapter-core/testing';
+import { createGraphView } from '@caeher/knowledge-graph-graph-view';
 import { ReactFlow, type ReactFlowInstance } from '@xyflow/react';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';

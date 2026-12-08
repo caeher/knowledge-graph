@@ -6,7 +6,7 @@ import type {
   ParseCodeRepositoryOptions,
   ProcessingContext,
   ProviderContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { LanguageRegistry } from './language-registry.js';
 import { parseSourceFile } from './parse-code-file.js';

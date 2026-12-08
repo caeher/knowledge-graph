@@ -1,4 +1,4 @@
-# @knowledge-graph/event-system
+# @caeher/knowledge-graph-event-system
 
 Bus de eventos tipado para el ciclo de vida del grafo, pipelines y providers.
 Desacopla observadores (apps, plugins, controladores) del núcleo sin usar `any`
@@ -22,7 +22,7 @@ en los payloads.
 import {
   KNOWLEDGE_GRAPH_ALL_EVENTS,
   createEventBus,
-} from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-event-system';
 
 const bus = createEventBus();
 
@@ -47,7 +47,7 @@ unsubscribe();
 ## Ampliación de tipos
 
 ```ts
-declare module '@knowledge-graph/event-system' {
+declare module '@caeher/knowledge-graph-event-system' {
   interface KnowledgeGraphEventMapAugmentation {
     readonly 'app:ready': { readonly revision: string };
   }
@@ -59,5 +59,5 @@ suscripción (incluso durante una emisión) solo afecta a ese listener.
 
 ## Dependencias
 
-Solo `@knowledge-graph/contracts` (tipos de dominio y errores). Sin providers,
+Solo `@caeher/knowledge-graph-contracts` (tipos de dominio y errores). Sin providers,
 storage ni adapters.

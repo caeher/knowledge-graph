@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/core",
+  "name": "@caeher/knowledge-graph",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -25,19 +25,19 @@
     "test": "vitest run --typecheck -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/event-system": "workspace:*",
-    "@knowledge-graph/graph-model": "workspace:*",
-    "@knowledge-graph/memory-engine": "workspace:*",
-    "@knowledge-graph/pipeline": "workspace:*",
-    "@knowledge-graph/query-engine": "workspace:*"
+    "@caeher/knowledge-graph-contracts": "workspace:*",
+    "@caeher/knowledge-graph-event-system": "workspace:*",
+    "@caeher/knowledge-graph-graph-model": "workspace:*",
+    "@caeher/knowledge-graph-memory-engine": "workspace:*",
+    "@caeher/knowledge-graph-pipeline": "workspace:*",
+    "@caeher/knowledge-graph-query-engine": "workspace:*"
   },
   "devDependencies": {
-    "@knowledge-graph/provider-communities": "workspace:*",
-    "@knowledge-graph/provider-keywords": "workspace:*",
-    "@knowledge-graph/provider-parser-markdown": "workspace:*",
-    "@knowledge-graph/storage-memory": "workspace:*",
-    "@knowledge-graph/testing": "workspace:*",
+    "@caeher/knowledge-graph-provider-communities": "workspace:*",
+    "@caeher/knowledge-graph-provider-keywords": "workspace:*",
+    "@caeher/knowledge-graph-provider-parser-markdown": "workspace:*",
+    "@caeher/knowledge-graph-storage-memory": "workspace:*",
+    "@caeher/knowledge-graph-testing": "workspace:*",
     "fast-check": "^4.3.0",
     "typescript": "~5.9.3",
     "vitest": "^4.0.14"

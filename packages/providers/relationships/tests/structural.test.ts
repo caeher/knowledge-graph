@@ -1,8 +1,8 @@
 import {
   createKnowledgeGraph,
   synthesizeRelationships,
-} from '@knowledge-graph/core';
-import { createMarkdownDocumentParserProvider } from '@knowledge-graph/provider-parser-markdown';
+} from '@caeher/knowledge-graph';
+import { createMarkdownDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-markdown';
 import { describe, expect, it, vi } from 'vitest';
 
 import {

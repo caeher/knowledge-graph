@@ -5,13 +5,13 @@ import {
   type AnalyticsAlgorithm,
   type AnalyticsProvider,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type {
   GraphEdge,
   GraphNode,
   JsonObject,
   JsonValue,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { assertNotCancelled } from './assert-not-cancelled.js';
 import type { GraphQuerySource } from './graph-query-source.js';

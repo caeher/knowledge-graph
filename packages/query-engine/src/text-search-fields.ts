@@ -1,4 +1,4 @@
-import type { GraphNode, JsonValue } from '@knowledge-graph/graph-model';
+import type { GraphNode, JsonValue } from '@caeher/knowledge-graph-graph-model';
 
 import {
   DEFAULT_TEXT_SEARCH_WEIGHTS,

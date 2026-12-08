@@ -1,13 +1,13 @@
-# @knowledge-graph/provider-tree-sitter
+# @caeher/knowledge-graph-provider-tree-sitter
 
 Provider `code-parser` que construye un grafo de **módulos, clases, funciones** y
 sus dependencias con Tree-sitter (WebAssembly). Las gramáticas se cargan bajo
-demanda. Implementa {@link CodeParserProvider} de `@knowledge-graph/contracts`.
+demanda. Implementa {@link CodeParserProvider} de `@caeher/knowledge-graph-contracts`.
 
 ## Uso
 
 ```ts
-import { createTreeSitterCodeParserProvider } from '@knowledge-graph/provider-tree-sitter';
+import { createTreeSitterCodeParserProvider } from '@caeher/knowledge-graph-provider-tree-sitter';
 
 const parser = createTreeSitterCodeParserProvider();
 await parser.initialize?.();

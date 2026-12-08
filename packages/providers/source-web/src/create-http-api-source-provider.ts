@@ -5,7 +5,7 @@ import {
   type SourceDocumentPayload,
   type SourceListingEntry,
   type SourceProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { ConditionalFetcher } from './conditional-fetcher.js';
 import { createDocumentPayload } from './document-payload.js';

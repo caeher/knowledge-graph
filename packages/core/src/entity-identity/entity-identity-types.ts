@@ -1,6 +1,6 @@
-import type { ProvenanceInput } from '@knowledge-graph/graph-model';
-import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
-import type { VectorStoredRecord } from '@knowledge-graph/contracts';
+import type { ProvenanceInput } from '@caeher/knowledge-graph-graph-model';
+import type { GraphEdge, GraphNode } from '@caeher/knowledge-graph-graph-model';
+import type { VectorStoredRecord } from '@caeher/knowledge-graph-contracts';
 
 export type EntityMergeAuthorshipKind = 'manual' | 'automatic';
 

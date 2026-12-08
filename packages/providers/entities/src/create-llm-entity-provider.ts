@@ -8,8 +8,8 @@ import {
   type LlmInvocationBudgetTracker,
   type LlmProvider,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
-import type { ProviderExecutor } from '@knowledge-graph/core';
+} from '@caeher/knowledge-graph-contracts';
+import type { ProviderExecutor } from '@caeher/knowledge-graph';
 
 import { extractLlmEntities } from './extract-llm-entities.js';
 

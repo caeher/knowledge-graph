@@ -1,4 +1,4 @@
-import type { GraphAdapter } from '@knowledge-graph/adapter-core';
+import type { GraphAdapter } from '@caeher/knowledge-graph-adapter-core';
 
 import type { RendererId } from './view-settings';
 
@@ -9,7 +9,7 @@ export interface MountedRenderer {
 
 async function mountSvg(container: HTMLElement): Promise<MountedRenderer> {
   const [{ createD3Adapter }, { select }] = await Promise.all([
-    import('@knowledge-graph/adapter-d3'),
+    import('@caeher/knowledge-graph-adapter-d3'),
     import('d3-selection'),
   ]);
   const svg = select(container).append('svg').attr('class', 'size-full');
@@ -114,7 +114,7 @@ async function mountThree(container: HTMLElement): Promise<MountedRenderer> {
     { PerspectiveCamera, Scene, Vector3, WebGLRenderer },
     { OrbitControls },
   ] = await Promise.all([
-    import('@knowledge-graph/adapter-three'),
+    import('@caeher/knowledge-graph-adapter-three'),
     import('three'),
     import('three/addons/controls/OrbitControls.js'),
   ]);
@@ -228,7 +228,7 @@ export async function createRenderer(
   switch (id) {
     case 'cytoscape': {
       const { createCytoscapeAdapter } =
-        await import('@knowledge-graph/adapter-cytoscape');
+        await import('@caeher/knowledge-graph-adapter-cytoscape');
       const { color } = getComputedStyle(document.body);
       const adapter = createCytoscapeAdapter({
         container,
@@ -244,7 +244,7 @@ export async function createRenderer(
     }
     case 'sigma': {
       const { createSigmaAdapter } =
-        await import('@knowledge-graph/adapter-sigma');
+        await import('@caeher/knowledge-graph-adapter-sigma');
       const { color } = getComputedStyle(document.body);
       const adapter = createSigmaAdapter(container, {
         settings: {

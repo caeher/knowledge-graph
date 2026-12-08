@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-openai
+# @caeher/knowledge-graph-provider-openai
 
 Providers para APIs compatibles con OpenAI: `LlmProvider` (Chat Completions) y
 `EmbeddingProvider` (endpoint `/embeddings`), con `baseURL` configurable para proxies
@@ -7,8 +7,8 @@ locales, Azure OpenAI, vLLM, etc.
 ## Uso
 
 ```ts
-import { createSecretRef } from '@knowledge-graph/contracts';
-import { createOpenAiCompatibleLlmProvider } from '@knowledge-graph/provider-openai';
+import { createSecretRef } from '@caeher/knowledge-graph-contracts';
+import { createOpenAiCompatibleLlmProvider } from '@caeher/knowledge-graph-provider-openai';
 
 const llm = createOpenAiCompatibleLlmProvider({
   apiKey: createSecretRef('openai', () => process.env.OPENAI_API_KEY ?? ''),
@@ -23,8 +23,8 @@ El modelo siempre es configurable por entrada (`input.model`) o por
 ## Embeddings
 
 ```ts
-import { createSecretRef } from '@knowledge-graph/contracts';
-import { createOpenAiCompatibleEmbeddingProvider } from '@knowledge-graph/provider-openai';
+import { createSecretRef } from '@caeher/knowledge-graph-contracts';
+import { createOpenAiCompatibleEmbeddingProvider } from '@caeher/knowledge-graph-provider-openai';
 
 const embedding = createOpenAiCompatibleEmbeddingProvider({
   apiKey: createSecretRef('openai', () => process.env.OPENAI_API_KEY ?? ''),
@@ -54,5 +54,5 @@ verificación manual contra la API real:
 ```powershell
 $env:KG_OPENAI_LLM_LIVE = '1'
 $env:OPENAI_API_KEY = '<tu-clave>'
-pnpm --filter @knowledge-graph/provider-openai test
+pnpm --filter @caeher/knowledge-graph-provider-openai test
 ```

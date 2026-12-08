@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { KnowledgeGraphValidationError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphValidationError } from '@caeher/knowledge-graph-contracts';
 
 import type { ApiProblem } from '@/lib/api-types';
 

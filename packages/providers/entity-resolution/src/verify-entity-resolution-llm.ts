@@ -6,7 +6,7 @@ import {
   type LlmMessage,
   type LlmProvider,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type {
   EntityResolutionDecision,

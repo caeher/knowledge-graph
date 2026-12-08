@@ -2,7 +2,7 @@ import {
   compareIds,
   type EntityExtractionMethod,
   type EntityMention,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 const METHOD_PRIORITY: Record<EntityExtractionMethod, number> = {
   dictionary: 3,

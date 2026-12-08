@@ -1,8 +1,8 @@
 import {
   createDeterministicEmbeddingProvider,
   type ParsedBlock,
-} from '@knowledge-graph/contracts';
-import { parseMarkdownDocument } from '@knowledge-graph/provider-parser-markdown';
+} from '@caeher/knowledge-graph-contracts';
+import { parseMarkdownDocument } from '@caeher/knowledge-graph-provider-parser-markdown';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 

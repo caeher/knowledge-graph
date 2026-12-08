@@ -5,7 +5,7 @@ import type {
   CommunityGraphEdge,
   CommunityGraphNode,
   ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 

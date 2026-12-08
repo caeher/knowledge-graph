@@ -7,9 +7,9 @@ import {
   type RelationshipProvider,
   type RelationshipWarning,
   type SourceTextRange,
-} from '@knowledge-graph/contracts';
-import type { NodeInput } from '@knowledge-graph/graph-model';
-import { flattenStageInput } from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-contracts';
+import type { NodeInput } from '@caeher/knowledge-graph-graph-model';
+import { flattenStageInput } from '@caeher/knowledge-graph-pipeline';
 
 import {
   extractChunkWithCache,

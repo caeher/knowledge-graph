@@ -1,4 +1,4 @@
-import { createKnowledgeGraph } from '@knowledge-graph/core';
+import { createKnowledgeGraph } from '@caeher/knowledge-graph';
 
 import { createFrameworksGraph, writtenIn } from './manual-graph.js';
 

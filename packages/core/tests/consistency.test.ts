@@ -2,11 +2,11 @@ import {
   createDeterministicEmbeddingProvider,
   type GraphStorageProvider,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   createInMemoryGraphStorage,
   createInMemoryVectorStorage,
-} from '@knowledge-graph/memory-engine';
+} from '@caeher/knowledge-graph-memory-engine';
 import { describe, expect, it } from 'vitest';
 
 import {

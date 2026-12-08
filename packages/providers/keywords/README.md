@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-keywords
+# @caeher/knowledge-graph-provider-keywords
 
 Extracción local de términos relevantes con **TF-IDF** (corpus incremental) y **YAKE**
 (documento aislado), stopwords en español e inglés, filtrado configurable y rangos de
@@ -7,7 +7,7 @@ aparición en el texto fuente.
 ## Uso
 
 ```ts
-import { createKeywordProvider } from '@knowledge-graph/provider-keywords';
+import { createKeywordProvider } from '@caeher/knowledge-graph-provider-keywords';
 
 const keywords = createKeywordProvider({ defaultMethod: 'yake' });
 
@@ -39,7 +39,7 @@ keywords.unregisterDocument('doc-b');
 ## Pipeline
 
 ```ts
-import { createKeywordStage } from '@knowledge-graph/provider-keywords';
+import { createKeywordStage } from '@caeher/knowledge-graph-provider-keywords';
 
 const stage = createKeywordStage({ defaultMethod: 'tf-idf', maxKeywords: 24 });
 ```

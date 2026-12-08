@@ -1,5 +1,5 @@
-import type { EntityExtractionType } from '@knowledge-graph/contracts';
-import { normalizeCanonicalKey } from '@knowledge-graph/graph-model';
+import type { EntityExtractionType } from '@caeher/knowledge-graph-contracts';
+import { normalizeCanonicalKey } from '@caeher/knowledge-graph-graph-model';
 
 import type { EntityResolutionDictionaryEntry } from './entity-resolution-types.js';
 

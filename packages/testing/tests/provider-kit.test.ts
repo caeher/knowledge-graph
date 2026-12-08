@@ -2,13 +2,13 @@ import {
   createInMemoryCache,
   createInMemoryGraphStorage,
   createInMemoryVectorStorage,
-} from '@knowledge-graph/memory-engine';
+} from '@caeher/knowledge-graph-memory-engine';
 import {
   KnowledgeGraphProviderError,
   BUILTIN_PROVIDER_KINDS,
   type GraphStorageProvider,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 

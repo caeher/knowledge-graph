@@ -1,4 +1,7 @@
-import type { GraphEdge, GraphSnapshot } from '@knowledge-graph/graph-model';
+import type {
+  GraphEdge,
+  GraphSnapshot,
+} from '@caeher/knowledge-graph-graph-model';
 
 /** Error listo para mostrar: qué ha pasado y qué puede hacer la persona. */
 export interface ApiProblem {

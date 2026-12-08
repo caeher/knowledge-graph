@@ -2,7 +2,7 @@ import {
   KnowledgeGraphConfigurationError,
   type Provider,
   type ProviderKind,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { registerBuiltinSerializationProvider } from './builtin-json-serialization.js';
 import { registerBuiltinMemoryProvider } from './builtin-memory-providers.js';

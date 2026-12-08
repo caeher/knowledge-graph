@@ -1,10 +1,10 @@
 import {
   createKnowledgeGraph,
   type KnowledgeGraph,
-} from '@knowledge-graph/core';
-import { createMarkdownDocumentParserProvider } from '@knowledge-graph/provider-parser-markdown';
-import { createStructuralRelationshipProvider } from '@knowledge-graph/provider-relationships';
-import { createFilesystemSourceProvider } from '@knowledge-graph/provider-source-filesystem';
+} from '@caeher/knowledge-graph';
+import { createMarkdownDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-markdown';
+import { createStructuralRelationshipProvider } from '@caeher/knowledge-graph-provider-relationships';
+import { createFilesystemSourceProvider } from '@caeher/knowledge-graph-provider-source-filesystem';
 
 const WORKSPACE = 'vault';
 

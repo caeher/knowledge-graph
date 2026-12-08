@@ -1,4 +1,4 @@
-import type { SourceTextRange } from '@knowledge-graph/contracts';
+import type { SourceTextRange } from '@caeher/knowledge-graph-contracts';
 
 /**
  * Pasa un rango relativo al texto del chunk a coordenadas del documento. Si el

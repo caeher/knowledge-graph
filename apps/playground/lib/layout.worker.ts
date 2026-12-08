@@ -1,4 +1,4 @@
-import { serveProviders } from '@knowledge-graph/workers/worker';
+import { serveProviders } from '@caeher/knowledge-graph-workers/worker';
 
 import * as providers from './layout-providers';
 

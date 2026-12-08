@@ -2,7 +2,7 @@ import {
   KnowledgeGraphConfigurationError,
   KnowledgeGraphTimeoutError,
   type SecretRef,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import { createClient } from 'redis';
 
 /** Cliente de la aplicación: `redis` expone `sendCommand` e `ioredis`, `call`. */

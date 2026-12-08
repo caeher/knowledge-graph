@@ -5,7 +5,7 @@ import {
   type GraphNode,
   type JsonValue,
   type Provenance,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 function provenancePayload(item: Provenance): JsonValue {
   return {

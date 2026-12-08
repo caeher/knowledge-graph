@@ -1,4 +1,4 @@
-import type { ProcessingContext } from '@knowledge-graph/contracts';
+import type { ProcessingContext } from '@caeher/knowledge-graph-contracts';
 
 import { mapOllamaHttpError } from './ollama-errors.js';
 import { joinBaseUrl, type FetchLike } from './ollama-http.js';

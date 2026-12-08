@@ -5,7 +5,7 @@ import type {
   AnalyticsAlgorithmOptions,
   AnalyticsGraphEdge,
   AnalyticsGraphNode,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 const SCRIPT = `
 import json, sys

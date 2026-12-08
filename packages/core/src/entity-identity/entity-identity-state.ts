@@ -1,5 +1,8 @@
-import type { GraphMetadata, JsonValue } from '@knowledge-graph/graph-model';
-import { normalizeGraphMetadataInput } from '@knowledge-graph/graph-model';
+import type {
+  GraphMetadata,
+  JsonValue,
+} from '@caeher/knowledge-graph-graph-model';
+import { normalizeGraphMetadataInput } from '@caeher/knowledge-graph-graph-model';
 
 import type {
   EntityIdentityState,

@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { createTestProcessingContext } from '@knowledge-graph/testing';
+import { createTestProcessingContext } from '@caeher/knowledge-graph-testing';
 import { describe, expect, it } from 'vitest';
 
 import {

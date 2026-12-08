@@ -1,4 +1,4 @@
-import { matchesGraphStorageFilter } from '@knowledge-graph/contracts';
+import { matchesGraphStorageFilter } from '@caeher/knowledge-graph-contracts';
 import type {
   GraphDocumentMetadata,
   GraphStorageListCommunitiesQuery,
@@ -6,14 +6,14 @@ import type {
   GraphStorageListEdgesQuery,
   GraphStorageListNodesQuery,
   GraphStoragePage,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type {
   GraphEdge,
   GraphNode,
   JsonObject,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
-import { compareIds } from '@knowledge-graph/contracts';
+import { compareIds } from '@caeher/knowledge-graph-contracts';
 
 export function pageById<T extends { readonly id: string }>(
   items: readonly T[],

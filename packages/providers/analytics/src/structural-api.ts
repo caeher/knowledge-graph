@@ -2,7 +2,7 @@ import type {
   AnalyticsAlgorithmOptions,
   AnalyticsGraphEdge,
   AnalyticsGraphNode,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { snapshotAnalyticsGraph } from './analytics-graph.js';
 import { analyzeNeighborhoodFromGraph } from './algorithms/neighborhood.js';

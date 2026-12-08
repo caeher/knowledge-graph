@@ -1,20 +1,20 @@
-import { createEventBus } from '@knowledge-graph/event-system';
+import { createEventBus } from '@caeher/knowledge-graph-event-system';
 import {
   asAnyStageDefinition,
   defineStage,
   runPipeline,
-} from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-pipeline';
 import {
   createChunkStage,
   createNormalizeStage,
   createParseStage,
-} from '@knowledge-graph/provider-chunking';
+} from '@caeher/knowledge-graph-provider-chunking';
 import {
   createKeywordStage,
   type KeywordStageOutput,
-} from '@knowledge-graph/provider-keywords';
-import { createMarkdownDocumentParserProvider } from '@knowledge-graph/provider-parser-markdown';
-import { createInMemoryCache } from '@knowledge-graph/storage-memory';
+} from '@caeher/knowledge-graph-provider-keywords';
+import { createMarkdownDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-markdown';
+import { createInMemoryCache } from '@caeher/knowledge-graph-storage-memory';
 import { expect, it } from 'vitest';
 
 import {

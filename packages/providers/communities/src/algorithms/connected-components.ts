@@ -1,4 +1,4 @@
-import type { CommunityDetectionOptions } from '@knowledge-graph/contracts';
+import type { CommunityDetectionOptions } from '@caeher/knowledge-graph-contracts';
 
 import type { WeightedCommunityGraph } from '../community-graph.js';
 

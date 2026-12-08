@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/example-incremental-sync",
+  "name": "@caeher/knowledge-graph-example-incremental-sync",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -11,11 +11,11 @@
     "test": "vitest run -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/core": "workspace:*",
-    "@knowledge-graph/provider-entities": "workspace:*",
-    "@knowledge-graph/provider-parser-markdown": "workspace:*",
-    "@knowledge-graph/provider-source-filesystem": "workspace:*",
-    "@knowledge-graph/storage-sqlite": "workspace:*"
+    "@caeher/knowledge-graph": "workspace:*",
+    "@caeher/knowledge-graph-provider-entities": "workspace:*",
+    "@caeher/knowledge-graph-provider-parser-markdown": "workspace:*",
+    "@caeher/knowledge-graph-provider-source-filesystem": "workspace:*",
+    "@caeher/knowledge-graph-storage-sqlite": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",

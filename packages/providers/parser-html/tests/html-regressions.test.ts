@@ -1,4 +1,4 @@
-import type { ParsedBlock } from '@knowledge-graph/contracts';
+import type { ParsedBlock } from '@caeher/knowledge-graph-contracts';
 import { expect, it } from 'vitest';
 
 import { parseHtmlDocument } from '../src/index.js';

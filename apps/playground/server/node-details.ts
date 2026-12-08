@@ -1,8 +1,11 @@
 import 'server-only';
 
-import { KnowledgeGraphNotFoundError } from '@knowledge-graph/contracts';
-import type { KnowledgeGraph } from '@knowledge-graph/core';
-import type { GraphNode, Provenance } from '@knowledge-graph/graph-model';
+import { KnowledgeGraphNotFoundError } from '@caeher/knowledge-graph-contracts';
+import type { KnowledgeGraph } from '@caeher/knowledge-graph';
+import type {
+  GraphNode,
+  Provenance,
+} from '@caeher/knowledge-graph-graph-model';
 
 import type { EdgeEvidence, NodeDetails } from '@/lib/api-types';
 

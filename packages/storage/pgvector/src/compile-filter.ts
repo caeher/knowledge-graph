@@ -1,4 +1,4 @@
-import type { VectorFilter } from '@knowledge-graph/contracts';
+import type { VectorFilter } from '@caeher/knowledge-graph-contracts';
 
 /** Acumula los valores de una consulta y devuelve su marcador `$n`. */
 export class SqlParameters {

@@ -6,8 +6,11 @@ import type {
   GraphStorageProvider,
   KnowledgeGraphLimits,
   ProcessingContext,
-} from '@knowledge-graph/contracts';
-import type { GraphNode, JsonObject } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type {
+  GraphNode,
+  JsonObject,
+} from '@caeher/knowledge-graph-graph-model';
 
 import { loadWholeGraph } from '../load-whole-graph.js';
 

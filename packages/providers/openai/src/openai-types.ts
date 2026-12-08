@@ -1,4 +1,7 @@
-import type { LlmModelDescriptor, SecretRef } from '@knowledge-graph/contracts';
+import type {
+  LlmModelDescriptor,
+  SecretRef,
+} from '@caeher/knowledge-graph-contracts';
 
 import type { FetchLike } from './openai-http.js';
 

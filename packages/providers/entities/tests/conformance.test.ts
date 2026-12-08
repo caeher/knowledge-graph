@@ -1,5 +1,5 @@
-import { createMockLlmProvider } from '@knowledge-graph/testing';
-import { testProvider } from '@knowledge-graph/testing/vitest';
+import { createMockLlmProvider } from '@caeher/knowledge-graph-testing';
+import { testProvider } from '@caeher/knowledge-graph-testing/vitest';
 
 import {
   createCompositeEntityProvider,

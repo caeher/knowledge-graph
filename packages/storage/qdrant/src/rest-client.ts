@@ -7,7 +7,7 @@ import {
   KnowledgeGraphTimeoutError,
   readRetryAfterMs,
   type SecretRef,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 

@@ -2,7 +2,7 @@ import type {
   ParsedBlock,
   ParsedDocument,
   SourceTextRange,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { GraphemeIndex } from './graphemes.js';
 import type { TokenCounter } from './token-counter.js';

@@ -1,4 +1,4 @@
-import { runServerScenario } from '@knowledge-graph/integration-scenarios';
+import { runServerScenario } from '@caeher/knowledge-graph-integration-scenarios';
 import { render } from 'svelte/server';
 import { it } from 'vitest';
 

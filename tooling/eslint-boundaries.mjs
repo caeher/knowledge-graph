@@ -31,7 +31,10 @@ const allowed = {
 };
 const corePackages = Object.keys(allowed).join('|');
 const ownerPath = new RegExp(`/packages/(${corePackages})/(.*)$`);
-const coreName = new RegExp(`^@knowledge-graph/(${corePackages})(?:/|$)`);
+const coreName = new RegExp(
+  `^@caeher/knowledge-graph-(${corePackages})(?:/|$)`,
+);
+const corePackageName = /^@caeher\/knowledge-graph(?:\/|$)/;
 const corePath = new RegExp(`/packages/(${corePackages})(?:/|$)`);
 const forbiddenPath = /\/packages\/(?:providers|storage|adapters)(?:\/|$)/;
 const forbiddenName = /(?:^|\/)(?:providers?|storages?|adapters?)(?:[-/]|$)/;
@@ -146,7 +149,9 @@ export default {
           }
           const target = source.startsWith('.')
             ? corePath.exec(resolved)?.[1]
-            : coreName.exec(source)?.[1];
+            : corePackageName.test(source)
+              ? 'core'
+              : coreName.exec(source)?.[1];
           if (
             target !== undefined &&
             target !== owner &&
@@ -180,7 +185,7 @@ export default {
           const source = node?.value;
           if (typeof source !== 'string') return;
           const [, name, subpath] =
-            /^(@knowledge-graph\/[^/]+)(\/.*)?$/.exec(source) ?? [];
+            /^(@caeher\/knowledge-graph(?:-[^/]+)?)(\/.*)?$/.exec(source) ?? [];
           const internal = source.startsWith('.')
             ? normalize(
                 path.resolve(path.dirname(filename), source),

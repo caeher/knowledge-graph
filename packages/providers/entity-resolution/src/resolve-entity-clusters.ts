@@ -1,4 +1,4 @@
-import { compareIds } from '@knowledge-graph/contracts';
+import { compareIds } from '@caeher/knowledge-graph-contracts';
 
 import { ConstrainedClusters } from './constrained-clusters.js';
 import type { EntityAliasRegistry } from './entity-alias-registry.js';

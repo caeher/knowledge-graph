@@ -1,7 +1,7 @@
-import type { VectorDistanceMetric } from '@knowledge-graph/contracts';
-import { createSecretRef } from '@knowledge-graph/contracts';
-import { createInMemoryVectorStorage } from '@knowledge-graph/storage-memory';
-import { createTestProcessingContext } from '@knowledge-graph/testing';
+import type { VectorDistanceMetric } from '@caeher/knowledge-graph-contracts';
+import { createSecretRef } from '@caeher/knowledge-graph-contracts';
+import { createInMemoryVectorStorage } from '@caeher/knowledge-graph-storage-memory';
+import { createTestProcessingContext } from '@caeher/knowledge-graph-testing';
 import { describe, expect, inject, it } from 'vitest';
 
 import { createQdrantStorage } from '../src/index.js';

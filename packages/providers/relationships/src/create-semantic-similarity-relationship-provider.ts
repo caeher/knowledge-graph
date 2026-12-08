@@ -6,7 +6,7 @@ import {
   type ProcessingContext,
   type RelationshipProvider,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import {
   extractSemanticSimilarityRelationships,

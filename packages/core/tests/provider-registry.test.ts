@@ -1,5 +1,5 @@
-import { KnowledgeGraphProviderError } from '@knowledge-graph/contracts';
-import { createEventBus } from '@knowledge-graph/event-system';
+import { KnowledgeGraphProviderError } from '@caeher/knowledge-graph-contracts';
+import { createEventBus } from '@caeher/knowledge-graph-event-system';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createProviderRegistry } from '../src/index.js';

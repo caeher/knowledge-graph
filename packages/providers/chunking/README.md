@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-chunking
+# @caeher/knowledge-graph-provider-chunking
 
 Provider `chunking` para normalizar texto fuente, conservar el mapa de posiciones hacia
 el original y dividir documentos parseados en chunks estables.
@@ -6,12 +6,12 @@ el original y dividir documentos parseados en chunks estables.
 ## Uso
 
 ```ts
-import { parseMarkdownDocument } from '@knowledge-graph/provider-parser-markdown';
+import { parseMarkdownDocument } from '@caeher/knowledge-graph-provider-parser-markdown';
 import {
   createChunkingProvider,
   createChunkStage,
   createNormalizeStage,
-} from '@knowledge-graph/provider-chunking';
+} from '@caeher/knowledge-graph-provider-chunking';
 
 const chunking = createChunkingProvider({
   maxTokens: 256,
@@ -41,7 +41,7 @@ los puntos de menor similitud (percentil o umbral absoluto). Los tramos que
 superan `maxTokens` se refinan con la segmentación recursiva existente.
 
 ```ts
-import { createDeterministicEmbeddingProvider } from '@knowledge-graph/contracts';
+import { createDeterministicEmbeddingProvider } from '@caeher/knowledge-graph-contracts';
 
 const embedding = createDeterministicEmbeddingProvider({
   space: { model: 'demo', dimensions: 8, normalization: 'unit' },
@@ -65,4 +65,4 @@ usa una aproximación de ~4 caracteres UTF-16 por token.
 ## Identificadores
 
 Cada `DocumentChunk.id` proviene de `deriveChunkId` (`documentId`, texto exacto del
-original y `occurrence`), alineado con `@knowledge-graph/graph-model`.
+original y `occurrence`), alineado con `@caeher/knowledge-graph-graph-model`.

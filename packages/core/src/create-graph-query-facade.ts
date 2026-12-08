@@ -3,13 +3,13 @@ import type {
   EmbeddingProvider,
   GraphStorageProvider,
   VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   createFluentGraphQuery,
   createStorageGraphQuerySource,
   type FluentGraphQuery,
   type TextSearchIndex,
-} from '@knowledge-graph/query-engine';
+} from '@caeher/knowledge-graph-query-engine';
 
 import type { KnowledgeGraph } from './knowledge-graph-types.js';
 import { optionalProvider } from './optional-provider.js';

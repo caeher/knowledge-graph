@@ -9,7 +9,7 @@ import type {
   GraphStorageNeighborDirection,
   GraphStorageTextSearchQuery,
   GraphStorageTraversalQuery,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { quoteIdent } from './quote-ident.js';
 

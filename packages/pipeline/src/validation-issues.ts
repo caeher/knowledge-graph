@@ -1,7 +1,7 @@
 import {
   KnowledgeGraphValidationError,
   type ValidationIssue,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 export function pipelineValidationIssue(
   reason: string,

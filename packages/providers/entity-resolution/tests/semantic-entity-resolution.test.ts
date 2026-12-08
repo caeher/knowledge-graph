@@ -5,8 +5,8 @@ import {
   type LlmProvider,
   type ProcessingContext,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import { createInMemoryVectorStorage } from '@knowledge-graph/storage-memory';
+} from '@caeher/knowledge-graph-contracts';
+import { createInMemoryVectorStorage } from '@caeher/knowledge-graph-storage-memory';
 import { describe, expect, it, vi } from 'vitest';
 
 import {

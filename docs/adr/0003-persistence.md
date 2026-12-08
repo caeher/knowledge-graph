@@ -16,7 +16,7 @@ dejar el sistema inconsistente ante fallos parciales.
 
 ## Decisión
 
-1. **Tres contratos separados** en `@knowledge-graph/contracts` (implementados en
+1. **Tres contratos separados** en `@caeher/knowledge-graph-contracts` (implementados en
    `packages/storage/*` y categorías afines):
    - **Graph storage**: nodos, relaciones, procedencia persistida, índices estructurales.
    - **Vector storage**: colecciones de embeddings, metadatos de punto, búsqueda por

@@ -2,7 +2,7 @@ import {
   deriveEdgeId,
   normalizeEdgeInput,
   type GraphEdge,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 function uniqueProvenance(
   edges: readonly GraphEdge[],

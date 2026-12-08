@@ -1,7 +1,7 @@
 import {
   type VectorDistanceMetric,
   vectorSimilarityScore,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 export function scoreStoredVector(
   metric: VectorDistanceMetric,

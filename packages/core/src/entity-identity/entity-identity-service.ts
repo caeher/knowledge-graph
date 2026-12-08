@@ -3,17 +3,17 @@ import {
   type GraphStorageProvider,
   type ProcessingContext,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type {
   KnowledgeGraphEventMap,
   KnowledgeGraphEventName,
-} from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-event-system';
 import {
   normalizeProvenance,
   type GraphEdge,
   type GraphNode,
   type ProvenanceInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { createExecutionId } from '../execution-id.js';
 import type { GraphEventBuffer } from '../manual-graph/graph-event-buffer.js';
@@ -59,7 +59,7 @@ import {
 export interface EntityIdentityServiceContext {
   readonly storage: GraphStorageProvider;
   readonly vectorStorage: VectorStorageProvider | undefined;
-  readonly events: import('@knowledge-graph/event-system').EventBus;
+  readonly events: import('@caeher/knowledge-graph-event-system').EventBus;
   readonly eventBuffer: GraphEventBuffer | undefined;
   readonly vectorCollections: readonly string[];
   readonly indexedCollections: (

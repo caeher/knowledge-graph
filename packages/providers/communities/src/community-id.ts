@@ -1,5 +1,5 @@
-import { compareIds } from '@knowledge-graph/contracts';
-import { hashContent } from '@knowledge-graph/graph-model';
+import { compareIds } from '@caeher/knowledge-graph-contracts';
+import { hashContent } from '@caeher/knowledge-graph-graph-model';
 
 export async function deriveCommunityId(
   memberNodeIds: readonly string[],

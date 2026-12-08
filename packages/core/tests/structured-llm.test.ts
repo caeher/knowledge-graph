@@ -5,7 +5,7 @@ import {
   renderDelimitedDocumentMessages,
   type LlmProvider,
   type StandardSchema,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import { describe, expect, it } from 'vitest';
 
 import { createProviderExecutor, invokeStructuredLlm } from '../src/index.js';

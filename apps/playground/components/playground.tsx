@@ -1,7 +1,7 @@
 'use client';
 
-import type { GraphSnapshot } from '@knowledge-graph/graph-model';
-import { createInteractionController } from '@knowledge-graph/interaction-controller';
+import type { GraphSnapshot } from '@caeher/knowledge-graph-graph-model';
+import { createInteractionController } from '@caeher/knowledge-graph-interaction-controller';
 import dynamic from 'next/dynamic';
 import {
   useCallback,

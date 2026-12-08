@@ -10,7 +10,7 @@ import {
   type ProcessingContext,
   type ProviderContext,
   type ProviderHealthCheckResult,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { resolveGeminiCapabilities } from './gemini-capabilities.js';
 import { mapGeminiHttpError, throwIfAborted } from './gemini-errors.js';

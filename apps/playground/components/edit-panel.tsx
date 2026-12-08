@@ -1,6 +1,9 @@
 'use client';
 
-import type { GraphEdge, GraphSnapshot } from '@knowledge-graph/graph-model';
+import type {
+  GraphEdge,
+  GraphSnapshot,
+} from '@caeher/knowledge-graph-graph-model';
 import { useState, type FormEvent } from 'react';
 
 import { send } from '@/lib/api';

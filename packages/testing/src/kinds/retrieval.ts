@@ -2,11 +2,11 @@ import type {
   ProcessingContext,
   RetrievalRequest,
   RetrievalSources,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   normalizeEdgeInput,
   normalizeNodeInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { expectContractError } from '../common-rules.js';
 import { expect } from '../expect.js';

@@ -10,13 +10,13 @@ import {
   type GraphAdapter,
   type NodeEmphasis,
   type RenderBackend,
-} from '@knowledge-graph/adapter-core';
+} from '@caeher/knowledge-graph-adapter-core';
 import type {
   GraphView,
   GraphViewCommunity,
   GraphViewEdge,
   GraphViewNode,
-} from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-graph-view';
 import cytoscape from 'cytoscape';
 
 import { communityKey, edgeKey, nodeKey } from './keys.js';

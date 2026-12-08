@@ -4,9 +4,9 @@ import type {
   KnowledgeGraphLimits,
   ProcessingContext,
   VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
-import { runPipeline } from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-contracts';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
+import { runPipeline } from '@caeher/knowledge-graph-pipeline';
 
 import { trySettlePendingVectors } from '../consistency/repair-vectors.js';
 import type { GraphExtensionState } from '../extensions/graph-extensions.js';

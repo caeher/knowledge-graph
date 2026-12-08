@@ -1,12 +1,12 @@
 import { createApp, h } from 'vue';
-import { createInteractionController } from '@knowledge-graph/interaction-controller';
-import { normalizeGraphSnapshotInput } from '@knowledge-graph/graph-model';
+import { createInteractionController } from '@caeher/knowledge-graph-interaction-controller';
+import { normalizeGraphSnapshotInput } from '@caeher/knowledge-graph-graph-model';
 import {
   createInteractionPlugin,
   useInteractionQuery,
   useInteractionSearch,
   useInteractionSelector,
-} from '@knowledge-graph/integration-vue';
+} from '@caeher/knowledge-graph-integration-vue';
 
 const graph = normalizeGraphSnapshotInput({
   nodes: [

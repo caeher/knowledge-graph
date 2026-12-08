@@ -1,11 +1,11 @@
-import { createDeterministicEmbeddingProvider } from '@knowledge-graph/contracts';
-import { createKnowledgeGraph } from '@knowledge-graph/core';
-import { createAnalyticsProvider } from '@knowledge-graph/provider-analytics';
-import { createDictionaryEntityProvider } from '@knowledge-graph/provider-entities';
+import { createDeterministicEmbeddingProvider } from '@caeher/knowledge-graph-contracts';
+import { createKnowledgeGraph } from '@caeher/knowledge-graph';
+import { createAnalyticsProvider } from '@caeher/knowledge-graph-provider-analytics';
+import { createDictionaryEntityProvider } from '@caeher/knowledge-graph-provider-entities';
 import {
   createInMemoryGraphStorage,
   createInMemoryVectorStorage,
-} from '@knowledge-graph/storage-memory';
+} from '@caeher/knowledge-graph-storage-memory';
 import { describe, expect, it } from 'vitest';
 
 import { createRetrievalProvider } from '../src/index.js';

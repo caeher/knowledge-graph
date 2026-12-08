@@ -4,8 +4,8 @@ import type {
   GraphStorageProvider,
   IngestDocumentInput,
   RelationshipProvider,
-} from '@knowledge-graph/contracts';
-import { createInMemoryGraphStorage } from '@knowledge-graph/memory-engine';
+} from '@caeher/knowledge-graph-contracts';
+import { createInMemoryGraphStorage } from '@caeher/knowledge-graph-memory-engine';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {

@@ -1,14 +1,14 @@
-# @knowledge-graph/adapter-react-flow
+# @caeher/knowledge-graph-adapter-react-flow
 
 Conecta un `GraphView` con [React Flow](https://reactflow.dev), pensado para editores de nodos.
 `react` y `@xyflow/react` son `peerDependencies`.
 
 ```tsx
-import { connectController } from '@knowledge-graph/adapter-core';
+import { connectController } from '@caeher/knowledge-graph-adapter-core';
 import {
   createReactFlowAdapter,
   useReactFlowAdapter,
-} from '@knowledge-graph/adapter-react-flow';
+} from '@caeher/knowledge-graph-adapter-react-flow';
 import { ReactFlow } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 

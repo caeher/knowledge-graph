@@ -23,7 +23,7 @@ import {
   type GraphStorageTraversalQuery,
   type GraphStorageTraversalStep,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   normalizeCommunityInput,
   normalizeEdgeInput,
@@ -36,7 +36,7 @@ import {
   type GraphNode,
   type NodeInput,
   normalizeNodeInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import { Pool, type PoolClient, type PoolConfig } from 'pg';
 
 import {

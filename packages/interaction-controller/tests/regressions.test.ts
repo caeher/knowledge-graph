@@ -1,8 +1,8 @@
-import { normalizeGraphSnapshotInput } from '@knowledge-graph/graph-model';
+import { normalizeGraphSnapshotInput } from '@caeher/knowledge-graph-graph-model';
 import {
   createSnapshotGraphQuerySource,
   type GraphQuerySource,
-} from '@knowledge-graph/query-engine';
+} from '@caeher/knowledge-graph-query-engine';
 import { describe, expect, it, vi } from 'vitest';
 
 import {

@@ -1,4 +1,4 @@
-import { hashContent } from '@knowledge-graph/graph-model';
+import { hashContent } from '@caeher/knowledge-graph-graph-model';
 
 const INGEST_DOCUMENT_ID_KIND = 'ingest-document' as const;
 

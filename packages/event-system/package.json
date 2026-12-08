@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/event-system",
+  "name": "@caeher/knowledge-graph-event-system",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -25,7 +25,7 @@
     "test": "vitest run --typecheck -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*"
+    "@caeher/knowledge-graph-contracts": "workspace:*"
   },
   "devDependencies": {
     "fast-check": "^4.3.0",

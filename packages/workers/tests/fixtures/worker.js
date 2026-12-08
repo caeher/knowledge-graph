@@ -1,6 +1,6 @@
 /* global process */
-import { KnowledgeGraphValidationError } from '@knowledge-graph/contracts';
-import { serveProviders } from '@knowledge-graph/workers/worker';
+import { KnowledgeGraphValidationError } from '@caeher/knowledge-graph-contracts';
+import { serveProviders } from '@caeher/knowledge-graph-workers/worker';
 
 import * as providers from './providers.js';
 

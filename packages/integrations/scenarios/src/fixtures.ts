@@ -1,8 +1,8 @@
-import { normalizeGraphSnapshotInput } from '@knowledge-graph/graph-model';
+import { normalizeGraphSnapshotInput } from '@caeher/knowledge-graph-graph-model';
 import {
   createInteractionController,
   type InteractionController,
-} from '@knowledge-graph/interaction-controller';
+} from '@caeher/knowledge-graph-interaction-controller';
 
 export interface ScenarioController {
   readonly controller: InteractionController;

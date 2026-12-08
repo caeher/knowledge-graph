@@ -1,7 +1,7 @@
 import type {
   EmbeddingVectorSpace,
   VectorCollectionVectorSpace,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 /** Tipos de nodo indexados en el almacenamiento vectorial. */
 export type VectorIndexedNodeKind = 'chunk' | 'entity' | 'concept';

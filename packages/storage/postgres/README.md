@@ -1,7 +1,7 @@
-# @knowledge-graph/storage-postgres
+# @caeher/knowledge-graph-storage-postgres
 
 Persistencia compartida de grafos en PostgreSQL. Implementa `GraphStorageProvider`
-de `@knowledge-graph/contracts`. No incluye búsqueda vectorial: eso es
+de `@caeher/knowledge-graph-contracts`. No incluye búsqueda vectorial: eso es
 `storage-pgvector` (issue #65).
 
 ## Características
@@ -23,7 +23,7 @@ de `@knowledge-graph/contracts`. No incluye búsqueda vectorial: eso es
 ## Uso
 
 ```ts
-import { createPostgresGraphStorage } from '@knowledge-graph/storage-postgres';
+import { createPostgresGraphStorage } from '@caeher/knowledge-graph-storage-postgres';
 
 const graph = createPostgresGraphStorage({
   connectionString: process.env.DATABASE_URL,

@@ -1,4 +1,4 @@
-import { createTestProcessingContext } from '@knowledge-graph/testing';
+import { createTestProcessingContext } from '@caeher/knowledge-graph-testing';
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 

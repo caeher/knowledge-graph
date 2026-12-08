@@ -6,7 +6,7 @@ import type {
   GraphSnapshot,
   JsonObject,
   Provenance,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import {
   booleanLiteral,

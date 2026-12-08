@@ -1,5 +1,5 @@
-import { compareIds } from '@knowledge-graph/contracts';
-import type { GraphEdge } from '@knowledge-graph/graph-model';
+import { compareIds } from '@caeher/knowledge-graph-contracts';
+import type { GraphEdge } from '@caeher/knowledge-graph-graph-model';
 
 import { assertNotCancelled } from './assert-not-cancelled.js';
 import type { GraphQuerySource } from './graph-query-source.js';

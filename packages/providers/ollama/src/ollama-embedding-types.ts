@@ -1,4 +1,4 @@
-import type { EmbeddingVectorSpace } from '@knowledge-graph/contracts';
+import type { EmbeddingVectorSpace } from '@caeher/knowledge-graph-contracts';
 
 import type { PrepareEmbeddingTextOptions } from './embedding-text.js';
 import type { FetchLike } from './ollama-http.js';

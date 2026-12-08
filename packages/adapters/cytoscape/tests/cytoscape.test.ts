@@ -2,8 +2,8 @@ import {
   adapterFixture,
   ADAPTER_FIXTURE_POSITIONS,
   defineAdapterConformanceSuite,
-} from '@knowledge-graph/adapter-core/testing';
-import { createGraphView } from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-adapter-core/testing';
+import { createGraphView } from '@caeher/knowledge-graph-graph-view';
 import cytoscape from 'cytoscape';
 import { describe, expect, it, vi } from 'vitest';
 

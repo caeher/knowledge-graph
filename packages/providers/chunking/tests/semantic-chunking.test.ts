@@ -1,11 +1,11 @@
 import type {
   EmbeddingProvider,
   ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   createDeterministicEmbeddingProvider,
   cosineSimilarity,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import { describe, expect, it, vi } from 'vitest';
 
 import {

@@ -4,7 +4,7 @@ import { BlockList, isIP } from 'node:net';
 import {
   KnowledgeGraphProviderError,
   KnowledgeGraphValidationError,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 export interface SsrfGuardOptions {
   readonly allowPrivateAddresses?: boolean | undefined;

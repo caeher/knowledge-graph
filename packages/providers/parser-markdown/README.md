@@ -1,8 +1,8 @@
-# @knowledge-graph/provider-parser-markdown
+# @caeher/knowledge-graph-provider-parser-markdown
 
 Providers `parser` para **texto plano** y **Markdown** (incluye frontmatter, wikilinks de Obsidian
 y etiquetas `#tema/subtema`). Producción de {@link ParsedDocument} según el contrato de
-`@knowledge-graph/contracts`.
+`@caeher/knowledge-graph-contracts`.
 
 ## Uso
 
@@ -10,8 +10,8 @@ y etiquetas `#tema/subtema`). Producción de {@link ParsedDocument} según el co
 import {
   createMarkdownDocumentParserProvider,
   createPlainTextDocumentParserProvider,
-} from '@knowledge-graph/provider-parser-markdown';
-import { selectDocumentParser } from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-provider-parser-markdown';
+import { selectDocumentParser } from '@caeher/knowledge-graph-contracts';
 
 const markdown = createMarkdownDocumentParserProvider();
 const plain = createPlainTextDocumentParserProvider();

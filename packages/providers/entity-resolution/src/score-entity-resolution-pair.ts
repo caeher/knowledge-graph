@@ -1,5 +1,5 @@
-import { cosineSimilarity } from '@knowledge-graph/contracts';
-import { normalizeCanonicalKey } from '@knowledge-graph/graph-model';
+import { cosineSimilarity } from '@caeher/knowledge-graph-contracts';
+import { normalizeCanonicalKey } from '@caeher/knowledge-graph-graph-model';
 
 import { compareCharacterNgramJaccard } from './character-ngram-jaccard.js';
 import type { EntityAliasRegistry } from './entity-alias-registry.js';

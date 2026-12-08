@@ -1,13 +1,13 @@
-import { assertGraphSizeWithinLimit } from '@knowledge-graph/contracts';
+import { assertGraphSizeWithinLimit } from '@caeher/knowledge-graph-contracts';
 import type {
   GraphStorageProvider,
   KnowledgeGraphLimits,
   ProcessingContext,
   SerializationProvider,
   VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import type { GraphSnapshot } from '@knowledge-graph/graph-model';
-import type { EventBus } from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-contracts';
+import type { GraphSnapshot } from '@caeher/knowledge-graph-graph-model';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
 
 import type { GraphExtensionState } from '../extensions/graph-extensions.js';
 import type {

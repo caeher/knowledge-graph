@@ -5,7 +5,7 @@ import type {
   Community,
   JsonObject,
   JsonValue,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import type {
   GraphViewCommunity,

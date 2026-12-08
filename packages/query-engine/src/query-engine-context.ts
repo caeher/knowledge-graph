@@ -3,7 +3,7 @@ import type {
   EmbeddingProvider,
   ProcessingContext,
   VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { TextSearchIndex } from './text-search-index.js';
 

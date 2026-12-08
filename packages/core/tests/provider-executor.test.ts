@@ -4,7 +4,7 @@ import {
   KnowledgeGraphValidationError,
   createRateLimitProviderError,
   type Provider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createProviderExecutor } from '../src/index.js';

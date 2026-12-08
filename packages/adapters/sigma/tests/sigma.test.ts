@@ -2,9 +2,9 @@ import {
   adapterFixture,
   ADAPTER_FIXTURE_POSITIONS,
   defineAdapterConformanceSuite,
-} from '@knowledge-graph/adapter-core/testing';
-import { viewToGraphology } from '@knowledge-graph/adapter-graphology';
-import { createGraphView } from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-adapter-core/testing';
+import { viewToGraphology } from '@caeher/knowledge-graph-adapter-graphology';
+import { createGraphView } from '@caeher/knowledge-graph-graph-view';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createSigmaAdapter, edgeShapes } from '../src/index.js';

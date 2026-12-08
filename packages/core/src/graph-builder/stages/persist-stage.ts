@@ -6,14 +6,17 @@ import {
   type KnowledgeGraphLimits,
   type RelationshipMention,
   type SourceDocumentOrigin,
-} from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-contracts';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
 import {
   normalizeNodeInput,
   type NodeInput,
-} from '@knowledge-graph/graph-model';
-import { defineStage } from '@knowledge-graph/pipeline';
-import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-graph-model';
+import { defineStage } from '@caeher/knowledge-graph-pipeline';
+import type {
+  StageDefinition,
+  StageInputBag,
+} from '@caeher/knowledge-graph-pipeline';
 
 import {
   readEntityIdentityFromMetadata,

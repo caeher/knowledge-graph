@@ -5,7 +5,7 @@ import {
   type MountProbe,
   type ProbeInputs,
   type ProbeSetup,
-} from '@knowledge-graph/integration-scenarios';
+} from '@caeher/knowledge-graph-integration-scenarios';
 import { createElement, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';

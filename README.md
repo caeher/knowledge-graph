@@ -49,7 +49,7 @@ Ejemplo para un paquete real en `packages/core`, una vez que tenga implementaci�
 
 ```json
 {
-  "name": "@knowledge-graph/core",
+  "name": "@caeher/knowledge-graph",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -103,10 +103,10 @@ de código TypeScript deben usar la extensión `.js` de la salida.
 Para ejecutar un paquete de forma independiente:
 
 ```sh
-pnpm --filter @knowledge-graph/core build
-pnpm --filter @knowledge-graph/core typecheck
-pnpm --filter @knowledge-graph/core lint
-pnpm --filter @knowledge-graph/core test
+pnpm --filter @caeher/knowledge-graph build
+pnpm --filter @caeher/knowledge-graph typecheck
+pnpm --filter @caeher/knowledge-graph lint
+pnpm --filter @caeher/knowledge-graph test
 ```
 
 ## Límites de importación
@@ -116,7 +116,7 @@ reexportar providers, storage o adapters, ni depender de otro paquete núcleo fu
 grafo del [ADR 0001](docs/adr/0001-module-boundaries.md). Las pruebas quedan exentas. La regla cubre imports estáticos, de tipos, dinámicos con
 especificador literal y `require` literal. Reconoce rutas relativas, nombres de
 categoría y los nombres declarados por los paquetes de esos directorios, incluso
-con subrutas. Por ejemplo, `import '@knowledge-graph/provider-openai'` en el core
+con subrutas. Por ejemplo, `import '@caeher/knowledge-graph-provider-openai'` en el core
 hace fallar `pnpm lint`. Los alias personalizados de TypeScript y los nombres de
 módulo calculados no se resuelven: usar imports de workspace explícitos para las
 dependencias entre paquetes.
@@ -127,14 +127,22 @@ las rutas que cada paquete declara en `exports`.
 ## Playground
 
 [`apps/playground`](apps/playground/README.md) permite crear, importar y explorar un grafo sin
-claves ni servicios: `pnpm build` y `pnpm --filter @knowledge-graph/playground dev`.
+claves ni servicios: `pnpm build` y `pnpm --filter @caeher/knowledge-graph-playground dev`.
 
 ## Publicación en npm
 
 Los comandos siguen el flujo de [react-tiptap-editor](https://github.com/caeher/react-tiptap-editor/blob/main/package.json),
-adaptado al monorepo. Se publican las librerías de `packages/` bajo `@knowledge-graph`;
+adaptado al monorepo. Se publican las librerías de `packages/` bajo el scope `@caeher`;
 la raíz, el playground, ejemplos, benchmarks, pruebas e `integration-scenarios` siguen privados.
-Se necesita permiso de publicación en ese scope de npm.
+El paquete principal es `@caeher/knowledge-graph` (`packages/core`); los módulos
+usan `@caeher/knowledge-graph-<módulo>` (por ejemplo, `@caeher/knowledge-graph-graph-model`).
+Iniciar sesión con la cuenta npm `caeher`, propietaria de ese scope. El scope anterior
+`@knowledge-graph` requiere una organización independiente y puede provocar E404
+si la cuenta no tiene permisos sobre ella.
+
+```sh
+npm install @caeher/knowledge-graph @caeher/knowledge-graph-storage-memory
+```
 
 ```sh
 pnpm install --frozen-lockfile
@@ -151,6 +159,7 @@ antes de publicar, con la rama principal limpia y sincronizada.
 
 ```sh
 npm login --registry https://registry.npmjs.org/
+npm whoami --registry https://registry.npmjs.org/ # debe mostrar caeher
 pnpm publish:npm
 ```
 

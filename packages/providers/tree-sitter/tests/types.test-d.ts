@@ -1,4 +1,7 @@
-import type { CodeParserProvider, Provider } from '@knowledge-graph/contracts';
+import type {
+  CodeParserProvider,
+  Provider,
+} from '@caeher/knowledge-graph-contracts';
 import { expectTypeOf, test } from 'vitest';
 
 import { createTreeSitterCodeParserProvider } from '../src/index.js';

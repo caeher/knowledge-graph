@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import type { ParseCodeFileInput } from '@knowledge-graph/contracts';
+import type { ParseCodeFileInput } from '@caeher/knowledge-graph-contracts';
 
 import { CODE_CORPUS_ROOT } from './corpus-paths.js';
 

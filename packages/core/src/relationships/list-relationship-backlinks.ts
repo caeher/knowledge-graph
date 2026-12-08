@@ -1,8 +1,11 @@
 import type {
   GraphStorageProvider,
   ProcessingContext,
-} from '@knowledge-graph/contracts';
-import type { GraphEdge, Provenance } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type {
+  GraphEdge,
+  Provenance,
+} from '@caeher/knowledge-graph-graph-model';
 
 const BACKLINK_PAGE_SIZE = 256;
 

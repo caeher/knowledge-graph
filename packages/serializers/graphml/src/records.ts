@@ -4,7 +4,7 @@ import type {
   JsonValue,
   NodeInput,
   ProvenanceInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 /** Atributos de un elemento por nombre, ya convertidos al tipo declarado. */
 export type RawRecord = ReadonlyMap<string, JsonValue>;

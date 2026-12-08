@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 
-import type { ViewGraph } from '@knowledge-graph/adapter-graphology';
+import type { ViewGraph } from '@caeher/knowledge-graph-adapter-graphology';
 
 interface Point {
   readonly x: number;

@@ -1,4 +1,4 @@
-import type { GraphViewEdge } from '@knowledge-graph/graph-view';
+import type { GraphViewEdge } from '@caeher/knowledge-graph-graph-view';
 
 /**
  * Desplazamiento de cada relación respecto a la recta que une sus extremos, para que las

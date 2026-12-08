@@ -4,7 +4,7 @@ import {
   type LlmFinishReason,
   type LlmStreamEvent,
   type LlmTokenUsage,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { OllamaChatResponse } from './ollama-types.js';
 

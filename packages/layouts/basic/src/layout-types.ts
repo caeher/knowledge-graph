@@ -7,8 +7,8 @@ import type {
   LayoutInput,
   LayoutPosition,
   LayoutProgress,
-} from '@knowledge-graph/contracts';
-import type { JsonObject } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { JsonObject } from '@caeher/knowledge-graph-graph-model';
 
 export type {
   LayoutBounds,

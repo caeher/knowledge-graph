@@ -5,7 +5,7 @@ import {
   type ExtractRelationshipsInput,
   type ParseDocumentInput,
   type SourceTextRange,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { expect } from '../expect.js';
 import { createParsedDocument, SAMPLE_TEXT } from '../fixtures.js';

@@ -1,10 +1,13 @@
-import type { GraphLayout, LayoutGraphNode } from '@knowledge-graph/contracts';
-import { createRandom } from '@knowledge-graph/layout-force-core';
+import type {
+  GraphLayout,
+  LayoutGraphNode,
+} from '@caeher/knowledge-graph-contracts';
+import { createRandom } from '@caeher/knowledge-graph-layout-force-core';
 import {
   createClusteredLayoutInput,
   createTestProcessingContext,
-} from '@knowledge-graph/testing';
-import { testProvider } from '@knowledge-graph/testing/vitest';
+} from '@caeher/knowledge-graph-testing';
+import { testProvider } from '@caeher/knowledge-graph-testing/vitest';
 import { describe, expect, it } from 'vitest';
 
 import { BarnesHutTree } from '../src/barnes-hut.js';

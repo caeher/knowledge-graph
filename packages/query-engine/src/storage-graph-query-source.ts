@@ -4,7 +4,7 @@ import {
   type GraphStorageTraversalQuery,
   type GraphStorageTraversalStep,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { GraphQuerySource } from './graph-query-source.js';
 

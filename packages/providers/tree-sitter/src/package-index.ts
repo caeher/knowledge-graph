@@ -1,4 +1,4 @@
-import type { ParseCodeFileInput } from '@knowledge-graph/contracts';
+import type { ParseCodeFileInput } from '@caeher/knowledge-graph-contracts';
 
 import {
   candidateSourcePaths,

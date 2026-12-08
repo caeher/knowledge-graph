@@ -4,10 +4,16 @@ import {
   type EntityMention,
   type EntityProvider,
   type RelationshipEntityRef,
-} from '@knowledge-graph/contracts';
-import { deriveNodeId } from '@knowledge-graph/graph-model';
-import { defineStage, flattenStageInput } from '@knowledge-graph/pipeline';
-import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-contracts';
+import { deriveNodeId } from '@caeher/knowledge-graph-graph-model';
+import {
+  defineStage,
+  flattenStageInput,
+} from '@caeher/knowledge-graph-pipeline';
+import type {
+  StageDefinition,
+  StageInputBag,
+} from '@caeher/knowledge-graph-pipeline';
 
 import {
   extractChunkWithCache,

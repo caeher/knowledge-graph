@@ -1,4 +1,4 @@
-import type { ProviderKind } from '@knowledge-graph/contracts';
+import type { ProviderKind } from '@caeher/knowledge-graph-contracts';
 
 import { commonRules, createTestProviderContext } from './common-rules.js';
 import { cacheSpec } from './kinds/cache.js';
@@ -191,7 +191,7 @@ function globalRunner(): TestRunner {
   const { describe, it } = globalThis as Partial<TestRunner>;
   if (typeof describe !== 'function' || typeof it !== 'function') {
     throw new Error(
-      'testProvider() found no global describe() and it(). Pass { runner: { describe, it } } or import it from "@knowledge-graph/testing/vitest".',
+      'testProvider() found no global describe() and it(). Pass { runner: { describe, it } } or import it from "@caeher/knowledge-graph-testing/vitest".',
     );
   }
   return { describe, it };

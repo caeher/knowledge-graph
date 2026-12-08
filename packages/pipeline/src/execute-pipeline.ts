@@ -2,12 +2,12 @@ import {
   KnowledgeGraphCancelledError,
   KnowledgeGraphError,
   isKnowledgeGraphError,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type {
   ProcessingContext,
   ProviderLogger,
-} from '@knowledge-graph/contracts';
-import { sha256Hex } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import { sha256Hex } from '@caeher/knowledge-graph-graph-model';
 
 import { mapWithConcurrency } from './concurrency.js';
 import { createExecutionId } from './execution-id.js';

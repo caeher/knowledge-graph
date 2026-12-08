@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/provider-parser-html",
+  "name": "@caeher/knowledge-graph-provider-parser-html",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -25,13 +25,13 @@
     "test": "vitest run --typecheck -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/graph-model": "workspace:*",
+    "@caeher/knowledge-graph-contracts": "workspace:*",
+    "@caeher/knowledge-graph-graph-model": "workspace:*",
     "@mozilla/readability": "^0.6.0",
     "linkedom": "^0.18.12"
   },
   "devDependencies": {
-    "@knowledge-graph/testing": "workspace:*",
+    "@caeher/knowledge-graph-testing": "workspace:*",
     "typescript": "~5.9.3",
     "vitest": "^4.0.14"
   }

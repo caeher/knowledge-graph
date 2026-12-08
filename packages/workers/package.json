@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/workers",
+  "name": "@caeher/knowledge-graph-workers",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -29,14 +29,14 @@
     "test": "vitest run --typecheck -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*"
+    "@caeher/knowledge-graph-contracts": "workspace:*"
   },
   "devDependencies": {
-    "@knowledge-graph/layout-d3-force": "workspace:*",
-    "@knowledge-graph/layout-force-atlas2": "workspace:*",
-    "@knowledge-graph/provider-analytics": "workspace:*",
-    "@knowledge-graph/provider-communities": "workspace:*",
-    "@knowledge-graph/testing": "workspace:*",
+    "@caeher/knowledge-graph-layout-d3-force": "workspace:*",
+    "@caeher/knowledge-graph-layout-force-atlas2": "workspace:*",
+    "@caeher/knowledge-graph-provider-analytics": "workspace:*",
+    "@caeher/knowledge-graph-provider-communities": "workspace:*",
+    "@caeher/knowledge-graph-testing": "workspace:*",
     "@types/node": "^22.19.0",
     "typescript": "~5.9.3",
     "vite": "^8.4.1",

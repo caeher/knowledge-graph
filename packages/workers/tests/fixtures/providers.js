@@ -1,7 +1,7 @@
-import { createD3ForceLayout } from '@knowledge-graph/layout-d3-force';
-import { createForceAtlas2Layout } from '@knowledge-graph/layout-force-atlas2';
-import { createAnalyticsProvider } from '@knowledge-graph/provider-analytics';
-import { createCommunityProvider } from '@knowledge-graph/provider-communities';
+import { createD3ForceLayout } from '@caeher/knowledge-graph-layout-d3-force';
+import { createForceAtlas2Layout } from '@caeher/knowledge-graph-layout-force-atlas2';
+import { createAnalyticsProvider } from '@caeher/knowledge-graph-provider-analytics';
+import { createCommunityProvider } from '@caeher/knowledge-graph-provider-communities';
 
 export const analytics = createAnalyticsProvider();
 export const communities = createCommunityProvider();

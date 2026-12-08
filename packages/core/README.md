@@ -1,4 +1,4 @@
-# @knowledge-graph/core
+# @caeher/knowledge-graph
 
 Composición del núcleo público: punto de entrada `createKnowledgeGraph`, logging
 estructurado, propagación de `executionId` y trazas opcionales compatibles con
@@ -12,7 +12,7 @@ providers en memoria integrados (`graph-storage`, `vector-storage`, `cache`) res
 ADR 0001 (sin importar `storage-*`).
 
 ```ts
-import { createKnowledgeGraph } from '@knowledge-graph/core';
+import { createKnowledgeGraph } from '@caeher/knowledge-graph';
 
 const graph = createKnowledgeGraph({
   providers: {
@@ -95,7 +95,7 @@ import {
   createExecutionTrace,
   createLogSinkFromBindingsLogger,
   createStructuredLogger,
-} from '@knowledge-graph/core';
+} from '@caeher/knowledge-graph';
 
 const logger = createStructuredLogger({
   level: 'info',
@@ -122,8 +122,8 @@ categoría y nombre, resuelve el predeterminado con `get(kind)` / `resolve(kind)
 `provider:registered`, `provider:initialized` y `provider:error` en el bus de eventos.
 
 ```ts
-import { createEventBus } from '@knowledge-graph/event-system';
-import { createProviderRegistry } from '@knowledge-graph/core';
+import { createEventBus } from '@caeher/knowledge-graph-event-system';
+import { createProviderRegistry } from '@caeher/knowledge-graph';
 
 const events = createEventBus();
 const registry = createProviderRegistry({ events });
@@ -145,7 +145,7 @@ contexto), límites de concurrencia y tasa por provider, y división en lotes se
 `maxBatchSize` conservando el orden. Las excepciones se normalizan a errores de `contracts`.
 
 ```ts
-import { createProviderExecutor } from '@knowledge-graph/core';
+import { createProviderExecutor } from '@caeher/knowledge-graph';
 
 const executor = createProviderExecutor({
   defaultTimeoutMs: 30_000,
@@ -167,7 +167,7 @@ const batch = await executor.executeBatch(provider, items, (chunk, signal) =>
 
 ## Dependencias
 
-`@knowledge-graph/contracts` y `@knowledge-graph/event-system`. No importa providers,
+`@caeher/knowledge-graph-contracts` y `@caeher/knowledge-graph-event-system`. No importa providers,
 storage ni adapters (ADR 0001).
 Superficie isomórfica salvo configuraciones que referencien APIs solo servidor en el futuro
 (ADR 0005).
@@ -198,7 +198,7 @@ proceso; si varios procesos escriben a la vez en el mismo espacio de trabajo, co
 embeddings. Los providers deben estar inicializados y el origen, sin escrituras.
 
 ```ts
-import { copyGraph, copyVectors } from '@knowledge-graph/core';
+import { copyGraph, copyVectors } from '@caeher/knowledge-graph';
 
 await copyGraph({ source: sqlite, target: postgres, workspace: 'default' });
 await copyVectors({

@@ -7,7 +7,7 @@ import {
   type ParsedListItemBlock,
   type ParsedTableCellBlock,
   type ParsedTableRowBlock,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { shouldSkipElement } from './dom-skip.js';
 

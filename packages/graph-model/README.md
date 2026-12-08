@@ -1,4 +1,4 @@
-# @knowledge-graph/graph-model
+# @caeher/knowledge-graph-graph-model
 
 Modelo de dominio del grafo de conocimiento: nodos, relaciones, procedencia y snapshots.
 Sin dependencias en tiempo de ejecución; tipos y utilidades puras aptas para navegador y Node.

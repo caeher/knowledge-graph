@@ -1,4 +1,4 @@
-import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
+import type { GraphEdge, GraphNode } from '@caeher/knowledge-graph-graph-model';
 
 import type {
   GraphSnapshotExportPayload,

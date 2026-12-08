@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-ollama
+# @caeher/knowledge-graph-provider-ollama
 
 Providers para [Ollama](https://ollama.com/) en local o en red: `LlmProvider` y
 `EmbeddingProvider` (`/api/embed`), con `baseUrl` configurable.
@@ -6,7 +6,7 @@ Providers para [Ollama](https://ollama.com/) en local o en red: `LlmProvider` y
 ## Uso
 
 ```ts
-import { createOllamaLlmProvider } from '@knowledge-graph/provider-ollama';
+import { createOllamaLlmProvider } from '@caeher/knowledge-graph-provider-ollama';
 
 const llm = createOllamaLlmProvider({
   baseUrl: process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434',
@@ -20,7 +20,7 @@ En `initialize` y `healthCheck` se comprueba que el modelo declarado aparece en
 ## Embeddings
 
 ```ts
-import { createOllamaEmbeddingProvider } from '@knowledge-graph/provider-ollama';
+import { createOllamaEmbeddingProvider } from '@caeher/knowledge-graph-provider-ollama';
 
 const embedding = createOllamaEmbeddingProvider({
   baseUrl: process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434',
@@ -48,5 +48,5 @@ probar contra un daemon Ollama real:
 ```powershell
 $env:KG_OLLAMA_LLM_LIVE = '1'
 $env:OLLAMA_MODEL = 'llama3.2'
-pnpm --filter @knowledge-graph/provider-ollama test
+pnpm --filter @caeher/knowledge-graph-provider-ollama test
 ```

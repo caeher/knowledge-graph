@@ -1,4 +1,4 @@
-import type { TextRange } from '@knowledge-graph/graph-model';
+import type { TextRange } from '@caeher/knowledge-graph-graph-model';
 
 import type { EmbeddingProvider } from '../embedding/index.js';
 import type { GraphStorageProvider } from '../graph-storage/index.js';

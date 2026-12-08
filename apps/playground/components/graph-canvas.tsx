@@ -1,7 +1,7 @@
 'use client';
 
-import { connectController } from '@knowledge-graph/adapter-core';
-import type { InteractionController } from '@knowledge-graph/interaction-controller';
+import { connectController } from '@caeher/knowledge-graph-adapter-core';
+import type { InteractionController } from '@caeher/knowledge-graph-interaction-controller';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 import { toProblem } from '@/lib/api';

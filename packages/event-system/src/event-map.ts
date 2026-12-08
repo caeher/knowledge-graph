@@ -7,7 +7,7 @@ import type {
   KnowledgeGraphError,
   Provider,
   ProviderKind,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 /** Documento de origen indexado en el grafo (referencia ligera para eventos). */
 export interface GraphDocument {
@@ -112,7 +112,7 @@ export interface BatchCompletedPayload {
 /**
  * Ampliación de eventos personalizados vía `declare module` en consumidores.
  * @example
- * declare module '@knowledge-graph/event-system' {
+ * declare module '@caeher/knowledge-graph-event-system' {
  *   interface KnowledgeGraphEventMapAugmentation {
  *     'app:ready': { revision: string };
  *   }

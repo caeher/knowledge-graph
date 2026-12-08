@@ -1,8 +1,11 @@
 import type {
   CodeRelationType,
   CodeSymbolKind,
-} from '@knowledge-graph/contracts';
-import { deriveEdgeId, deriveNodeId } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import {
+  deriveEdgeId,
+  deriveNodeId,
+} from '@caeher/knowledge-graph-graph-model';
 
 export async function deriveCodeSymbolId(input: {
   readonly workspaceId: string;

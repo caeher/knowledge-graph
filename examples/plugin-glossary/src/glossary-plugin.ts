@@ -1,5 +1,8 @@
-import type { GraphNode, GraphSnapshot } from '@knowledge-graph/graph-model';
-import { definePlugin } from '@knowledge-graph/plugin-system';
+import type {
+  GraphNode,
+  GraphSnapshot,
+} from '@caeher/knowledge-graph-graph-model';
+import { definePlugin } from '@caeher/knowledge-graph-plugin-system';
 
 import { createAcronymKeywordProvider } from './acronym-keywords.js';
 import { glossaryStage } from './glossary-stage.js';

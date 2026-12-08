@@ -1,4 +1,4 @@
-import { normalizeNodeInput } from '@knowledge-graph/graph-model';
+import { normalizeNodeInput } from '@caeher/knowledge-graph-graph-model';
 import { expect, it } from 'vitest';
 
 import { createInMemoryGraphStorage } from '../src/index.js';

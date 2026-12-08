@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-parser-docx
+# @caeher/knowledge-graph-provider-parser-docx
 
 Provider `parser` para **DOCX** (OOXML): encabezados, listas, tablas, hipervínculos y propiedades
 del documento (`docProps/core.xml`).
@@ -6,8 +6,8 @@ del documento (`docProps/core.xml`).
 ## Uso
 
 ```ts
-import { selectDocumentParser } from '@knowledge-graph/contracts';
-import { createDocxDocumentParserProvider } from '@knowledge-graph/provider-parser-docx';
+import { selectDocumentParser } from '@caeher/knowledge-graph-contracts';
+import { createDocxDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-docx';
 
 const docx = createDocxDocumentParserProvider({
   limits: { maxCompressionRatio: 100 },

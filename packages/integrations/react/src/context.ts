@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { InteractionController } from '@knowledge-graph/interaction-controller';
+import type { InteractionController } from '@caeher/knowledge-graph-interaction-controller';
 
 export const InteractionControllerContext =
   createContext<InteractionController | null>(null);

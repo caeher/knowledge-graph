@@ -1,4 +1,4 @@
-import type { LogFields, Logger } from '@knowledge-graph/contracts';
+import type { LogFields, Logger } from '@caeher/knowledge-graph-contracts';
 
 class NoopLogger implements Logger {
   readonly level = 'silent' as const;

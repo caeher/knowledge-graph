@@ -4,7 +4,7 @@ import {
   type GraphMetadataInput,
   type GraphSnapshot,
   type JsonValue,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import type { NodeMetricsMap } from './options.js';
 import {

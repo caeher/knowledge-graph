@@ -3,7 +3,7 @@ import type {
   GraphNode,
   Provenance,
   ProvenanceOrigin,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 export type GraphFluentVerification = 'confirmed' | 'inferred';
 

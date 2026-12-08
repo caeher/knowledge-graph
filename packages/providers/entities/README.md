@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-entities
+# @caeher/knowledge-graph-provider-entities
 
 Provider `entity` para extraer menciones con evidencia localizable: diccionario con alias,
 reglas configurables y LLM acotado al esquema de tipos.
@@ -6,7 +6,7 @@ reglas configurables y LLM acotado al esquema de tipos.
 ## Uso
 
 ```ts
-import { createEntityProvider } from '@knowledge-graph/provider-entities';
+import { createEntityProvider } from '@caeher/knowledge-graph-provider-entities';
 
 const entities = createEntityProvider({
   dictionary: {
@@ -47,7 +47,7 @@ const result = await entities.extract(
 
 ## Extracción LLM
 
-`createLlmEntityProvider` usa {@link invokeStructuredLlm} de `@knowledge-graph/core` con
+`createLlmEntityProvider` usa {@link invokeStructuredLlm} de `@caeher/knowledge-graph-core` con
 {@link createRecordedLlmProvider} o cualquier {@link LlmProvider}. Las citas deben existir
 en el texto del chunk; de lo contrario la invocación se repara o descarta la salida.
 

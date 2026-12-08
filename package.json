@@ -21,7 +21,7 @@
     "pack:check": "pnpm release:check && pnpm --filter \"./packages/**\" -r publish --dry-run --no-git-checks --access public --registry https://registry.npmjs.org/",
     "publish:npm": "pnpm release:check && pnpm --filter \"./packages/**\" -r publish --access public --registry https://registry.npmjs.org/",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
-    "bench": "turbo run build --filter=@knowledge-graph/benchmarks && pnpm --filter @knowledge-graph/benchmarks bench"
+    "bench": "turbo run build --filter=@caeher/knowledge-graph-benchmarks && pnpm --filter @caeher/knowledge-graph-benchmarks bench"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

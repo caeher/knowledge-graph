@@ -7,8 +7,8 @@ import {
   type VectorRecord,
   type VectorStorageProvider,
   type VectorStoredRecord,
-} from '@knowledge-graph/contracts';
-import { createInMemoryVectorStorage } from '@knowledge-graph/storage-memory';
+} from '@caeher/knowledge-graph-contracts';
+import { createInMemoryVectorStorage } from '@caeher/knowledge-graph-storage-memory';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createSemanticSimilarityRelationshipProvider } from '../src/index.js';

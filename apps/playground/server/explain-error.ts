@@ -1,4 +1,4 @@
-import { KnowledgeGraphError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphError } from '@caeher/knowledge-graph-contracts';
 
 import type { ApiProblem } from '@/lib/api-types';
 

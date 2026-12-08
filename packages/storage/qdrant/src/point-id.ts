@@ -1,4 +1,4 @@
-import { sha256Hex } from '@knowledge-graph/graph-model';
+import { sha256Hex } from '@caeher/knowledge-graph-graph-model';
 
 /**
  * UUID determinista (versión 8) del id original. Incluye el espacio de trabajo porque

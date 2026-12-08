@@ -4,9 +4,9 @@ import {
   type ProcessingContext,
   type RelationshipEntityRef,
   type RelationshipMention,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
-import { toDocumentRange } from '@knowledge-graph/core';
+import { toDocumentRange } from '@caeher/knowledge-graph';
 
 import type {
   RelationshipPropertyMatch,

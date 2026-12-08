@@ -1,4 +1,4 @@
-import type { GraphSnapshot } from '@knowledge-graph/graph-model';
+import type { GraphSnapshot } from '@caeher/knowledge-graph-graph-model';
 
 import { copyElements, type NodeMetricsMap } from './elements.js';
 import { filterPositions } from './positions.js';

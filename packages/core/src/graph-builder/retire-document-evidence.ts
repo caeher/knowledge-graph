@@ -5,12 +5,12 @@ import {
   type KnowledgeGraphLimits,
   type ProcessingContext,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-contracts';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
 import {
   PIPELINE_STAGE_CACHE_NAMESPACE,
   pipelineDocumentCacheTag,
-} from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-pipeline';
 
 import { trySettlePendingVectors } from '../consistency/repair-vectors.js';
 import { DEFAULT_NODE_VECTOR_COLLECTIONS } from '../manual-graph/vector-cleanup.js';

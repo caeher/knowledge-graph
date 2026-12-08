@@ -1,4 +1,7 @@
-import type { NodeInput, ProvenanceOrigin } from '@knowledge-graph/graph-model';
+import type {
+  NodeInput,
+  ProvenanceOrigin,
+} from '@caeher/knowledge-graph-graph-model';
 
 import type { ParsedDocument, SourceTextRange } from '../parse/parse-types.js';
 

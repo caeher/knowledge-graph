@@ -1,32 +1,32 @@
 import 'server-only';
 
-import type { Provider, ProviderKind } from '@knowledge-graph/contracts';
+import type { Provider, ProviderKind } from '@caeher/knowledge-graph-contracts';
 import {
   createKnowledgeGraph,
   type GraphBuildProgress,
   type KnowledgeGraph,
   type KnowledgeGraphHealthReport,
-} from '@knowledge-graph/core';
-import { createAnalyticsProvider } from '@knowledge-graph/provider-analytics';
-import { createChunkingProvider } from '@knowledge-graph/provider-chunking';
-import { createCommunityProvider } from '@knowledge-graph/provider-communities';
+} from '@caeher/knowledge-graph';
+import { createAnalyticsProvider } from '@caeher/knowledge-graph-provider-analytics';
+import { createChunkingProvider } from '@caeher/knowledge-graph-provider-chunking';
+import { createCommunityProvider } from '@caeher/knowledge-graph-provider-communities';
 import {
   createLlmEntityProvider,
   createRulesEntityProvider,
-} from '@knowledge-graph/provider-entities';
-import { createDocxDocumentParserProvider } from '@knowledge-graph/provider-parser-docx';
-import { createHtmlDocumentParserProvider } from '@knowledge-graph/provider-parser-html';
+} from '@caeher/knowledge-graph-provider-entities';
+import { createDocxDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-docx';
+import { createHtmlDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-html';
 import {
   createMarkdownDocumentParserProvider,
   createPlainTextDocumentParserProvider,
-} from '@knowledge-graph/provider-parser-markdown';
-import { createPdfDocumentParserProvider } from '@knowledge-graph/provider-parser-pdf';
+} from '@caeher/knowledge-graph-provider-parser-markdown';
+import { createPdfDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-pdf';
 import {
   createCooccurrenceRelationshipProvider,
   createLlmRelationshipProvider,
   createStructuralRelationshipProvider,
-} from '@knowledge-graph/provider-relationships';
-import { createRetrievalProvider } from '@knowledge-graph/provider-retrieval';
+} from '@caeher/knowledge-graph-provider-relationships';
+import { createRetrievalProvider } from '@caeher/knowledge-graph-provider-retrieval';
 
 import type { PlaygroundConfig, UploadedDocument } from '@/lib/api-types';
 

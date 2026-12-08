@@ -1,5 +1,5 @@
-import type { GraphStorageNeighborDirection } from '@knowledge-graph/contracts';
-import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
+import type { GraphStorageNeighborDirection } from '@caeher/knowledge-graph-contracts';
+import type { GraphEdge, GraphNode } from '@caeher/knowledge-graph-graph-model';
 
 /** Opciones compartidas de filtrado por adyacencia. */
 export interface GraphAdjacencyFilter {

@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-analytics
+# @caeher/knowledge-graph-provider-analytics
 
 Algoritmos intercambiables de centralidad (PageRank, grado, intermediación,
 cercanía y vector propio) con resultados como **anotaciones** separadas de

@@ -8,7 +8,7 @@ import {
   type LlmProvider,
   type ProcessingContext,
   type Provider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 export interface MockLlmOptions {
   /** Respuesta a cada petición. Por defecto `ok`. */

@@ -1,11 +1,11 @@
-# @knowledge-graph/testing
+# @caeher/knowledge-graph-testing
 
 Comprueba que un provider propio cumple el contrato de su categoría, con el mismo kit que usan
-los providers de este repositorio. Solo depende de `@knowledge-graph/contracts` y
-`@knowledge-graph/graph-model`.
+los providers de este repositorio. Solo depende de `@caeher/knowledge-graph-contracts` y
+`@caeher/knowledge-graph-graph-model`.
 
 ```ts
-import { testProvider } from '@knowledge-graph/testing/vitest';
+import { testProvider } from '@caeher/knowledge-graph-testing/vitest';
 
 testProvider('vector-storage', () => createMyVectorStorage());
 ```
@@ -27,7 +27,7 @@ reciba:
 
 ```ts
 import { describe, it } from 'node:test';
-import { testProvider } from '@knowledge-graph/testing';
+import { testProvider } from '@caeher/knowledge-graph-testing';
 
 testProvider('cache', createMyCache, { runner: { describe, it } });
 ```
@@ -75,7 +75,7 @@ Los providers de modelos de lenguaje se prueban contra un servidor simulado que 
 
 - `createSampleGraph({ nodes, edges, seed })`, `createClusteredLayoutInput`,
   `createParsedDocument`, `createRandom(seed)` y `SAMPLE_TEXT` son reproducibles.
-- `@knowledge-graph/testing/arbitraries` tiene generadores de fast-check: `graphArbitrary`,
+- `@caeher/knowledge-graph-testing/arbitraries` tiene generadores de fast-check: `graphArbitrary`,
   `vectorArbitrary`, `jsonObjectArbitrary` y `documentTextArbitrary`.
 - `createMockLlmProvider({ reply, structured })` y `createMockEmbeddingProvider(dimensions)`
   funcionan sin red.

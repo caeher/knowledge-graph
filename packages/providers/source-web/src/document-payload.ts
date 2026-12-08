@@ -1,5 +1,5 @@
-import type { SourceDocumentPayload } from '@knowledge-graph/contracts';
-import { sha256Hex } from '@knowledge-graph/graph-model';
+import type { SourceDocumentPayload } from '@caeher/knowledge-graph-contracts';
+import { sha256Hex } from '@caeher/knowledge-graph-graph-model';
 
 /** Fecha HTTP o ISO en formato ISO 8601; `undefined` si no es válida. */
 export function toIsoDate(value: string | undefined): string | undefined {

@@ -1,4 +1,4 @@
-import type { JsonValue } from '@knowledge-graph/graph-model';
+import type { JsonValue } from '@caeher/knowledge-graph-graph-model';
 
 /** Valor escalar admitido en predicados de filtro portables. */
 export type GraphStorageFilterScalar = string | number | boolean | null;

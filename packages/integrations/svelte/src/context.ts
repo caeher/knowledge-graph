@@ -1,5 +1,5 @@
 import { getContext, setContext } from 'svelte';
-import type { InteractionController } from '@knowledge-graph/interaction-controller';
+import type { InteractionController } from '@caeher/knowledge-graph-interaction-controller';
 
 const CONTROLLER_KEY = Symbol('knowledge-graph.interaction-controller');
 

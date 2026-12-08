@@ -2,8 +2,8 @@ import {
   createSecretRef,
   type VectorFilter,
   type VectorRecord,
-} from '@knowledge-graph/contracts';
-import { createTestProcessingContext } from '@knowledge-graph/testing';
+} from '@caeher/knowledge-graph-contracts';
+import { createTestProcessingContext } from '@caeher/knowledge-graph-testing';
 import { describe, expect, inject, it } from 'vitest';
 
 import { createChromaStorage } from '../src/index.js';

@@ -1,15 +1,18 @@
 // @vitest-environment jsdom
-import { createCytoscapeAdapter } from '@knowledge-graph/adapter-cytoscape';
-import { createD3Adapter, type D3GraphData } from '@knowledge-graph/adapter-d3';
-import { createReactFlowAdapter } from '@knowledge-graph/adapter-react-flow';
-import type { EntityProvider } from '@knowledge-graph/contracts';
-import { createKnowledgeGraph } from '@knowledge-graph/core';
-import { createGraphView } from '@knowledge-graph/graph-view';
-import { createBasicLayoutProvider } from '@knowledge-graph/layout-basic';
-import { createDictionaryEntityProvider } from '@knowledge-graph/provider-entities';
-import { createMarkdownDocumentParserProvider } from '@knowledge-graph/provider-parser-markdown';
-import { createStructuralRelationshipProvider } from '@knowledge-graph/provider-relationships';
-import { createSqliteGraphStorage } from '@knowledge-graph/storage-sqlite';
+import { createCytoscapeAdapter } from '@caeher/knowledge-graph-adapter-cytoscape';
+import {
+  createD3Adapter,
+  type D3GraphData,
+} from '@caeher/knowledge-graph-adapter-d3';
+import { createReactFlowAdapter } from '@caeher/knowledge-graph-adapter-react-flow';
+import type { EntityProvider } from '@caeher/knowledge-graph-contracts';
+import { createKnowledgeGraph } from '@caeher/knowledge-graph';
+import { createGraphView } from '@caeher/knowledge-graph-graph-view';
+import { createBasicLayoutProvider } from '@caeher/knowledge-graph-layout-basic';
+import { createDictionaryEntityProvider } from '@caeher/knowledge-graph-provider-entities';
+import { createMarkdownDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-markdown';
+import { createStructuralRelationshipProvider } from '@caeher/knowledge-graph-provider-relationships';
+import { createSqliteGraphStorage } from '@caeher/knowledge-graph-storage-sqlite';
 import cytoscape from 'cytoscape';
 import { describe, expect, it } from 'vitest';
 

@@ -11,7 +11,7 @@ import {
   type EmbeddingTextKind,
   type KnowledgeGraphLimits,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { ProviderExecutor } from '../provider-executor-types.js';
 

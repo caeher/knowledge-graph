@@ -1,7 +1,7 @@
 import {
   assertGraphStorageTransactionCapability,
   type GraphStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { KnowledgeGraph } from '../knowledge-graph-types.js';
 import { GraphEventBuffer } from './graph-event-buffer.js';

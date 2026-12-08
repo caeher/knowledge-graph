@@ -6,7 +6,7 @@ import {
   type LayoutProgress,
   type LayoutProvider,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import {
   buffersOf,

@@ -2,8 +2,8 @@ import type {
   ExtractRelationshipsInput,
   RelationshipMention,
   RelationshipWarning,
-} from '@knowledge-graph/contracts';
-import type { NodeInput } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { NodeInput } from '@caeher/knowledge-graph-graph-model';
 
 import type { NoteCatalog } from './note-catalog.js';
 

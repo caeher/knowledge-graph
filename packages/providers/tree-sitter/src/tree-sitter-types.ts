@@ -1,4 +1,4 @@
-import type { SourceTextRange } from '@knowledge-graph/contracts';
+import type { SourceTextRange } from '@caeher/knowledge-graph-contracts';
 import type { Language, Node, Query, Tree } from 'web-tree-sitter';
 
 export type CodeLanguageFamily = 'javascript' | 'python' | 'generic';

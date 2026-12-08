@@ -1,7 +1,7 @@
 import {
   createSecretRef,
   type SourceDocumentPayload,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import { expect, it } from 'vitest';
 
 import { createGithubSourceProvider } from '../src/index.js';

@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/integration-react",
+  "name": "@caeher/knowledge-graph-integration-react",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -28,11 +28,11 @@
     "react": ">=18"
   },
   "dependencies": {
-    "@knowledge-graph/graph-view": "workspace:*",
-    "@knowledge-graph/interaction-controller": "workspace:*"
+    "@caeher/knowledge-graph-graph-view": "workspace:*",
+    "@caeher/knowledge-graph-interaction-controller": "workspace:*"
   },
   "devDependencies": {
-    "@knowledge-graph/integration-scenarios": "workspace:*",
+    "@caeher/knowledge-graph-integration-scenarios": "workspace:*",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "jsdom": "31.0.1",

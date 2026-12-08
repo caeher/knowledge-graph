@@ -1,4 +1,4 @@
-import type { SourceTextRange } from '@knowledge-graph/contracts';
+import type { SourceTextRange } from '@caeher/knowledge-graph-contracts';
 import type { Node } from 'web-tree-sitter';
 
 import type { ByteToCharOffset } from './tree-sitter-types.js';

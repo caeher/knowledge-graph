@@ -1,4 +1,4 @@
-import { KnowledgeGraphConfigurationError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphConfigurationError } from '@caeher/knowledge-graph-contracts';
 
 const IDENT_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const MAX_IDENT_LENGTH = 63;

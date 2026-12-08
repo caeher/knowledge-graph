@@ -8,7 +8,7 @@ import {
   type VectorFilter,
   type VectorFilterLeafOperator,
   type VectorRecord,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { expect } from '../expect.js';
 import {

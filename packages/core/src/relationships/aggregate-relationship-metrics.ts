@@ -1,11 +1,11 @@
-import type { RelationshipMention } from '@knowledge-graph/contracts';
+import type { RelationshipMention } from '@caeher/knowledge-graph-contracts';
 import {
   DEFAULT_RELATIONSHIP_ENGINE_CONFIG,
   type ConfidenceAggregationStrategy,
   type RelationshipEngineConfig,
   type RelationshipWeightMode,
 } from './relationship-engine-types.js';
-import type { Provenance } from '@knowledge-graph/graph-model';
+import type { Provenance } from '@caeher/knowledge-graph-graph-model';
 
 import {
   provenanceFingerprint,

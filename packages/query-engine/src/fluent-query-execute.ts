@@ -2,12 +2,12 @@ import {
   assertGraphSizeWithinLimit,
   KnowledgeGraphConfigurationError,
   KnowledgeGraphValidationError,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type {
   GraphEdge,
   GraphNode,
   JsonValue,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { assertNotCancelled } from './assert-not-cancelled.js';
 import { edgeMatchesEvidence, nodeMatchesEvidence } from './fluent-evidence.js';

@@ -1,4 +1,4 @@
-# `@knowledge-graph/provider-entity-resolution`
+# `@caeher/knowledge-graph-provider-entity-resolution`
 
 Provider `entity-resolution` para fusionar menciones equivalentes con coincidencia
 exacta, difusa y —de forma opcional— semántica con contexto.
@@ -6,7 +6,7 @@ exacta, difusa y —de forma opcional— semántica con contexto.
 ## Contrato
 
 - `EntityResolutionProvider`: genera pares candidatos con agrupación previa (blocking), puntúa cada par y decide `merge`, `review` o `separate`.
-- Coincidencia exacta sobre `normalizeCanonicalKey` del paquete `@knowledge-graph/graph-model`.
+- Coincidencia exacta sobre `normalizeCanonicalKey` del paquete `@caeher/knowledge-graph-graph-model`.
 - Alias declarados por el usuario (diccionario) fusionan de forma determinista.
 - Similitud difusa combinando Jaro-Winkler y Jaccard sobre n-gramas de caracteres (sin BM25).
 - Umbrales configurables por tipo de entidad; zona intermedia de revisión.
@@ -16,9 +16,9 @@ exacta, difusa y —de forma opcional— semántica con contexto.
 ## Resolución semántica
 
 ```ts
-import { createDeterministicEmbeddingProvider } from '@knowledge-graph/contracts';
-import { createInMemoryVectorStorage } from '@knowledge-graph/storage-memory';
-import { createSemanticEntityResolutionProvider } from '@knowledge-graph/provider-entity-resolution';
+import { createDeterministicEmbeddingProvider } from '@caeher/knowledge-graph-contracts';
+import { createInMemoryVectorStorage } from '@caeher/knowledge-graph-storage-memory';
+import { createSemanticEntityResolutionProvider } from '@caeher/knowledge-graph-provider-entity-resolution';
 
 const resolver = createSemanticEntityResolutionProvider({
   embedding: createDeterministicEmbeddingProvider({
@@ -49,7 +49,7 @@ await resolver.resolveMentions(
 ## Uso
 
 ```ts
-import { createEntityResolutionProvider } from '@knowledge-graph/provider-entity-resolution';
+import { createEntityResolutionProvider } from '@caeher/knowledge-graph-provider-entity-resolution';
 
 const resolver = createEntityResolutionProvider({
   dictionary: [

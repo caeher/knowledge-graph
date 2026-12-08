@@ -1,4 +1,4 @@
-import type { CommunityQualityFunction } from '@knowledge-graph/contracts';
+import type { CommunityQualityFunction } from '@caeher/knowledge-graph-contracts';
 
 import type { WeightedCommunityGraph } from '../community-graph.js';
 import { shuffledCopy } from '../seeded-rng.js';

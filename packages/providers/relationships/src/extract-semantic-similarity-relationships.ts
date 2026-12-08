@@ -6,7 +6,7 @@ import {
   type RelationshipMention,
   type VectorMatch,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 export interface SemanticSimilarityOptions {
   readonly k?: number | undefined;

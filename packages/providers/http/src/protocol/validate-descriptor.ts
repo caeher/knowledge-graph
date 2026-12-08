@@ -3,7 +3,7 @@ import {
   isEntityExtractionType,
   KnowledgeGraphConfigurationError,
   type EntityExtractionMethod,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import {
   KGE_OPERATIONS,

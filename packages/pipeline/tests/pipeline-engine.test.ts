@@ -2,13 +2,13 @@ import {
   KnowledgeGraphCancelledError,
   KnowledgeGraphConfigurationError,
   KnowledgeGraphValidationError,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type {
   Provider,
   ProviderKind,
   ProviderResolver,
-} from '@knowledge-graph/contracts';
-import { createEventBus } from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-contracts';
+import { createEventBus } from '@caeher/knowledge-graph-event-system';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {

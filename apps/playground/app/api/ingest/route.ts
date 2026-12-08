@@ -1,4 +1,4 @@
-import { KnowledgeGraphValidationError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphValidationError } from '@caeher/knowledge-graph-contracts';
 
 import type { IngestEvent, UploadedDocument } from '@/lib/api-types';
 import { explainError } from '@/server/explain-error';

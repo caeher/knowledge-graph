@@ -1,13 +1,13 @@
 import {
   KnowledgeGraphProviderError,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   assertSuccessfulResponse,
   ConditionalFetcher,
   parseJsonResponse,
   parseLinkHeaderNext,
-} from '@knowledge-graph/provider-source-web';
+} from '@caeher/knowledge-graph-provider-source-web';
 
 import type { GithubSourceOptions } from './github-source-types.js';
 

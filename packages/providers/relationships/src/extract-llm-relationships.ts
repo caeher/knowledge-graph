@@ -15,13 +15,13 @@ import {
   type RelationshipWarning,
   type SourceTextRange,
   type StandardSchema,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   createProviderExecutor,
   invokeStructuredLlm,
   toDocumentRange,
   type ProviderExecutor,
-} from '@knowledge-graph/core';
+} from '@caeher/knowledge-graph';
 
 export const DEFAULT_LLM_RELATIONSHIP_TYPES = [
   'DEPENDS_ON',

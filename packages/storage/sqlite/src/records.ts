@@ -1,7 +1,7 @@
 import type {
   GraphDocumentMetadata,
   GraphStorageCommunityRecord,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type {
   GraphEdge,
   GraphMetadata,
@@ -9,7 +9,7 @@ import type {
   JsonObject,
   JsonValue,
   Provenance,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 export function encodeJson(value: unknown): string {
   return JSON.stringify(value);

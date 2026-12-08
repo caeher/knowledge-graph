@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/testing",
+  "name": "@caeher/knowledge-graph-testing",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -33,11 +33,11 @@
     "test": "vitest run --typecheck -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/graph-model": "workspace:*"
+    "@caeher/knowledge-graph-contracts": "workspace:*",
+    "@caeher/knowledge-graph-graph-model": "workspace:*"
   },
   "devDependencies": {
-    "@knowledge-graph/memory-engine": "workspace:*",
+    "@caeher/knowledge-graph-memory-engine": "workspace:*",
     "fast-check": "^4.3.0",
     "typescript": "~5.9.3",
     "vitest": "^4.0.14"

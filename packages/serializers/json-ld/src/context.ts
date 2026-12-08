@@ -1,4 +1,7 @@
-import type { JsonObject, JsonValue } from '@knowledge-graph/graph-model';
+import type {
+  JsonObject,
+  JsonValue,
+} from '@caeher/knowledge-graph-graph-model';
 
 import { DEFAULT_JSON_LD_CONTEXT } from './default-context.js';
 import {

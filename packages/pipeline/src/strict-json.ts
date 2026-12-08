@@ -1,5 +1,5 @@
-import type { JsonValue } from '@knowledge-graph/contracts';
-import { serializeCanonicalJson } from '@knowledge-graph/graph-model';
+import type { JsonValue } from '@caeher/knowledge-graph-contracts';
+import { serializeCanonicalJson } from '@caeher/knowledge-graph-graph-model';
 
 import { sha256Hex } from './digest.js';
 

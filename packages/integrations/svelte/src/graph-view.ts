@@ -1,5 +1,8 @@
 import { readable, type Readable } from 'svelte/store';
-import { createGraphView, type GraphView } from '@knowledge-graph/graph-view';
+import {
+  createGraphView,
+  type GraphView,
+} from '@caeher/knowledge-graph-graph-view';
 
 import { getInteractionController } from './context.js';
 

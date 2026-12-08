@@ -1,4 +1,4 @@
-import type { GraphStorageProvider } from '@knowledge-graph/contracts';
+import type { GraphStorageProvider } from '@caeher/knowledge-graph-contracts';
 
 import {
   createSqliteGraphStorage,

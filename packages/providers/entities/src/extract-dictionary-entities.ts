@@ -3,8 +3,8 @@ import type {
   EntityExtractionType,
   EntityMention,
   ExtractEntitiesInput,
-} from '@knowledge-graph/contracts';
-import { isEntityExtractionType } from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
+import { isEntityExtractionType } from '@caeher/knowledge-graph-contracts';
 
 import type { EntityDictionaryIndex } from './entity-dictionary-index.js';
 import type { EntityDictionaryEntry } from './entity-dictionary-types.js';

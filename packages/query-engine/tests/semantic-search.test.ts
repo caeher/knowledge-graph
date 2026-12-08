@@ -5,13 +5,13 @@ import {
   toVectorCollectionVectorSpace,
   type VectorFilter,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import { normalizeNodeInput } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import { normalizeNodeInput } from '@caeher/knowledge-graph-graph-model';
 import {
   createInMemoryGraphStorage,
   createInMemoryVectorStorage,
-} from '@knowledge-graph/storage-memory';
-import { createTestProcessingContext } from '@knowledge-graph/testing';
+} from '@caeher/knowledge-graph-storage-memory';
+import { createTestProcessingContext } from '@caeher/knowledge-graph-testing';
 import { describe, expect, it } from 'vitest';
 
 import {

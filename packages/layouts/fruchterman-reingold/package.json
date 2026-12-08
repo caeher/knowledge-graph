@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/layout-fruchterman-reingold",
+  "name": "@caeher/knowledge-graph-layout-fruchterman-reingold",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -25,11 +25,11 @@
     "test": "vitest run --typecheck -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/layout-force-core": "workspace:*"
+    "@caeher/knowledge-graph-contracts": "workspace:*",
+    "@caeher/knowledge-graph-layout-force-core": "workspace:*"
   },
   "devDependencies": {
-    "@knowledge-graph/testing": "workspace:*",
+    "@caeher/knowledge-graph-testing": "workspace:*",
     "typescript": "~5.9.3",
     "vitest": "^4.0.14"
   }

@@ -1,7 +1,7 @@
 import type {
   DocumentKeyword,
   KeywordProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 /** Palabras clave: las siglas del texto, puntuadas por su frecuencia. */
 export function createAcronymKeywordProvider(): KeywordProvider {

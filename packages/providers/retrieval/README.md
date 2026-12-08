@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-retrieval
+# @caeher/knowledge-graph-provider-retrieval
 
 Recupera el contexto más útil para responder una pregunta (GraphRAG): chunks
 citables, entidades, relaciones y evidencia, dentro de un presupuesto de tokens.
@@ -41,7 +41,7 @@ puntuaciones de escalas distintas (BM25 frente a coseno): solo rangos.
 ## Ejemplo local
 
 ```ts
-import { runLocalGraphRagExample } from '@knowledge-graph/provider-retrieval';
+import { runLocalGraphRagExample } from '@caeher/knowledge-graph-provider-retrieval';
 
 const context = await runLocalGraphRagExample(
   'Como cita GraphRAG las fuentes?',

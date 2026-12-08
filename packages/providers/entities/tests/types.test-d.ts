@@ -1,7 +1,7 @@
-import type { Provider } from '@knowledge-graph/contracts';
+import type { Provider } from '@caeher/knowledge-graph-contracts';
 import { expectTypeOf, test } from 'vitest';
 
-import type { EntityProvider } from '@knowledge-graph/contracts';
+import type { EntityProvider } from '@caeher/knowledge-graph-contracts';
 
 test('EntityProvider extiende Provider de entity', () => {
   const provider = {

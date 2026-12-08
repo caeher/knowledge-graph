@@ -12,14 +12,14 @@ import {
   type GraphAdapter,
   type NodeEmphasis,
   type RenderBackend,
-} from '@knowledge-graph/adapter-core';
+} from '@caeher/knowledge-graph-adapter-core';
 import type {
   GraphView,
   GraphViewCommunity,
   GraphViewEdge,
   GraphViewNode,
   GraphViewStrokeStyle,
-} from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-graph-view';
 import { drag, type D3DragEvent } from 'd3-drag';
 import { pointer, type BaseType, type Selection } from 'd3-selection';
 import {

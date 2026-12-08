@@ -1,4 +1,4 @@
-import type { ProvenanceOrigin } from '@knowledge-graph/graph-model';
+import type { ProvenanceOrigin } from '@caeher/knowledge-graph-graph-model';
 
 /** Estrategia para combinar confianzas de varias evidencias de la misma relación. */
 export type ConfidenceAggregationStrategy = 'max' | 'mean' | 'sum-capped';

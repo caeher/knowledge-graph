@@ -3,7 +3,7 @@
 import type {
   InteractionController,
   InteractionState,
-} from '@knowledge-graph/interaction-controller';
+} from '@caeher/knowledge-graph-interaction-controller';
 import { useCallback, useSyncExternalStore } from 'react';
 
 /** Lee un campo del controlador y vuelve a dibujar solo cuando cambia. */

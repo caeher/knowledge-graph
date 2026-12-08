@@ -1,4 +1,4 @@
-# @knowledge-graph/acceptance
+# @caeher/knowledge-graph-acceptance
 
 Comprueba los criterios de aceptación de la librería desde fuera:
 
@@ -11,6 +11,6 @@ Comprueba los criterios de aceptación de la librería desde fuera:
   que implementa una las ejecuta.
 - `public-api.test.ts`: los nombres que exporta cada paquete. Un cambio aparece en la revisión de
   [`public-api.md`](./public-api.md); si es intencionado, actualízalo con
-  `pnpm --filter @knowledge-graph/acceptance api`.
+  `pnpm --filter @caeher/knowledge-graph-acceptance api`.
 
 Los ejemplos de [`examples`](../../examples) se prueban en su propio paquete.

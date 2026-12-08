@@ -11,12 +11,13 @@ modular para TypeScript y JavaScript.
 Requiere Node.js 22 o superior. Instala el núcleo y el almacenamiento en memoria:
 
 ```sh
-pnpm add @knowledge-graph/core @knowledge-graph/storage-memory
+pnpm add @caeher/knowledge-graph @caeher/knowledge-graph-storage-memory
 ```
 
-Los paquetes se publican individualmente bajo el scope `@knowledge-graph`.
+El paquete principal se publica como `@caeher/knowledge-graph` y los módulos como
+`@caeher/knowledge-graph-<módulo>`, bajo el scope `@caeher`.
 Consulta las versiones disponibles en
-[npm](https://www.npmjs.com/org/knowledge-graph).
+[npm](https://www.npmjs.com/package/@caeher/knowledge-graph).
 
 ## Guías y ejemplos
 
@@ -42,7 +43,7 @@ Para ejecutar el playground con sus funciones de servidor:
 
 ```sh
 pnpm build
-pnpm --filter @knowledge-graph/playground dev
+pnpm --filter @caeher/knowledge-graph-playground dev
 ```
 
 [Código fuente](https://github.com/caeher/knowledge-graph) ·

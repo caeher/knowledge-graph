@@ -15,8 +15,11 @@ import {
   type VectorQuery,
   type VectorStorageProvider,
   type VectorStoredRecord,
-} from '@knowledge-graph/contracts';
-import { sha256Hex, type JsonObject } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import {
+  sha256Hex,
+  type JsonObject,
+} from '@caeher/knowledge-graph-graph-model';
 import { Pool, type PoolClient, type PoolConfig } from 'pg';
 
 import { compileVectorFilter, SqlParameters } from './compile-filter.js';

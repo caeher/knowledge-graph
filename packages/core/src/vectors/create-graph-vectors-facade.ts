@@ -1,4 +1,4 @@
-import type { ProcessingContext } from '@knowledge-graph/contracts';
+import type { ProcessingContext } from '@caeher/knowledge-graph-contracts';
 
 import type { KnowledgeGraph } from '../knowledge-graph-types.js';
 import type { VectorIndexServiceDeps } from './vector-index-service.js';

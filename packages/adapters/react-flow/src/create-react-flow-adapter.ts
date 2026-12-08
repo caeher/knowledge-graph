@@ -13,12 +13,12 @@ import {
   type GraphAdapter,
   type NodeEmphasis,
   type SnapshotStore,
-} from '@knowledge-graph/adapter-core';
+} from '@caeher/knowledge-graph-adapter-core';
 import type {
   GraphView,
   GraphViewEdge,
   GraphViewNode,
-} from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-graph-view';
 import type {
   Edge,
   Node,

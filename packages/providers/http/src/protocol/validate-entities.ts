@@ -2,7 +2,7 @@ import {
   isEntityExtractionType,
   type EntityExtractionMethod,
   type EntityExtractionType,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type {
   KgeEntityExtractRequest,

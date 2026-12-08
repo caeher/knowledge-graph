@@ -2,7 +2,7 @@ import type {
   LlmCapability,
   LlmModelDescriptor,
   SecretRef,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { FetchLike } from './anthropic-http.js';
 

@@ -1,8 +1,8 @@
 import type {
   Provider,
   ProviderInvocationLimits,
-} from '@knowledge-graph/contracts';
-import type { KnowledgeGraphError } from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
+import type { KnowledgeGraphError } from '@caeher/knowledge-graph-contracts';
 
 export interface ProviderRetryPolicy {
   readonly maxAttempts: number;

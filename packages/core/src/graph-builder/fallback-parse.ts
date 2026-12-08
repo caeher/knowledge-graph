@@ -1,4 +1,4 @@
-import type { ParsedDocument } from '@knowledge-graph/contracts';
+import type { ParsedDocument } from '@caeher/knowledge-graph-contracts';
 
 /** Interpreta el documento como un único párrafo cuando no hay parser. */
 export function parseDocumentFallback(

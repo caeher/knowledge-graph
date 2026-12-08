@@ -6,7 +6,7 @@ import {
   type ProcessingContext,
   type VectorCollectionSpec,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { createExecutionId } from '../execution-id.js';
 import { createNoopLogger } from '../noop-logger.js';

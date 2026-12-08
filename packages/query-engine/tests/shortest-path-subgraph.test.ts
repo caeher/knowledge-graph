@@ -2,7 +2,7 @@ import {
   normalizeEdgeInput,
   normalizeGraphSnapshotInput,
   normalizeNodeInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import { describe, expect, it } from 'vitest';
 
 import {

@@ -1,4 +1,4 @@
-# @knowledge-graph/serializer-graphml
+# @caeher/knowledge-graph-serializer-graphml
 
 Importación y exportación GraphML 1.0 (Gephi, yEd, NetworkX). El parser XML
 rechaza `DOCTYPE`, `ENTITY` y expansiones externas (XXE).

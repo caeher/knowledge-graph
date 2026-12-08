@@ -18,9 +18,9 @@ import type {
   RetrievalRequest,
   RetrievalResult,
   SerializationFormat,
-} from '@knowledge-graph/contracts';
-import type { FluentGraphQuery } from '@knowledge-graph/query-engine';
-import type { EventBus } from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-contracts';
+import type { FluentGraphQuery } from '@caeher/knowledge-graph-query-engine';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
 import type {
   EdgeInput,
   GraphEdge,
@@ -29,7 +29,7 @@ import type {
   GraphTypeRegistry,
   GraphTypeRegistryOptions,
   NodeInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import type {
   GraphBuildOptions,
@@ -92,7 +92,7 @@ export type {
   GraphIngestInput,
   GraphIngestOptions,
   GraphIngestReport,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 export type KnowledgeGraphStorageProviderAlias = 'storage';
 

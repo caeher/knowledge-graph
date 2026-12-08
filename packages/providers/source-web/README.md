@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-source-web
+# @caeher/knowledge-graph-provider-source-web
 
 Providers `source` remotos para páginas web y APIs HTTP JSON. Incluye rastreo acotado, sitemap,
 paginación y peticiones condicionales (`ETag` / `Last-Modified`).
@@ -6,7 +6,7 @@ paginación y peticiones condicionales (`ETag` / `Last-Modified`).
 ## Web
 
 ```ts
-import { createWebSourceProvider } from '@knowledge-graph/provider-source-web';
+import { createWebSourceProvider } from '@caeher/knowledge-graph-provider-source-web';
 
 const web = createWebSourceProvider({
   discovery: { mode: 'urls', urls: ['https://example.com/docs/intro'] },
@@ -20,7 +20,7 @@ Modos de descubrimiento: `urls`, `sitemap` y `crawl` (mismo dominio o lista expl
 ## API HTTP
 
 ```ts
-import { createHttpApiSourceProvider } from '@knowledge-graph/provider-source-web';
+import { createHttpApiSourceProvider } from '@caeher/knowledge-graph-provider-source-web';
 
 const api = createHttpApiSourceProvider({
   url: 'https://api.example.com/items',

@@ -8,7 +8,7 @@ import {
   type ParsedParagraphBlock,
   type ParsedTableCellBlock,
   type ParsedTableRowBlock,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { ListLevel, ParagraphStyles } from './paragraph-styles.js';
 import type { DocumentRelationshipMap } from './parse-document-rels.js';

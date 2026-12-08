@@ -4,12 +4,12 @@ import {
   type EntityProvider,
   type RelationshipProvider,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   createKnowledgeGraph,
   type KnowledgeGraph,
-} from '@knowledge-graph/core';
-import { createMarkdownDocumentParserProvider } from '@knowledge-graph/provider-parser-markdown';
+} from '@caeher/knowledge-graph';
+import { createMarkdownDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-markdown';
 import { expect, it } from 'vitest';
 
 import {

@@ -1,10 +1,16 @@
 import {
   KnowledgeGraphConfigurationError,
   type JsonValue,
-} from '@knowledge-graph/contracts';
-import { defineStage, flattenStageInput } from '@knowledge-graph/pipeline';
-import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
-import type { NormalizedSource } from '@knowledge-graph/provider-chunking';
+} from '@caeher/knowledge-graph-contracts';
+import {
+  defineStage,
+  flattenStageInput,
+} from '@caeher/knowledge-graph-pipeline';
+import type {
+  StageDefinition,
+  StageInputBag,
+} from '@caeher/knowledge-graph-pipeline';
+import type { NormalizedSource } from '@caeher/knowledge-graph-provider-chunking';
 
 import { extractKeywords } from './extract-keywords.js';
 import type { KeywordProviderOptions } from './keyword-provider.js';

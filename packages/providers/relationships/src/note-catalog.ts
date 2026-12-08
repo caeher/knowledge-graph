@@ -1,5 +1,5 @@
-import type { ParsedSection } from '@knowledge-graph/contracts';
-import { deriveNodeId } from '@knowledge-graph/graph-model';
+import type { ParsedSection } from '@caeher/knowledge-graph-contracts';
+import { deriveNodeId } from '@caeher/knowledge-graph-graph-model';
 
 import {
   headingSlug,

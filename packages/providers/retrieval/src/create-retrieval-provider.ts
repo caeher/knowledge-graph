@@ -13,14 +13,14 @@ import {
   type RetrievalReranker,
   type RetrievalResult,
   type RetrievalWeights,
-} from '@knowledge-graph/contracts';
-import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { GraphEdge, GraphNode } from '@caeher/knowledge-graph-graph-model';
 import {
   createGraphQueryEngine,
   createStorageGraphQuerySource,
   createTextSearchIndex,
   type TextSearchIndex,
-} from '@knowledge-graph/query-engine';
+} from '@caeher/knowledge-graph-query-engine';
 
 import {
   assertWorkspaceAccess,

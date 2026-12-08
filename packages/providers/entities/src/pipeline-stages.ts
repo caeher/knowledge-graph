@@ -1,15 +1,18 @@
-import { defineStage } from '@knowledge-graph/pipeline';
-import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
+import { defineStage } from '@caeher/knowledge-graph-pipeline';
+import type {
+  StageDefinition,
+  StageInputBag,
+} from '@caeher/knowledge-graph-pipeline';
 import {
   KnowledgeGraphConfigurationError,
   type EntityMention,
   type EntityProvider,
   type ExtractEntitiesOptions,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type {
   ChunkStageOutput,
   DocumentChunk,
-} from '@knowledge-graph/provider-chunking';
+} from '@caeher/knowledge-graph-provider-chunking';
 
 export interface EntityStageInput extends StageInputBag {
   /** Por defecto, el documento que procesa el pipeline. */

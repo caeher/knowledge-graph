@@ -1,5 +1,5 @@
-import type { RetrievalCitation } from '@knowledge-graph/contracts';
-import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
+import type { RetrievalCitation } from '@caeher/knowledge-graph-contracts';
+import type { GraphEdge, GraphNode } from '@caeher/knowledge-graph-graph-model';
 
 import type { AccessPolicy } from './access-filter.js';
 

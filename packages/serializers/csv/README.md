@@ -1,4 +1,4 @@
-# @knowledge-graph/serializer-csv
+# @caeher/knowledge-graph-serializer-csv
 
 Exporta nodos, relaciones y comunidades en CSV separados (listos para Gephi y
 hojas de cálculo). Las columnas se pueden mapear (`Id`, `Source`, `Target` por

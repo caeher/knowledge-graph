@@ -10,12 +10,12 @@ import {
   type ProcessingContext,
   type VectorCollectionVectorSpace,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   normalizeGraphMetadataInput,
   serializeCanonicalJson,
   type JsonValue,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { updateGraphMetadata } from '../consistency/update-graph-metadata.js';
 import {

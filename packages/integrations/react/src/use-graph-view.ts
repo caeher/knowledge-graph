@@ -1,5 +1,8 @@
 import { useMemo, useSyncExternalStore } from 'react';
-import { createGraphView, type GraphView } from '@knowledge-graph/graph-view';
+import {
+  createGraphView,
+  type GraphView,
+} from '@caeher/knowledge-graph-graph-view';
 
 import { useInteractionController } from './use-controller.js';
 

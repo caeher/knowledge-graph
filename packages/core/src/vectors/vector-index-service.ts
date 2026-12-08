@@ -13,8 +13,8 @@ import {
   type VectorCollectionSpec,
   type VectorRecord,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import { sha256Hex } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import { sha256Hex } from '@caeher/knowledge-graph-graph-model';
 
 import {
   loadVectorJournal,

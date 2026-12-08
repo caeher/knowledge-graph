@@ -13,16 +13,16 @@ import {
   type AnalyticsProvider,
   type AnalyticsRunInput,
   type LayoutProgress,
-} from '@knowledge-graph/contracts';
-import { createD3ForceLayout } from '@knowledge-graph/layout-d3-force';
-import { createForceAtlas2Layout } from '@knowledge-graph/layout-force-atlas2';
-import { createAnalyticsProvider } from '@knowledge-graph/provider-analytics';
-import { createCommunityProvider } from '@knowledge-graph/provider-communities';
+} from '@caeher/knowledge-graph-contracts';
+import { createD3ForceLayout } from '@caeher/knowledge-graph-layout-d3-force';
+import { createForceAtlas2Layout } from '@caeher/knowledge-graph-layout-force-atlas2';
+import { createAnalyticsProvider } from '@caeher/knowledge-graph-provider-analytics';
+import { createCommunityProvider } from '@caeher/knowledge-graph-provider-communities';
 import {
   createClusteredLayoutInput,
   createTestProcessingContext,
-} from '@knowledge-graph/testing';
-import { testProvider } from '@knowledge-graph/testing/vitest';
+} from '@caeher/knowledge-graph-testing';
+import { testProvider } from '@caeher/knowledge-graph-testing/vitest';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import {

@@ -1,8 +1,8 @@
 import {
   assertNotCancelled,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
-import { detectLanguage } from '@knowledge-graph/provider-chunking';
+} from '@caeher/knowledge-graph-contracts';
+import { detectLanguage } from '@caeher/knowledge-graph-provider-chunking';
 
 import { extractKeywords } from './extract-keywords.js';
 import { DEFAULT_MAX_NGRAM } from './keyword-types.js';

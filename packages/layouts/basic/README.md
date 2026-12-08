@@ -1,7 +1,7 @@
-# @knowledge-graph/layout-basic
+# @caeher/knowledge-graph-layout-basic
 
 Cálculo de posiciones 2D/3D independiente del renderer. Implementa el contrato
-`LayoutProvider` de `@knowledge-graph/contracts`.
+`LayoutProvider` de `@caeher/knowledge-graph-contracts`.
 
 ## Capacidades
 

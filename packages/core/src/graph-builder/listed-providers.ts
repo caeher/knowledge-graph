@@ -7,7 +7,7 @@ import {
   type Provider,
   type ProviderKind,
   type RelationshipProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { ProviderRegistry } from '../provider-registry-types.js';
 

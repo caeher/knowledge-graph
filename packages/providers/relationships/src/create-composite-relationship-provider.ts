@@ -8,7 +8,7 @@ import {
   type RelationshipDiscardCounts,
   type RelationshipProvider,
   type RelationshipWarning,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 export interface CompositeRelationshipProviderOptions {
   readonly name?: string | undefined;

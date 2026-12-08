@@ -8,10 +8,13 @@ import {
   type RelationshipProvider,
   type RelationshipWarning,
   type SourceTextRange,
-} from '@knowledge-graph/contracts';
-import type { GraphEdge, NodeInput } from '@knowledge-graph/graph-model';
-import { defineStage } from '@knowledge-graph/pipeline';
-import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-contracts';
+import type { GraphEdge, NodeInput } from '@caeher/knowledge-graph-graph-model';
+import { defineStage } from '@caeher/knowledge-graph-pipeline';
+import type {
+  StageDefinition,
+  StageInputBag,
+} from '@caeher/knowledge-graph-pipeline';
 
 import type { ChunkExtractionCache } from '../graph-builder/chunk-extraction-cache.js';
 import { providerCacheIdentity } from '../graph-builder/provider-cache-identity.js';

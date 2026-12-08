@@ -2,13 +2,13 @@ import {
   createGraphView,
   type GraphView,
   type GraphViewStyle,
-} from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-graph-view';
 import {
   DEFAULT_VIEWPORT,
   type InteractionController,
   type InteractionProjection,
   type InteractionState,
-} from '@knowledge-graph/interaction-controller';
+} from '@caeher/knowledge-graph-interaction-controller';
 
 import type { AdapterEvent, AdapterViewport, GraphAdapter } from './types.js';
 

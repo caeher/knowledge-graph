@@ -1,4 +1,4 @@
-import type { EntityExtractionType } from '@knowledge-graph/contracts';
+import type { EntityExtractionType } from '@caeher/knowledge-graph-contracts';
 
 export interface EntityRuleDefinition {
   readonly id: string;

@@ -1,4 +1,4 @@
-import { decodeLocator } from '@knowledge-graph/provider-source-web';
+import { decodeLocator } from '@caeher/knowledge-graph-provider-source-web';
 
 /** El repositorio lo fija el provider: un localizador no puede apuntar a otro. */
 export type GithubDocumentLocator =

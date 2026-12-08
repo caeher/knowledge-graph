@@ -1,11 +1,11 @@
-# @knowledge-graph/adapter-cytoscape
+# @caeher/knowledge-graph-adapter-cytoscape
 
 Dibuja un `GraphView` con [Cytoscape.js](https://js.cytoscape.org), que es una
 `peerDependency`.
 
 ```ts
-import { connectController } from '@knowledge-graph/adapter-core';
-import { createCytoscapeAdapter } from '@knowledge-graph/adapter-cytoscape';
+import { connectController } from '@caeher/knowledge-graph-adapter-core';
+import { createCytoscapeAdapter } from '@caeher/knowledge-graph-adapter-cytoscape';
 
 const adapter = createCytoscapeAdapter({ container });
 const disconnect = connectController(adapter, controller);

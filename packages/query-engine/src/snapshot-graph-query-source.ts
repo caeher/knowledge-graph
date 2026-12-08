@@ -5,8 +5,11 @@ import {
   type GraphStorageNeighborsQuery,
   type GraphStorageNeighborsResult,
   type GraphStoragePage,
-} from '@knowledge-graph/contracts';
-import type { GraphNode, GraphSnapshot } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type {
+  GraphNode,
+  GraphSnapshot,
+} from '@caeher/knowledge-graph-graph-model';
 
 import type { GraphQuerySource } from './graph-query-source.js';
 import {

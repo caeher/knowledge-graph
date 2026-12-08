@@ -8,8 +8,11 @@ import {
   type CommunityDetectionOptions,
   type CommunityDetectionResult,
   type DetectedCommunity,
-} from '@knowledge-graph/contracts';
-import type { JsonObject, JsonValue } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type {
+  JsonObject,
+  JsonValue,
+} from '@caeher/knowledge-graph-graph-model';
 
 import { connectedComponents } from './algorithms/connected-components.js';
 import {

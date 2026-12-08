@@ -1,9 +1,9 @@
-import type { JsonValue } from '@knowledge-graph/contracts';
+import type { JsonValue } from '@caeher/knowledge-graph-contracts';
 import type {
   GraphEdge,
   GraphNode,
   Provenance,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { aggregateProvenanceMetrics } from '../relationships/aggregate-relationship-metrics.js';
 import { provenanceFingerprint } from '../relationships/provenance-fingerprint.js';

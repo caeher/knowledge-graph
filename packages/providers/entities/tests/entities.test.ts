@@ -1,8 +1,8 @@
 import {
   createRecordedLlmProvider,
   type EntityExtractionSchema,
-} from '@knowledge-graph/contracts';
-import { createProviderExecutor } from '@knowledge-graph/core';
+} from '@caeher/knowledge-graph-contracts';
+import { createProviderExecutor } from '@caeher/knowledge-graph';
 import { describe, expect, it } from 'vitest';
 
 import {

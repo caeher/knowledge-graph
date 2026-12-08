@@ -2,9 +2,15 @@ import {
   KnowledgeGraphConfigurationError,
   type ExtractKeywordsResult,
   type KeywordProvider,
-} from '@knowledge-graph/contracts';
-import { defineStage, flattenStageInput } from '@knowledge-graph/pipeline';
-import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-contracts';
+import {
+  defineStage,
+  flattenStageInput,
+} from '@caeher/knowledge-graph-pipeline';
+import type {
+  StageDefinition,
+  StageInputBag,
+} from '@caeher/knowledge-graph-pipeline';
 
 import { providerCacheIdentity } from '../provider-cache-identity.js';
 

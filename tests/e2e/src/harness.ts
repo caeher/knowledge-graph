@@ -3,21 +3,21 @@ import {
   type EmbeddingProvider,
   type SourceListingEntry,
   type SourceProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   createKnowledgeGraph,
   type KnowledgeGraph,
-} from '@knowledge-graph/core';
-import { createDictionaryEntityProvider } from '@knowledge-graph/provider-entities';
+} from '@caeher/knowledge-graph';
+import { createDictionaryEntityProvider } from '@caeher/knowledge-graph-provider-entities';
 import {
   createMarkdownDocumentParserProvider,
   createPlainTextDocumentParserProvider,
-} from '@knowledge-graph/provider-parser-markdown';
+} from '@caeher/knowledge-graph-provider-parser-markdown';
 import {
   createLlmRelationshipProvider,
   createStructuralRelationshipProvider,
-} from '@knowledge-graph/provider-relationships';
-import { createFilesystemSourceProvider } from '@knowledge-graph/provider-source-filesystem';
+} from '@caeher/knowledge-graph-provider-relationships';
+import { createFilesystemSourceProvider } from '@caeher/knowledge-graph-provider-source-filesystem';
 
 import { CORPUS_ROOT, NOTES_AND_DOCUMENTS_GLOBS } from './corpus-paths.js';
 import { CORPUS_ENTITY_DICTIONARY } from './dictionary.js';

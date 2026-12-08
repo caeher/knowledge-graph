@@ -11,7 +11,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import {
   InteractionService,
   provideInteractionController,
-} from '@knowledge-graph/integration-angular';
+} from '@caeher/knowledge-graph-integration-angular';
 
 import { controller } from './graph.js';
 

@@ -1,5 +1,5 @@
-import type { ProcessingContext } from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
+import type { ProcessingContext } from '@caeher/knowledge-graph-contracts';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
 
 import { cancelLayoutStep, assertLayoutActive } from './cancel.js';
 import type { LayoutProvider } from './layout-provider.js';

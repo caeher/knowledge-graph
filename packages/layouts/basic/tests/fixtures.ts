@@ -1,8 +1,8 @@
-import type { ProcessingContext } from '@knowledge-graph/contracts';
+import type { ProcessingContext } from '@caeher/knowledge-graph-contracts';
 import {
   normalizeGraphSnapshotInput,
   type GraphSnapshot,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import {
   layoutInputFromSnapshot,

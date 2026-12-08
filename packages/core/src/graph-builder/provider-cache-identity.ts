@@ -1,4 +1,4 @@
-import type { JsonValue, Provider } from '@knowledge-graph/contracts';
+import type { JsonValue, Provider } from '@caeher/knowledge-graph-contracts';
 
 /** Lo que distingue los resultados de un provider dentro de una clave de caché. */
 export function providerCacheIdentity(provider: Provider): JsonValue {

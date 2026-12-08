@@ -1,4 +1,7 @@
-import type { GraphEdge, Provenance } from '@knowledge-graph/graph-model';
+import type {
+  GraphEdge,
+  Provenance,
+} from '@caeher/knowledge-graph-graph-model';
 
 export function isProtectedProvenance(provenance: Provenance): boolean {
   return provenance.origin === 'manual' || provenance.origin === 'explicit';

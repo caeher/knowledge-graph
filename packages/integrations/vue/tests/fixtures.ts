@@ -1,5 +1,5 @@
-import { normalizeGraphSnapshotInput } from '@knowledge-graph/graph-model';
-import { createInteractionController } from '@knowledge-graph/interaction-controller';
+import { normalizeGraphSnapshotInput } from '@caeher/knowledge-graph-graph-model';
+import { createInteractionController } from '@caeher/knowledge-graph-interaction-controller';
 
 export function sampleGraph() {
   return normalizeGraphSnapshotInput({

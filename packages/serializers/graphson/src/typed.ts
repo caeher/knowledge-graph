@@ -1,4 +1,4 @@
-import type { JsonValue } from '@knowledge-graph/graph-model';
+import type { JsonValue } from '@caeher/knowledge-graph-graph-model';
 
 import { GraphsonSerializationError } from './errors.js';
 import type { GraphsonTypedValue } from './types.js';

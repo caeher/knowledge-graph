@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { KnowledgeGraphHealthReport } from '@knowledge-graph/core';
+import type { KnowledgeGraphHealthReport } from '@caeher/knowledge-graph';
 
 import type { HealthResponse } from '@/lib/api-types';
 

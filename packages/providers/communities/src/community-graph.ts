@@ -1,9 +1,9 @@
-import { compareIds } from '@knowledge-graph/contracts';
+import { compareIds } from '@caeher/knowledge-graph-contracts';
 import type {
   CommunityDetectionOptions,
   CommunityGraphEdge,
   CommunityGraphNode,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 export interface WeightedCommunityGraph {
   readonly directed: boolean;

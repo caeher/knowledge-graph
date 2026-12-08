@@ -3,7 +3,7 @@ import {
   type ParseDocumentInput,
   type ParseDocumentResult,
   type ParsedBlock,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   getDocument,
   PasswordResponses,

@@ -1,4 +1,4 @@
-import { normalizeGraphSnapshotInput } from '@knowledge-graph/graph-model';
+import { normalizeGraphSnapshotInput } from '@caeher/knowledge-graph-graph-model';
 import { describe, expect, it } from 'vitest';
 
 import { nextNode } from '@/lib/keyboard';

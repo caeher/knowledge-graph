@@ -2,7 +2,7 @@ import {
   hashString,
   type GraphView,
   type GraphViewPosition,
-} from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-graph-view';
 
 /**
  * Posición de un nodo. Sin layout, reparte los nodos en un círculo según su id: todos se ven

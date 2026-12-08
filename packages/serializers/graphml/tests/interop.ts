@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import {
   normalizeGraphSnapshotInput,
   type GraphSnapshot,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 export const hasNetworkx =
   spawnSync('python', ['-c', 'import networkx'], { windowsHide: true })

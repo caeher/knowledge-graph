@@ -5,7 +5,7 @@ import {
   type LayoutInput,
   type LayoutPosition,
   type LayoutProgress,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { createClusteredLayoutInput } from '../fixtures.js';
 import { expect } from '../expect.js';

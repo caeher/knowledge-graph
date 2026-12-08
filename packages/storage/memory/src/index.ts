@@ -2,7 +2,7 @@ import type {
   CacheProvider,
   GraphStorageProvider,
   VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   createInMemoryCache,
   createInMemoryGraphStorage,
@@ -10,7 +10,7 @@ import {
   type InMemoryCacheOptions,
   type InMemoryGraphStorageOptions,
   type InMemoryVectorStorageOptions,
-} from '@knowledge-graph/memory-engine';
+} from '@caeher/knowledge-graph-memory-engine';
 
 export {
   createInMemoryCache,

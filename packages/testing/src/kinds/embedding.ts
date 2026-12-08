@@ -1,4 +1,4 @@
-import type { EmbeddingInputItem } from '@knowledge-graph/contracts';
+import type { EmbeddingInputItem } from '@caeher/knowledge-graph-contracts';
 
 import { expect } from '../expect.js';
 import { requires, rule, type KindSpec } from '../rule.js';

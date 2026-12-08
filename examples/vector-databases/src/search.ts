@@ -1,9 +1,9 @@
 import {
   createDeterministicEmbeddingProvider,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import { createKnowledgeGraph } from '@knowledge-graph/core';
-import { createMarkdownDocumentParserProvider } from '@knowledge-graph/provider-parser-markdown';
+} from '@caeher/knowledge-graph-contracts';
+import { createKnowledgeGraph } from '@caeher/knowledge-graph';
+import { createMarkdownDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-markdown';
 
 const DOCUMENTS = {
   gatos: 'Los gatos duermen casi todo el día.',

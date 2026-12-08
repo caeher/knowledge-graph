@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-relationships
+# @caeher/knowledge-graph-provider-relationships
 
 Provider `relationship` para el grafo de notas al estilo Obsidian: estructura
 `CONTAINS`, wikilinks y enlaces Markdown `REFERENCES`, etiquetas y entidades
@@ -7,7 +7,7 @@ Provider `relationship` para el grafo de notas al estilo Obsidian: estructura
 ## Uso
 
 ```ts
-import { createStructuralRelationshipProvider } from '@knowledge-graph/provider-relationships';
+import { createStructuralRelationshipProvider } from '@caeher/knowledge-graph-provider-relationships';
 
 const relationships = createStructuralRelationshipProvider({
   workspaceId: 'vault',

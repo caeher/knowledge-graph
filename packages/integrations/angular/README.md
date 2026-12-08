@@ -1,6 +1,6 @@
-# @knowledge-graph/integration-angular
+# @caeher/knowledge-graph-integration-angular
 
-Capa fina de Angular sobre `@knowledge-graph/interaction-controller`: un
+Capa fina de Angular sobre `@caeher/knowledge-graph-interaction-controller`: un
 servicio inyectable con signals y observables. La lógica permanece en el
 controlador.
 

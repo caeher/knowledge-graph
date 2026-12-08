@@ -7,8 +7,8 @@ import {
   type ProcessingContext,
   type VectorStorageProvider,
   type VectorStoredRecord,
-} from '@knowledge-graph/contracts';
-import { sha256Hex, type GraphNode } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import { sha256Hex, type GraphNode } from '@caeher/knowledge-graph-graph-model';
 
 import {
   DEFAULT_NODE_VECTOR_COLLECTIONS,

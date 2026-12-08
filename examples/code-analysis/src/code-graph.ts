@@ -1,13 +1,13 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import type { CodeParserProvider } from '@knowledge-graph/contracts';
+import type { CodeParserProvider } from '@caeher/knowledge-graph-contracts';
 import {
   createKnowledgeGraph,
   type KnowledgeGraph,
-} from '@knowledge-graph/core';
-import { createAnalyticsProvider } from '@knowledge-graph/provider-analytics';
-import { createTreeSitterCodeParserProvider } from '@knowledge-graph/provider-tree-sitter';
+} from '@caeher/knowledge-graph';
+import { createAnalyticsProvider } from '@caeher/knowledge-graph-provider-analytics';
+import { createTreeSitterCodeParserProvider } from '@caeher/knowledge-graph-provider-tree-sitter';
 
 async function readSources(directory: string) {
   const entries = await readdir(directory, {

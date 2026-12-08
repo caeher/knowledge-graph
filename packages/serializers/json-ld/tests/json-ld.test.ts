@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 
-import type { GraphSnapshot, JsonObject } from '@knowledge-graph/graph-model';
+import type {
+  GraphSnapshot,
+  JsonObject,
+} from '@caeher/knowledge-graph-graph-model';
 import jsonld from 'jsonld';
 import { describe, expect, it } from 'vitest';
 
@@ -205,7 +208,7 @@ describe('JSON-LD serializer', () => {
       readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
     ) as { readonly dependencies?: Readonly<Record<string, string>> };
     expect(manifest.dependencies).toEqual({
-      '@knowledge-graph/graph-model': 'workspace:*',
+      '@caeher/knowledge-graph-graph-model': 'workspace:*',
     });
   });
 });

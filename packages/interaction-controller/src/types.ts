@@ -1,7 +1,7 @@
 import type {
   GraphSnapshot,
   ProvenanceOrigin,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 export interface InteractionViewport {
   readonly x: number;

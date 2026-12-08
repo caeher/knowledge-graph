@@ -1,4 +1,4 @@
-# @knowledge-graph/integration-scenarios
+# @caeher/knowledge-graph-integration-scenarios
 
 Escenarios de prueba comunes a todas las integraciones de framework. Es un
 paquete interno: solo se usa como `devDependency`.

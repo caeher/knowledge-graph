@@ -1,5 +1,8 @@
-import { createSecretRef, serializeForLog } from '@knowledge-graph/contracts';
-import type { ProcessingContext } from '@knowledge-graph/contracts';
+import {
+  createSecretRef,
+  serializeForLog,
+} from '@caeher/knowledge-graph-contracts';
+import type { ProcessingContext } from '@caeher/knowledge-graph-contracts';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createGithubSourceProvider } from '../src/create-github-source-provider.js';

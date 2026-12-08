@@ -2,7 +2,7 @@ import type {
   GraphEdge,
   GraphNode,
   GraphSnapshot,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import {
   ENTITY_NODE_TYPES,

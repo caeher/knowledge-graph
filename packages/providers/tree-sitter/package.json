@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/provider-tree-sitter",
+  "name": "@caeher/knowledge-graph-provider-tree-sitter",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -25,13 +25,13 @@
     "test": "vitest run --typecheck -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/graph-model": "workspace:*",
+    "@caeher/knowledge-graph-contracts": "workspace:*",
+    "@caeher/knowledge-graph-graph-model": "workspace:*",
     "tree-sitter-wasms": "^0.1.13",
     "web-tree-sitter": "^0.25.10"
   },
   "devDependencies": {
-    "@knowledge-graph/testing": "workspace:*",
+    "@caeher/knowledge-graph-testing": "workspace:*",
     "@types/node": "^22.19.0",
     "typescript": "~5.9.3",
     "vitest": "^4.0.14"

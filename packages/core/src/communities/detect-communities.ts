@@ -10,8 +10,8 @@ import {
   type KnowledgeGraphLimits,
   type LlmProvider,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-contracts';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
 import {
   normalizeCommunityInput,
   type Community,
@@ -20,7 +20,7 @@ import {
   type GraphNode,
   type JsonObject,
   type JsonValue,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { loadWholeGraph } from '../load-whole-graph.js';
 import type { GraphEventBuffer } from '../manual-graph/graph-event-buffer.js';

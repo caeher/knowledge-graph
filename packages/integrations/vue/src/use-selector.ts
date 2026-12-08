@@ -4,7 +4,7 @@ import {
   shallowEqual,
   type InteractionState,
   type SelectorEquals,
-} from '@knowledge-graph/interaction-controller';
+} from '@caeher/knowledge-graph-interaction-controller';
 
 import { useInteractionController } from './use-controller.js';
 import { whileMounted } from './while-mounted.js';

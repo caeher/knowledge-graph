@@ -1,4 +1,4 @@
-import { KnowledgeGraphCancelledError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphCancelledError } from '@caeher/knowledge-graph-contracts';
 
 import type { LayoutStepState } from './layout-types.js';
 

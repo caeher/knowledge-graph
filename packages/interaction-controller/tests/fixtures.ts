@@ -1,11 +1,11 @@
 import {
   normalizeGraphSnapshotInput,
   type GraphSnapshot,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import {
   createSnapshotGraphQuerySource,
   type GraphQuerySource,
-} from '@knowledge-graph/query-engine';
+} from '@caeher/knowledge-graph-query-engine';
 
 export function sampleGraph(): GraphSnapshot {
   return normalizeGraphSnapshotInput({

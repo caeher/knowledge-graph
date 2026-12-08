@@ -1,4 +1,4 @@
-import type { AnalyticsAlgorithmOptions } from '@knowledge-graph/contracts';
+import type { AnalyticsAlgorithmOptions } from '@caeher/knowledge-graph-contracts';
 
 export interface IterativeOptions {
   readonly maxIterations: number;

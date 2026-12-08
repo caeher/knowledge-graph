@@ -9,7 +9,7 @@ import {
   type NodeInput,
   type ProvenanceInput,
   type ProvenanceOrigin,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { GraphsonSerializationError } from './errors.js';
 import { unwrapTyped } from './typed.js';

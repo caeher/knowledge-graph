@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/adapter-cytoscape",
+  "name": "@caeher/knowledge-graph-adapter-cytoscape",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -25,8 +25,8 @@
     "test": "vitest run --typecheck -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/adapter-core": "workspace:*",
-    "@knowledge-graph/graph-view": "workspace:*"
+    "@caeher/knowledge-graph-adapter-core": "workspace:*",
+    "@caeher/knowledge-graph-graph-view": "workspace:*"
   },
   "peerDependencies": {
     "cytoscape": "^3.31.0"

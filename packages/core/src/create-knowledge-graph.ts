@@ -14,13 +14,16 @@ import {
   type ProviderWorkspace,
   type SerializationProvider,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import { createEventBus, type EventBus } from '@knowledge-graph/event-system';
-import { createTextSearchIndex } from '@knowledge-graph/query-engine';
+} from '@caeher/knowledge-graph-contracts';
+import {
+  createEventBus,
+  type EventBus,
+} from '@caeher/knowledge-graph-event-system';
+import { createTextSearchIndex } from '@caeher/knowledge-graph-query-engine';
 import {
   createGraphTypeRegistry,
   type GraphTypeRegistry,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import {
   createGraphExtensionState,

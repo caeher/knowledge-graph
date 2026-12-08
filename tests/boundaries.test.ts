@@ -76,7 +76,7 @@ describe('core and contracts import boundaries', () => {
       ['interaction-controller', 'core', 1],
     ] as const) {
       for (const source of [
-        `@knowledge-graph/${target}`,
+        `@caeher/knowledge-graph-${target}`,
         `../../${target}/src/index.js`,
       ]) {
         expect(
@@ -123,7 +123,7 @@ describe('applications use the public API', () => {
   writeFileSync(
     path.join(directory, 'package.json'),
     JSON.stringify({
-      name: '@knowledge-graph/published',
+      name: '@caeher/knowledge-graph-published',
       exports: { '.': './dist/index.js', './testing': './dist/testing.js' },
     }),
   );
@@ -142,9 +142,9 @@ describe('applications use the public API', () => {
     'rejects internal paths in %s',
     async (folder) => {
       for (const source of [
-        '@knowledge-graph/published/dist/index.js',
-        '@knowledge-graph/published/src/secret.js',
-        '@knowledge-graph/missing',
+        '@caeher/knowledge-graph-published/dist/index.js',
+        '@caeher/knowledge-graph-published/src/secret.js',
+        '@caeher/knowledge-graph-missing',
         '../../packages/published/src/index.js',
       ]) {
         expect(await internal(`import '${source}';`, folder)).toHaveLength(1);
@@ -153,8 +153,8 @@ describe('applications use the public API', () => {
         ).toHaveLength(1);
       }
       for (const source of [
-        '@knowledge-graph/published',
-        '@knowledge-graph/published/testing',
+        '@caeher/knowledge-graph-published',
+        '@caeher/knowledge-graph-published/testing',
         './local.js',
         'react',
       ]) {

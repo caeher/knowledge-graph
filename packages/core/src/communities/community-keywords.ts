@@ -1,5 +1,5 @@
-import { compareIds } from '@knowledge-graph/contracts';
-import type { GraphNode } from '@knowledge-graph/graph-model';
+import { compareIds } from '@caeher/knowledge-graph-contracts';
+import type { GraphNode } from '@caeher/knowledge-graph-graph-model';
 
 const STOPWORDS = new Set([
   'the',

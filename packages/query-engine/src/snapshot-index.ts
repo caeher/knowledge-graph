@@ -1,9 +1,9 @@
-import type { GraphStorageNeighborDirection } from '@knowledge-graph/contracts';
+import type { GraphStorageNeighborDirection } from '@caeher/knowledge-graph-contracts';
 import type {
   GraphEdge,
   GraphNode,
   GraphSnapshot,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 export interface SnapshotIndex {
   readonly nodesById: ReadonlyMap<string, GraphNode>;

@@ -1,13 +1,13 @@
-import { compareIds } from '@knowledge-graph/contracts';
+import { compareIds } from '@caeher/knowledge-graph-contracts';
 import type {
   CommunityGraphEdge,
   CommunityGraphNode,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   canonicalizeJsonValue,
   serializeCanonicalJson,
   sha256Hex,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 export async function computeCommunityGraphFingerprint(
   nodes: readonly CommunityGraphNode[],

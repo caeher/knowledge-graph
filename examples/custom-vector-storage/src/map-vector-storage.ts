@@ -12,7 +12,7 @@ import {
   type VectorFilter,
   type VectorStorageProvider,
   type VectorStoredRecord,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 interface Collection {
   readonly space: VectorCollectionVectorSpace;

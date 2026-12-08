@@ -1,7 +1,7 @@
-# @knowledge-graph/serializer-rdf
+# @caeher/knowledge-graph-serializer-rdf
 
 Adaptador RDF opcional. Quien no lo instala no recibe dependencias extra: el
-paquete solo usa `@knowledge-graph/graph-model` y no es dependencia de
+paquete solo usa `@caeher/knowledge-graph-graph-model` y no es dependencia de
 `serializer-json-ld` ni de `serializer-graphson`.
 
 Formatos: **Turtle** (tripletas) y **N-Quads** (cuádruplas). Cada relación es un

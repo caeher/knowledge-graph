@@ -1,5 +1,5 @@
-import { assertGraphSizeWithinLimit } from '@knowledge-graph/contracts';
-import type { GraphNode } from '@knowledge-graph/graph-model';
+import { assertGraphSizeWithinLimit } from '@caeher/knowledge-graph-contracts';
+import type { GraphNode } from '@caeher/knowledge-graph-graph-model';
 
 import { assertNotCancelled } from './assert-not-cancelled.js';
 import type { GraphQuerySource } from './graph-query-source.js';

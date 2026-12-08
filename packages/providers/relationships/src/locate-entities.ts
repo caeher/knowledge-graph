@@ -1,7 +1,7 @@
 import type {
   RelationshipEntityRef,
   SourceTextRange,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 export interface LocatedEntity {
   readonly entity: RelationshipEntityRef;

@@ -1,7 +1,7 @@
 import type {
   ProcessingContext,
   ProviderLogger,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 const noopLogger: ProviderLogger = {
   debug() {},

@@ -3,7 +3,7 @@ import type {
   LlmProvider,
   ProcessingContext,
   VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import {
   createEntityResolutionProvider,

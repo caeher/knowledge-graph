@@ -8,8 +8,8 @@ import {
   type LlmProvider,
   type ProcessingContext,
   type RelationshipProvider,
-} from '@knowledge-graph/contracts';
-import type { ProviderExecutor } from '@knowledge-graph/core';
+} from '@caeher/knowledge-graph-contracts';
+import type { ProviderExecutor } from '@caeher/knowledge-graph';
 
 import { extractLlmRelationships } from './extract-llm-relationships.js';
 

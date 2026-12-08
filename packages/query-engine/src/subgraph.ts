@@ -1,4 +1,7 @@
-import type { GraphEdge, GraphSnapshot } from '@knowledge-graph/graph-model';
+import type {
+  GraphEdge,
+  GraphSnapshot,
+} from '@caeher/knowledge-graph-graph-model';
 
 import type { GraphQuerySource } from './graph-query-source.js';
 import { loadNodes } from './load-nodes.js';

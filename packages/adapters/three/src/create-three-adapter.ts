@@ -8,8 +8,8 @@ import {
   parallelEdgeOffsets,
   type AdapterHighlight,
   type GraphAdapter,
-} from '@knowledge-graph/adapter-core';
-import type { GraphView } from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-adapter-core';
+import type { GraphView } from '@caeher/knowledge-graph-graph-view';
 import {
   Box3,
   Group,

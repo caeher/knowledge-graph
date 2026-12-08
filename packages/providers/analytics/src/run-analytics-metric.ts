@@ -3,8 +3,11 @@ import type {
   AnalyticsAlgorithmOptions,
   AnalyticsMetricRequest,
   AnalyticsNodeAnnotation,
-} from '@knowledge-graph/contracts';
-import type { JsonObject, JsonValue } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type {
+  JsonObject,
+  JsonValue,
+} from '@caeher/knowledge-graph-graph-model';
 
 import type { BuiltAnalyticsGraph } from './analytics-graph.js';
 import {

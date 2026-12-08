@@ -1,4 +1,4 @@
-# @knowledge-graph/adapter-graphology
+# @caeher/knowledge-graph-adapter-graphology
 
 Conversión entre los modelos de Knowledge Graph y [Graphology](https://graphology.github.io),
 que es una `peerDependency`.

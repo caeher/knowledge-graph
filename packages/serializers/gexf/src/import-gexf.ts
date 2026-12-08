@@ -4,7 +4,7 @@ import {
   type GraphMetadataInput,
   type GraphSnapshot,
   type JsonValue,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { rgbToHex } from './color.js';
 import type { GexfPosition, GexfVisuals, NodeMetricsMap } from './options.js';

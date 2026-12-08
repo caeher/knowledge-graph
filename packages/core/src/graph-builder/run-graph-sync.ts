@@ -10,8 +10,8 @@ import {
   type SourceListingEntry,
   type SourceProvider,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-contracts';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
 
 import { createExecutionId } from '../execution-id.js';
 import {

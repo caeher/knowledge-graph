@@ -2,19 +2,19 @@ import type {
   CacheProvider,
   GraphStorageProvider,
   VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import { createChromaStorage } from '@knowledge-graph/storage-chroma';
+} from '@caeher/knowledge-graph-contracts';
+import { createChromaStorage } from '@caeher/knowledge-graph-storage-chroma';
 import {
   createInMemoryCache,
   createInMemoryGraphStorage,
   createInMemoryVectorStorage,
-} from '@knowledge-graph/storage-memory';
-import { createNeo4jGraphStorage } from '@knowledge-graph/storage-neo4j';
-import { createPgVectorStorage } from '@knowledge-graph/storage-pgvector';
-import { createPostgresGraphStorage } from '@knowledge-graph/storage-postgres';
-import { createQdrantStorage } from '@knowledge-graph/storage-qdrant';
-import { createRedisCache } from '@knowledge-graph/storage-redis';
-import { createSqliteGraphStorage } from '@knowledge-graph/storage-sqlite';
+} from '@caeher/knowledge-graph-storage-memory';
+import { createNeo4jGraphStorage } from '@caeher/knowledge-graph-storage-neo4j';
+import { createPgVectorStorage } from '@caeher/knowledge-graph-storage-pgvector';
+import { createPostgresGraphStorage } from '@caeher/knowledge-graph-storage-postgres';
+import { createQdrantStorage } from '@caeher/knowledge-graph-storage-qdrant';
+import { createRedisCache } from '@caeher/knowledge-graph-storage-redis';
+import { createSqliteGraphStorage } from '@caeher/knowledge-graph-storage-sqlite';
 
 export interface Servers {
   readonly postgres: string;

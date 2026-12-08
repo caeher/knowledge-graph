@@ -1,7 +1,7 @@
 import {
   KnowledgeGraphValidationError,
   type ValidationIssue,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   addCommunityForce,
   applyLeash,
@@ -15,7 +15,7 @@ import {
   type ForceLayoutProviderOptions,
   type ForceProblem,
   type ForceState,
-} from '@knowledge-graph/layout-force-core';
+} from '@caeher/knowledge-graph-layout-force-core';
 
 import { BarnesHutTree } from './barnes-hut.js';
 

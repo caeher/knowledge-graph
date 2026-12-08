@@ -1,7 +1,7 @@
 import {
   KnowledgeGraphProviderError,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import { describe, expect, it } from 'vitest';
 
 import {

@@ -6,7 +6,7 @@ import {
   CLIENT_SCENARIOS,
   createScenarioController,
   type MountProbe,
-} from '@knowledge-graph/integration-scenarios';
+} from '@caeher/knowledge-graph-integration-scenarios';
 import { describe, expect, it } from 'vitest';
 
 import {

@@ -11,8 +11,8 @@ import {
   type ProviderKind,
   type ProviderLifecycleState,
   type ProviderResolver,
-} from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-contracts';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
 import { createNoopLogger } from './noop-logger.js';
 import { toProviderLogger } from './provider-logger.js';
 import type {

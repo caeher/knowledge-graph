@@ -4,7 +4,7 @@ import {
   normalizeNodeInput,
   type GraphSnapshot,
   type JsonObject,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import fc from 'fast-check';
 
 /** Generadores de fast-check con datos que cumplen el modelo del grafo. */

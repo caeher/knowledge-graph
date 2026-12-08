@@ -1,12 +1,12 @@
 import type {
   GraphDocumentMetadata,
   GraphStorageCommunityRecord,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type {
   GraphEdge,
   GraphMetadata,
   GraphNode,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 /**
  * Copias defensivas profundas: los valores son JSON y `properties` puede anidar

@@ -1,4 +1,4 @@
-import type { InteractionController } from '@knowledge-graph/interaction-controller';
+import type { InteractionController } from '@caeher/knowledge-graph-interaction-controller';
 
 /** Cada parte se muestra en un elemento con `data-part`. */
 export type ProbePart = 'selection' | 'zoom' | 'nodes' | 'results' | 'query';

@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import type { ReactElement, ReactNode } from 'react';
-import type { InteractionController } from '@knowledge-graph/interaction-controller';
+import type { InteractionController } from '@caeher/knowledge-graph-interaction-controller';
 
 import { InteractionControllerContext } from './context.js';
 

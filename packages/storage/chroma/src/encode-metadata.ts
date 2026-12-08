@@ -1,9 +1,9 @@
-import type { VectorFilterScalar } from '@knowledge-graph/contracts';
+import type { VectorFilterScalar } from '@caeher/knowledge-graph-contracts';
 import {
   sha256Hex,
   type JsonObject,
   type JsonValue,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 /** Metadatos originales, porque Chroma solo admite valores escalares. */
 export const JSON_KEY = 'json';

@@ -1,6 +1,6 @@
-# @knowledge-graph/integration-vue
+# @caeher/knowledge-graph-integration-vue
 
-Capa fina de Vue 3 sobre `@knowledge-graph/interaction-controller`. Plugin y
+Capa fina de Vue 3 sobre `@caeher/knowledge-graph-interaction-controller`. Plugin y
 composables equivalentes a los hooks de React. La lógica permanece en el
 controlador.
 
@@ -10,13 +10,13 @@ controlador.
 ## Uso
 
 ```js
-import { createInteractionController } from '@knowledge-graph/interaction-controller';
+import { createInteractionController } from '@caeher/knowledge-graph-interaction-controller';
 import {
   createInteractionPlugin,
   useInteractionSelector,
   useInteractionQuery,
   useInteractionSearch,
-} from '@knowledge-graph/integration-vue';
+} from '@caeher/knowledge-graph-integration-vue';
 
 const controller = createInteractionController({ graph });
 app.use(createInteractionPlugin(controller));

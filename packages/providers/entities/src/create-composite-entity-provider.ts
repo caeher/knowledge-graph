@@ -6,7 +6,7 @@ import {
   type ExtractEntitiesOptions,
   type ExtractEntitiesResult,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { resolveOverlappingEntityMentions } from './resolve-overlapping-mentions.js';
 

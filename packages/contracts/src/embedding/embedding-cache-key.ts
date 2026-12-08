@@ -1,4 +1,4 @@
-import { serializeCanonicalJson } from '@knowledge-graph/graph-model';
+import { serializeCanonicalJson } from '@caeher/knowledge-graph-graph-model';
 
 import { sha256Hex } from '../llm/digest.js';
 import type { EmbeddingTextKind } from './embedding-types.js';

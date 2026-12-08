@@ -1,11 +1,11 @@
-# @knowledge-graph/adapter-core
+# @caeher/knowledge-graph-adapter-core
 
 Base común de los adaptadores de visualización. Un adaptador dibuja un `GraphView` con una
 biblioteca concreta y traduce sus gestos a eventos comunes.
 
 ```ts
-import { connectController } from '@knowledge-graph/adapter-core';
-import { createSigmaAdapter } from '@knowledge-graph/adapter-sigma';
+import { connectController } from '@caeher/knowledge-graph-adapter-core';
+import { createSigmaAdapter } from '@caeher/knowledge-graph-adapter-sigma';
 
 const adapter = createSigmaAdapter(container);
 const disconnect = connectController(adapter, controller);
@@ -34,4 +34,4 @@ gobernarlo a mano.
 
 Implemente `RenderBackend` y páselo a `createGraphAdapter()`. La base calcula las diferencias,
 reparte los eventos y garantiza que nada responde tras `dispose()`. La suite de conformidad está
-en `@knowledge-graph/adapter-core/testing` y requiere Vitest.
+en `@caeher/knowledge-graph-adapter-core/testing` y requiere Vitest.

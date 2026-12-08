@@ -1,4 +1,4 @@
-# @knowledge-graph/workers
+# @caeher/knowledge-graph-workers
 
 Ejecuta análisis, comunidades y layouts fuera del hilo principal, con Worker Threads en Node.js
 y Web Workers en el navegador. El provider conserva su contrato y sus resultados.
@@ -7,7 +7,7 @@ El módulo del worker declara qué providers atiende:
 
 ```ts
 // graph.worker.ts
-import { serveProviders } from '@knowledge-graph/workers/worker';
+import { serveProviders } from '@caeher/knowledge-graph-workers/worker';
 
 serveProviders([createAnalyticsProvider(), createForceAtlas2Layout()]);
 ```
@@ -15,7 +15,7 @@ serveProviders([createAnalyticsProvider(), createForceAtlas2Layout()]);
 La aplicación crea el grupo y envuelve los mismos providers, con las mismas opciones:
 
 ```ts
-import { createWorkerPool, runInWorker } from '@knowledge-graph/workers';
+import { createWorkerPool, runInWorker } from '@caeher/knowledge-graph-workers';
 
 const pool = createWorkerPool({
   createWorker: () =>

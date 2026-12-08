@@ -3,7 +3,7 @@ import type {
   ParsedHeadingBlock,
   ParsedLink,
   SourceTextRange,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type {
   Code,
   Heading,

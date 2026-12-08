@@ -10,7 +10,9 @@ const { dependencies } = JSON.parse(
 const config: NextConfig = {
   // Los providers y almacenamientos se cargan con Node.js, sin empaquetarlos.
   serverExternalPackages: Object.keys(dependencies).filter((name) =>
-    /^@knowledge-graph\/(?:core|provider-|storage-|serializer-)/.test(name),
+    /^@caeher\/knowledge-graph(?:$|-(?:provider-|storage-|serializer-))/.test(
+      name,
+    ),
   ),
   outputFileTracingRoot: path.join(import.meta.dirname, '../..'),
   turbopack: { root: path.join(import.meta.dirname, '../..') },

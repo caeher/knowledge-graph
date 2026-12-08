@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/layout-force-core",
+  "name": "@caeher/knowledge-graph-layout-force-core",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -25,9 +25,9 @@
     "test": "vitest run --typecheck -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/event-system": "workspace:*",
-    "@knowledge-graph/graph-model": "workspace:*"
+    "@caeher/knowledge-graph-contracts": "workspace:*",
+    "@caeher/knowledge-graph-event-system": "workspace:*",
+    "@caeher/knowledge-graph-graph-model": "workspace:*"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

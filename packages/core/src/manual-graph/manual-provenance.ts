@@ -1,4 +1,4 @@
-import type { ProvenanceInput } from '@knowledge-graph/graph-model';
+import type { ProvenanceInput } from '@caeher/knowledge-graph-graph-model';
 
 /** Añade evidencia `manual` si la operación no traía ya una de ese origen. */
 export function withManualProvenance(

@@ -1,4 +1,4 @@
-import type { ExtractRelationshipsInput } from '@knowledge-graph/contracts';
+import type { ExtractRelationshipsInput } from '@caeher/knowledge-graph-contracts';
 
 import type { CooccurrenceCorpus } from './cooccurrence-corpus.js';
 

@@ -4,7 +4,7 @@ import type {
   GraphNode,
   Provenance,
   ProvenanceOrigin,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { inRange } from './range.js';
 import type { InteractionFilters, InteractionNumericRange } from './types.js';

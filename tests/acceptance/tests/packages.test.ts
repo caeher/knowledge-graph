@@ -27,15 +27,15 @@ const tarballs = new Map<string, string>();
 
 /** Dependen de un navegador o de un compilador: se instalan, pero Node no los importa. */
 const NEEDS_BUNDLER = new Set([
-  '@knowledge-graph/adapter-sigma',
-  '@knowledge-graph/adapter-force-graph',
-  '@knowledge-graph/integration-angular',
+  '@caeher/knowledge-graph-adapter-sigma',
+  '@caeher/knowledge-graph-adapter-force-graph',
+  '@caeher/knowledge-graph-integration-angular',
 ]);
 
 // Entradas opcionales: requieren un ejecutor activo o fast-check del consumidor.
 const NEEDS_TEST_HOST = new Set([
-  '@knowledge-graph/adapter-core/testing',
-  '@knowledge-graph/testing/arbitraries',
+  '@caeher/knowledge-graph-adapter-core/testing',
+  '@caeher/knowledge-graph-testing/arbitraries',
 ]);
 
 async function pnpm(args: readonly string[], cwd: string): Promise<string> {
@@ -82,7 +82,7 @@ afterAll(() => {
 
 describe.concurrent('instalación por separado', { concurrent: true }, () => {
   it.each(packages)('$name', async ({ name, entries }) => {
-    const project = path.join(root, name.slice('@knowledge-graph/'.length));
+    const project = path.join(root, name.slice('@caeher/'.length));
     mkdirSync(project);
     writeFileSync(
       path.join(project, 'package.json'),
@@ -104,7 +104,7 @@ describe.concurrent('instalación por separado', { concurrent: true }, () => {
     // Los nombres de carpetas de tarballs varían según pnpm y la longitud de ruta.
     // Comprobar identidades reales mantiene la prueba portable entre Windows y Linux.
     for (const entry of readdirSync(store)) {
-      const scope = path.join(store, entry, 'node_modules/@knowledge-graph');
+      const scope = path.join(store, entry, 'node_modules/@caeher');
       if (!existsSync(scope)) continue;
       for (const dependency of readdirSync(scope)) {
         const manifest = JSON.parse(

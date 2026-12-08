@@ -2,11 +2,11 @@ import {
   createKnowledgeGraph,
   type GraphSyncReport,
   type KnowledgeGraph,
-} from '@knowledge-graph/core';
-import { createDictionaryEntityProvider } from '@knowledge-graph/provider-entities';
-import { createMarkdownDocumentParserProvider } from '@knowledge-graph/provider-parser-markdown';
-import { createFilesystemSourceProvider } from '@knowledge-graph/provider-source-filesystem';
-import { createSqliteGraphStorage } from '@knowledge-graph/storage-sqlite';
+} from '@caeher/knowledge-graph';
+import { createDictionaryEntityProvider } from '@caeher/knowledge-graph-provider-entities';
+import { createMarkdownDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-markdown';
+import { createFilesystemSourceProvider } from '@caeher/knowledge-graph-provider-source-filesystem';
+import { createSqliteGraphStorage } from '@caeher/knowledge-graph-storage-sqlite';
 
 export function openGraph(directory: string, database: string): KnowledgeGraph {
   return createKnowledgeGraph({

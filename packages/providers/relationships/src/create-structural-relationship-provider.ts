@@ -5,8 +5,8 @@ import {
   type ExtractRelationshipsResult,
   type ProcessingContext,
   type RelationshipProvider,
-} from '@knowledge-graph/contracts';
-import type { NodeInput } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { NodeInput } from '@caeher/knowledge-graph-graph-model';
 
 import {
   extractStructuralRelationships,

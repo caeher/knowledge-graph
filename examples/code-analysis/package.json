@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/example-code-analysis",
+  "name": "@caeher/knowledge-graph-example-code-analysis",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -11,10 +11,10 @@
     "test": "vitest run -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/core": "workspace:*",
-    "@knowledge-graph/provider-analytics": "workspace:*",
-    "@knowledge-graph/provider-tree-sitter": "workspace:*"
+    "@caeher/knowledge-graph-contracts": "workspace:*",
+    "@caeher/knowledge-graph": "workspace:*",
+    "@caeher/knowledge-graph-provider-analytics": "workspace:*",
+    "@caeher/knowledge-graph-provider-tree-sitter": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",

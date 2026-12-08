@@ -1,8 +1,8 @@
-import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
+import type { GraphEdge, GraphNode } from '@caeher/knowledge-graph-graph-model';
 import {
   normalizeEdgeInput,
   normalizeNodeInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 export const SEED = 42;
 export const DIMENSIONS = 128;

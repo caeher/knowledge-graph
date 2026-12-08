@@ -1,8 +1,8 @@
-# @knowledge-graph/storage-sqlite
+# @caeher/knowledge-graph-storage-sqlite
 
 Persistencia local de grafos en un archivo SQLite, sin servidor. Pensada para
 aplicaciones de escritorio y herramientas de línea de comandos. Implementa
-`GraphStorageProvider` de `@knowledge-graph/contracts`.
+`GraphStorageProvider` de `@caeher/knowledge-graph-contracts`.
 
 ## Características
 
@@ -18,7 +18,7 @@ aplicaciones de escritorio y herramientas de línea de comandos. Implementa
 ## Uso
 
 ```ts
-import { createSqliteGraphStorage } from '@knowledge-graph/storage-sqlite';
+import { createSqliteGraphStorage } from '@caeher/knowledge-graph-storage-sqlite';
 
 const graph = createSqliteGraphStorage({ path: './graph.db' });
 await graph.upsertNodes(nodes, ctx);

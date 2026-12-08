@@ -4,7 +4,7 @@ import {
   type ParseDocumentInput,
   type ParseDocumentOptions,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { PlainTextParserProviderOptions } from './parser-markdown-types.js';
 import { parsePlainTextDocument } from './parse-plain-text-document.js';

@@ -4,7 +4,7 @@ import type {
   CodeSymbol,
   ParseCodeFileInput,
   ParseCodeFileResult,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { createByteToCharOffset } from './byte-offsets.js';
 import {

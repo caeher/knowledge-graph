@@ -1,4 +1,4 @@
-import type { Logger, ProviderLogger } from '@knowledge-graph/contracts';
+import type { Logger, ProviderLogger } from '@caeher/knowledge-graph-contracts';
 
 /** Proyecta un {@link Logger} al contrato {@link ProviderLogger}. */
 export function toProviderLogger(logger: Logger): ProviderLogger {

@@ -6,8 +6,8 @@ import {
   type SourceDocumentPayload,
   type SourceListingEntry,
   type SourceProvider,
-} from '@knowledge-graph/contracts';
-import { createDocumentPayload } from '@knowledge-graph/provider-source-web';
+} from '@caeher/knowledge-graph-contracts';
+import { createDocumentPayload } from '@caeher/knowledge-graph-provider-source-web';
 import { minimatch } from 'minimatch';
 
 import { GithubApi, type GithubThread } from './github-api.js';

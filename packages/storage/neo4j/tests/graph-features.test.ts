@@ -1,8 +1,8 @@
-import { createTestProcessingContext } from '@knowledge-graph/testing';
+import { createTestProcessingContext } from '@caeher/knowledge-graph-testing';
 import {
   normalizeEdgeInput,
   normalizeNodeInput,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import neo4j, { auth, isInt } from 'neo4j-driver';
 import { describe, expect, it } from 'vitest';
 

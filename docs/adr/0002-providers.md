@@ -17,7 +17,7 @@ proyecto, alineado con el paquete `contracts` y la frontera descrita en
 
 ## Decisión
 
-1. **Contrato común** (`Provider` en `@knowledge-graph/contracts`): cada implementación
+1. **Contrato común** (`Provider` en `@caeher/knowledge-graph-contracts`): cada implementación
    expone `name`, `version`, `kind` (categoría), `capabilities` (lista tipada),
    `execution` (`local` | `remote`), y opcionalmente `initialize`, `healthCheck` y `dispose`.
 
@@ -46,7 +46,7 @@ proyecto, alineado con el paquete `contracts` y la frontera descrita en
 ## Alternativas descartadas
 
 1. **Imports estáticos del driver por defecto en `core`** (por ejemplo `import OpenAI from
-'@knowledge-graph/provider-openai'`). Descartado: acoplamiento y violación de límites de
+'@caeher/knowledge-graph-provider-openai'`). Descartado: acoplamiento y violación de límites de
    lint; imposibilita árboles de dependencias mínimos en el navegador.
 
 2. **Service locator global sin tipos**. Descartado: oculta dependencias, dificulta pruebas

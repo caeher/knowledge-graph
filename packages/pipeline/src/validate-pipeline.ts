@@ -1,5 +1,5 @@
-import { KnowledgeGraphConfigurationError } from '@knowledge-graph/contracts';
-import type { ProviderResolver } from '@knowledge-graph/contracts';
+import { KnowledgeGraphConfigurationError } from '@caeher/knowledge-graph-contracts';
+import type { ProviderResolver } from '@caeher/knowledge-graph-contracts';
 
 import { activeStages, type PipelineDefinition } from './pipeline-mutations.js';
 import type { AnyStageDefinition } from './types.js';

@@ -1,5 +1,5 @@
-import { KnowledgeGraphConfigurationError } from '@knowledge-graph/contracts';
-import { detectLanguage } from '@knowledge-graph/provider-chunking';
+import { KnowledgeGraphConfigurationError } from '@caeher/knowledge-graph-contracts';
+import { detectLanguage } from '@caeher/knowledge-graph-provider-chunking';
 
 import { buildDocumentTermMap, countTerms } from './document-terms.js';
 import {

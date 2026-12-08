@@ -4,8 +4,8 @@ import type {
   GraphMetadata,
   GraphNode,
   GraphSnapshot,
-} from '@knowledge-graph/graph-model';
-import { normalizeGraphMetadataInput } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
+import { normalizeGraphMetadataInput } from '@caeher/knowledge-graph-graph-model';
 
 export interface WorkingGraph {
   metadata: GraphMetadata;

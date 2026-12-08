@@ -1,5 +1,5 @@
-import type { RelationshipMention } from '@knowledge-graph/contracts';
-import type { Provenance } from '@knowledge-graph/graph-model';
+import type { RelationshipMention } from '@caeher/knowledge-graph-contracts';
+import type { Provenance } from '@caeher/knowledge-graph-graph-model';
 
 function stableRange(
   range: { readonly start: number; readonly end: number } | undefined,

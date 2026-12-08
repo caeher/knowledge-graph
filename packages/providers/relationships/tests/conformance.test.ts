@@ -1,14 +1,14 @@
 import type {
   ExtractRelationshipsInput,
   ProcessingContext,
-} from '@knowledge-graph/contracts';
-import { createMarkdownDocumentParserProvider } from '@knowledge-graph/provider-parser-markdown';
-import { createInMemoryVectorStorage } from '@knowledge-graph/storage-memory';
+} from '@caeher/knowledge-graph-contracts';
+import { createMarkdownDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-markdown';
+import { createInMemoryVectorStorage } from '@caeher/knowledge-graph-storage-memory';
 import {
   createMockLlmProvider,
   createTestProcessingContext,
-} from '@knowledge-graph/testing';
-import { testProvider } from '@knowledge-graph/testing/vitest';
+} from '@caeher/knowledge-graph-testing';
+import { testProvider } from '@caeher/knowledge-graph-testing/vitest';
 
 import {
   createCompositeRelationshipProvider,

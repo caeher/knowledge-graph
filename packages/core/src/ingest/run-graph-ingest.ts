@@ -21,9 +21,12 @@ import {
   type SourceDocumentPayload,
   type SourceListingEntry,
   type SourceProvider,
-} from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
-import { sha256Hex, type JsonObject } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
+import {
+  sha256Hex,
+  type JsonObject,
+} from '@caeher/knowledge-graph-graph-model';
 
 import {
   INGEST_BODY_METADATA_KEY,

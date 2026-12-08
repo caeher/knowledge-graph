@@ -1,12 +1,12 @@
 import {
   KnowledgeGraphConfigurationError,
   KnowledgeGraphNotFoundError,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   KNOWLEDGE_GRAPH_VERSION,
   type KnowledgeGraph,
-} from '@knowledge-graph/core';
-import type { KnowledgeGraphEventName } from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph';
+import type { KnowledgeGraphEventName } from '@caeher/knowledge-graph-event-system';
 
 import { extendQuery } from './extend-query.js';
 import { resolvePlugins } from './resolve-plugins.js';

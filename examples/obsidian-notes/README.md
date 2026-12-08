@@ -5,8 +5,8 @@ sus enlaces `[[nota]]`, etiquetas y retroenlaces. Una nota enlazada que no exist
 pendiente.
 
 ```sh
-pnpm turbo run build --filter=@knowledge-graph/example-obsidian-notes
-pnpm --filter @knowledge-graph/example-obsidian-notes start
+pnpm turbo run build --filter=@caeher/knowledge-graph-example-obsidian-notes
+pnpm --filter @caeher/knowledge-graph-example-obsidian-notes start
 ```
 
-Con otra carpeta: `pnpm --filter @knowledge-graph/example-obsidian-notes start /ruta/a/mis/notas`.
+Con otra carpeta: `pnpm --filter @caeher/knowledge-graph-example-obsidian-notes start /ruta/a/mis/notas`.

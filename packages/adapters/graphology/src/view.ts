@@ -1,4 +1,4 @@
-import { nodePosition } from '@knowledge-graph/adapter-core';
+import { nodePosition } from '@caeher/knowledge-graph-adapter-core';
 import {
   DEFAULT_GRAPH_VIEW_STYLE,
   diffGraphViews,
@@ -9,7 +9,7 @@ import {
   type GraphViewElements,
   type GraphViewNode,
   type GraphViewStrokeStyle,
-} from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-graph-view';
 import { MultiGraph } from 'graphology';
 
 /** Atributos con los nombres que esperan los renderers de Graphology. */

@@ -1,4 +1,8 @@
-import type { Logger, LogSink, Provider } from '@knowledge-graph/contracts';
+import type {
+  Logger,
+  LogSink,
+  Provider,
+} from '@caeher/knowledge-graph-contracts';
 import { expectTypeOf, test } from 'vitest';
 
 import {

@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import {
   ENTITY_EXTRACTION_TYPES,
   isEntityExtractionType,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import {
   KGE_ANALYTICS_RUN_PATH,

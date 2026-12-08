@@ -2,7 +2,7 @@
 
 Este documento describe el contrato que debe implementar un servicio remoto (por ejemplo en
 Python con spaCy, KeyBERT o Sentence Transformers) para integrarse con
-`@knowledge-graph/provider-http`.
+`@caeher/knowledge-graph-provider-http`.
 
 ## Identificación
 

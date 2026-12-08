@@ -2,14 +2,14 @@ import type {
   GraphStorageProvider,
   KnowledgeGraphLimits,
   ProcessingContext,
-} from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-contracts';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
 import {
   normalizeGraphMetadataInput,
   type GraphEdge,
   type GraphNode,
   type Provenance,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { recordPendingVectors } from '../consistency/vector-journal.js';
 import type { RelationshipEngineConfig } from '../relationships/relationship-engine-types.js';

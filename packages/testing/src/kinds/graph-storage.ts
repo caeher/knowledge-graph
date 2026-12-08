@@ -2,12 +2,12 @@ import {
   compareIds,
   KnowledgeGraphUnsupportedCapabilityError,
   supports,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   normalizeEdgeInput,
   normalizeNodeInput,
   type GraphNode,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { expect } from '../expect.js';
 import { requires, rule, skip, type KindSpec } from '../rule.js';

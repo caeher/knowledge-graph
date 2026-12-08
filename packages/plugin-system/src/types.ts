@@ -2,24 +2,24 @@ import type {
   GraphImportMode,
   ProcessingContext,
   ProviderKind,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import type {
   GraphImportResult,
   GraphValidator,
   KnowledgeGraph,
   ProviderRegistration,
-} from '@knowledge-graph/core';
+} from '@caeher/knowledge-graph';
 import type {
   KnowledgeGraphEventMap,
   KnowledgeGraphEventName,
-} from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-event-system';
 import type {
   EdgeTypeDefinition,
   GraphSnapshot,
   NodeTypeDefinition,
-} from '@knowledge-graph/graph-model';
-import type { AnyStageDefinition } from '@knowledge-graph/pipeline';
-import type { FluentGraphQuery } from '@knowledge-graph/query-engine';
+} from '@caeher/knowledge-graph-graph-model';
+import type { AnyStageDefinition } from '@caeher/knowledge-graph-pipeline';
+import type { FluentGraphQuery } from '@caeher/knowledge-graph-query-engine';
 
 /** Recibe la consulta actual. Si devuelve otra consulta, se puede seguir encadenando. */
 export type QueryExtension = (
@@ -67,7 +67,7 @@ export interface PluginDefinition<
   readonly name: string;
   /** Versión semántica del plugin. */
   readonly version: string;
-  /** Rango de versiones de `@knowledge-graph/core` con las que funciona. */
+  /** Rango de versiones de `@caeher/knowledge-graph-core` con las que funciona. */
   readonly core: string;
   /** Nombre de cada plugin necesario y rango de versiones que admite. */
   readonly dependencies?: Readonly<Record<string, string>> | undefined;

@@ -1,7 +1,7 @@
 'use client';
 
-import type { GraphSnapshot } from '@knowledge-graph/graph-model';
-import type { InteractionController } from '@knowledge-graph/interaction-controller';
+import type { GraphSnapshot } from '@caeher/knowledge-graph-graph-model';
+import type { InteractionController } from '@caeher/knowledge-graph-interaction-controller';
 import { useState } from 'react';
 
 import { getJson } from '@/lib/api';

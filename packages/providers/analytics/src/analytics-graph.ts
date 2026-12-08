@@ -2,7 +2,7 @@ import type {
   AnalyticsAlgorithmOptions,
   AnalyticsGraphEdge,
   AnalyticsGraphNode,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 export interface AnalyticsAdjacencyEdge {
   readonly target: string;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { InteractionController } from '@knowledge-graph/interaction-controller';
+import type { InteractionController } from '@caeher/knowledge-graph-interaction-controller';
 
 import {
   IDLE_QUERY_RESULT,

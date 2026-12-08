@@ -2,13 +2,13 @@ import type {
   CacheProvider,
   GraphStorageProvider,
   KnowledgeGraphLimits,
-} from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-contracts';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
 import {
   asAnyStageDefinition,
   type AnyStageDefinition,
   type PipelineForceExecution,
-} from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-pipeline';
 
 import {
   createCorpusRelationshipStage,

@@ -7,7 +7,7 @@ import type {
   JsonObject,
   JsonValue,
   Provenance,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 
 import { DEFAULT_JSON_LD_CONTEXT } from './default-context.js';
 import { JsonLdSerializationError } from './errors.js';

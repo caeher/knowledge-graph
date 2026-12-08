@@ -5,7 +5,7 @@ import {
   type LlmGenerateOptions,
   type LlmMessage,
   type LlmStructuredGenerateInput,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { OllamaChatMessage, OllamaChatRequest } from './ollama-types.js';
 

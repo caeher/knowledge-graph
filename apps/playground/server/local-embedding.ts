@@ -1,7 +1,7 @@
 import {
   createDeterministicEmbeddingProvider,
   type EmbeddingProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 const DIMENSIONS = 384;
 

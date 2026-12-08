@@ -1,4 +1,4 @@
-import type { ProviderLogger } from '@knowledge-graph/contracts';
+import type { ProviderLogger } from '@caeher/knowledge-graph-contracts';
 
 export const noopProviderLogger: ProviderLogger = {
   debug() {},

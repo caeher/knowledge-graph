@@ -1,4 +1,4 @@
-# @knowledge-graph/layout-force-core
+# @caeher/knowledge-graph-layout-force-core
 
 Base común de los layouts de fuerzas: posiciones iniciales reproducibles, nodos fijos,
 recolocación local, separación de nodos, agrupación por comunidad y ejecución por pasos. Se
@@ -24,7 +24,7 @@ sitio y los demás, como mucho, `maxDrift` (una décima parte de `spacing` por d
 ## Animar, pausar y cancelar
 
 ```ts
-import { startLayoutSimulation } from '@knowledge-graph/contracts';
+import { startLayoutSimulation } from '@caeher/knowledge-graph-contracts';
 
 const simulation = startLayoutSimulation(layout, { nodes, edges }, ctx, {
   onProgress: ({ layout }) => draw(layout.positions),

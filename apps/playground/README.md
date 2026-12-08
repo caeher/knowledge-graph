@@ -5,7 +5,7 @@ Aplicación con Next.js que usa la librería como lo haría cualquier proyecto e
 ```sh
 pnpm install
 pnpm build
-pnpm --filter @knowledge-graph/playground dev
+pnpm --filter @caeher/knowledge-graph-playground dev
 ```
 
 Abra <http://localhost:3000> y pulse **Cargar ejemplo**. Funciona en memoria, sin claves ni

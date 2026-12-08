@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-gemini
+# @caeher/knowledge-graph-provider-gemini
 
 Providers para la API [Gemini](https://ai.google.dev/gemini-api/docs) de Google:
 `LlmProvider` y `EmbeddingProvider` (`batchEmbedContents`).
@@ -6,8 +6,8 @@ Providers para la API [Gemini](https://ai.google.dev/gemini-api/docs) de Google:
 ## Uso
 
 ```ts
-import { createSecretRef } from '@knowledge-graph/contracts';
-import { createGeminiLlmProvider } from '@knowledge-graph/provider-gemini';
+import { createSecretRef } from '@caeher/knowledge-graph-contracts';
+import { createGeminiLlmProvider } from '@caeher/knowledge-graph-provider-gemini';
 
 const llm = createGeminiLlmProvider({
   apiKey: createSecretRef('gemini', () => process.env.GEMINI_API_KEY ?? ''),
@@ -23,8 +23,8 @@ Las capacidades declaradas se infieren del modelo por defecto.
 ## Embeddings
 
 ```ts
-import { createSecretRef } from '@knowledge-graph/contracts';
-import { createGeminiEmbeddingProvider } from '@knowledge-graph/provider-gemini';
+import { createSecretRef } from '@caeher/knowledge-graph-contracts';
+import { createGeminiEmbeddingProvider } from '@caeher/knowledge-graph-provider-gemini';
 
 const embedding = createGeminiEmbeddingProvider({
   apiKey: createSecretRef('gemini', () => process.env.GEMINI_API_KEY ?? ''),
@@ -49,5 +49,5 @@ Las pruebas de CI usan un servidor HTTP local. Para una verificación manual:
 ```powershell
 $env:KG_GEMINI_LLM_LIVE = '1'
 $env:GEMINI_API_KEY = '<tu-clave>'
-pnpm --filter @knowledge-graph/provider-gemini test
+pnpm --filter @caeher/knowledge-graph-provider-gemini test
 ```

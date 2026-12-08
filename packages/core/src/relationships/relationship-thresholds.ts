@@ -1,4 +1,4 @@
-import type { GraphEdge } from '@knowledge-graph/graph-model';
+import type { GraphEdge } from '@caeher/knowledge-graph-graph-model';
 
 import { isProtectedRelationship } from './is-protected-relationship.js';
 import type { RelationshipThresholdRule } from './relationship-engine-types.js';

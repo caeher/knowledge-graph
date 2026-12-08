@@ -1,7 +1,7 @@
 import type {
   ParseDocumentInput,
   ParseDocumentResult,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { createIdGenerator } from './create-id-generator.js';
 import { scanWikilinksAndTagsInSegment } from './scan-inline-markup.js';

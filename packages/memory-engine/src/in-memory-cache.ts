@@ -11,8 +11,8 @@ import {
   type CacheSetOptions,
   type CacheValue,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
-import type { JsonValue } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { JsonValue } from '@caeher/knowledge-graph-graph-model';
 
 export interface InMemoryCacheOptions {
   readonly name?: string | undefined;

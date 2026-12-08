@@ -1,4 +1,4 @@
-import type { LlmCapability } from '@knowledge-graph/contracts';
+import type { LlmCapability } from '@caeher/knowledge-graph-contracts';
 
 /** Identificadores heredados sin salida estructurada JSON nativa. */
 function isLegacyGeminiModel(model: string): boolean {

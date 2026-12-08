@@ -1,5 +1,5 @@
-import type { SecretRef } from '@knowledge-graph/contracts';
-import type { FetchLike } from '@knowledge-graph/provider-source-web';
+import type { SecretRef } from '@caeher/knowledge-graph-contracts';
+import type { FetchLike } from '@caeher/knowledge-graph-provider-source-web';
 
 export interface GithubSourceOptions {
   readonly owner: string;

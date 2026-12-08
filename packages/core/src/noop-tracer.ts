@@ -4,7 +4,7 @@ import type {
   SpanOptions,
   SpanStatusCode,
   Tracer,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 const noopSpanContext: SpanContext = {
   traceId: '00000000000000000000000000000000',

@@ -1,5 +1,5 @@
-import type { GraphStorageNeighborDirection } from '@knowledge-graph/contracts';
-import type { GraphEdge } from '@knowledge-graph/graph-model';
+import type { GraphStorageNeighborDirection } from '@caeher/knowledge-graph-contracts';
+import type { GraphEdge } from '@caeher/knowledge-graph-graph-model';
 
 export function edgeDirectionMatches(
   edge: GraphEdge,

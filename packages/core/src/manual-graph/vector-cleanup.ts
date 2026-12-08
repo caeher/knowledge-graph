@@ -2,7 +2,7 @@ import {
   KnowledgeGraphNotFoundError,
   type ProcessingContext,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 /** Colección por defecto donde suelen vivir embeddings de nodos. */
 export const DEFAULT_NODE_VECTOR_COLLECTIONS = ['nodes'] as const;

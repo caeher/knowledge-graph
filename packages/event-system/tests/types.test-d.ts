@@ -1,4 +1,4 @@
-import type { GraphNode } from '@knowledge-graph/contracts';
+import type { GraphNode } from '@caeher/knowledge-graph-contracts';
 import { expectTypeOf, test } from 'vitest';
 
 import {

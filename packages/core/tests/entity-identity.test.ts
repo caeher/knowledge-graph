@@ -2,8 +2,8 @@ import {
   KnowledgeGraphValidationError,
   type VectorCollectionSpec,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import { deriveEdgeId } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import { deriveEdgeId } from '@caeher/knowledge-graph-graph-model';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createKnowledgeGraph } from '../src/index.js';

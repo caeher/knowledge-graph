@@ -3,18 +3,18 @@ import {
   type CacheProvider,
   type GraphStorageProvider,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   createKnowledgeGraph,
   type KnowledgeGraph,
-} from '@knowledge-graph/core';
+} from '@caeher/knowledge-graph';
 import {
   serializeCanonicalJson,
   type JsonValue,
-} from '@knowledge-graph/graph-model';
-import { createDictionaryEntityProvider } from '@knowledge-graph/provider-entities';
-import { createMarkdownDocumentParserProvider } from '@knowledge-graph/provider-parser-markdown';
-import { createStructuralRelationshipProvider } from '@knowledge-graph/provider-relationships';
+} from '@caeher/knowledge-graph-graph-model';
+import { createDictionaryEntityProvider } from '@caeher/knowledge-graph-provider-entities';
+import { createMarkdownDocumentParserProvider } from '@caeher/knowledge-graph-provider-parser-markdown';
+import { createStructuralRelationshipProvider } from '@caeher/knowledge-graph-provider-relationships';
 
 const DOCUMENTS = {
   mercurio:

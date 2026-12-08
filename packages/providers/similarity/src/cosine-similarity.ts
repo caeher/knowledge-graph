@@ -1,4 +1,4 @@
-import { cosineSimilarity } from '@knowledge-graph/contracts';
+import { cosineSimilarity } from '@caeher/knowledge-graph-contracts';
 
 import type { SimilarityScoreRange } from './similarity-types.js';
 

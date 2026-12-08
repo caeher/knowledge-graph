@@ -1,4 +1,4 @@
-import type { ParsedHeadingBlock } from '@knowledge-graph/contracts';
+import type { ParsedHeadingBlock } from '@caeher/knowledge-graph-contracts';
 
 import { childElements, find, parseXml, type XmlElement } from './xml.js';
 

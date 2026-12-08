@@ -1,4 +1,4 @@
-import { serializeCanonicalJson } from '@knowledge-graph/graph-model';
+import { serializeCanonicalJson } from '@caeher/knowledge-graph-graph-model';
 
 import { sha256Hex } from './digest.js';
 import type { DelimitedDocumentPromptTemplate } from './llm-prompt.js';

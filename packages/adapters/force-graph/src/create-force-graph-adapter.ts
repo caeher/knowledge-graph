@@ -11,12 +11,12 @@ import {
   type AdapterHighlight,
   type AdapterViewport,
   type RenderBackend,
-} from '@knowledge-graph/adapter-core';
+} from '@caeher/knowledge-graph-adapter-core';
 import type {
   GraphView,
   GraphViewPosition,
   GraphViewTheme,
-} from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-graph-view';
 
 import type {
   ForceGraph2DHandlers,

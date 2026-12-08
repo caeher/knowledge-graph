@@ -1,4 +1,4 @@
-import { KnowledgeGraphConfigurationError } from '@knowledge-graph/contracts';
+import { KnowledgeGraphConfigurationError } from '@caeher/knowledge-graph-contracts';
 import { DatabaseSync } from 'node:sqlite';
 
 const MEMORY_PATH = ':memory:';

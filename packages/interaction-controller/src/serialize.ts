@@ -1,4 +1,4 @@
-import type { ProvenanceOrigin } from '@knowledge-graph/graph-model';
+import type { ProvenanceOrigin } from '@caeher/knowledge-graph-graph-model';
 
 import {
   DEFAULT_INTERACTION_STATE,

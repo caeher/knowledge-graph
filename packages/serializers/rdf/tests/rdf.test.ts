@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import {
   normalizeGraphSnapshotInput,
   type GraphSnapshot,
-} from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-graph-model';
 import { Parser, Writer, type Quad } from 'n3';
 import { describe, expect, it } from 'vitest';
 
@@ -164,7 +164,7 @@ _:b a kg:Node; kg:nodeType "t"; kg:label "b"; kg:weight 3.
       readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
     ) as { readonly dependencies?: Readonly<Record<string, string>> };
     expect(manifest.dependencies).toEqual({
-      '@knowledge-graph/graph-model': 'workspace:*',
+      '@caeher/knowledge-graph-graph-model': 'workspace:*',
     });
   });
 });

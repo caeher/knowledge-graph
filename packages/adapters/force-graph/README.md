@@ -1,14 +1,14 @@
-# @knowledge-graph/adapter-force-graph
+# @caeher/knowledge-graph-adapter-force-graph
 
 Conecta un `GraphView` con `react-force-graph-2d` y `react-force-graph-3d`. `react` y el
 componente que se use son `peerDependencies`.
 
 ```tsx
-import { connectController } from '@knowledge-graph/adapter-core';
+import { connectController } from '@caeher/knowledge-graph-adapter-core';
 import {
   createForceGraph3DAdapter,
   useForceGraphAdapter,
-} from '@knowledge-graph/adapter-force-graph';
+} from '@caeher/knowledge-graph-adapter-force-graph';
 import ForceGraph3D from 'react-force-graph-3d';
 
 function Graph({ controller }) {

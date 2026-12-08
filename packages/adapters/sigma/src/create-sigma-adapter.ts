@@ -12,14 +12,17 @@ import {
   type AdapterViewport,
   type GraphAdapter,
   type RenderBackend,
-} from '@knowledge-graph/adapter-core';
+} from '@caeher/knowledge-graph-adapter-core';
 import {
   applyViewDiff,
   type GraphologyEdgeAttributes,
   type GraphologyNodeAttributes,
   type ViewGraph,
-} from '@knowledge-graph/adapter-graphology';
-import type { GraphView, GraphViewTheme } from '@knowledge-graph/graph-view';
+} from '@caeher/knowledge-graph-adapter-graphology';
+import type {
+  GraphView,
+  GraphViewTheme,
+} from '@caeher/knowledge-graph-graph-view';
 import EdgeCurveProgram, { EdgeCurvedArrowProgram } from '@sigma/edge-curve';
 import { MultiGraph } from 'graphology';
 import Sigma from 'sigma';

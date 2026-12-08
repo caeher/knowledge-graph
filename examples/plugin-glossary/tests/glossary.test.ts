@@ -1,5 +1,5 @@
-import { createKnowledgeGraph } from '@knowledge-graph/core';
-import { loadPlugins } from '@knowledge-graph/plugin-system';
+import { createKnowledgeGraph } from '@caeher/knowledge-graph';
+import { loadPlugins } from '@caeher/knowledge-graph-plugin-system';
 import { expect, it, vi } from 'vitest';
 
 import { createGlossaryPlugin } from '../src/glossary-plugin.js';

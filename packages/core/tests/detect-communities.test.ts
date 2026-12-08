@@ -1,8 +1,8 @@
 import {
   KnowledgeGraphConfigurationError,
   type GraphStorageProvider,
-} from '@knowledge-graph/contracts';
-import { createCommunityProvider } from '@knowledge-graph/provider-communities';
+} from '@caeher/knowledge-graph-contracts';
+import { createCommunityProvider } from '@caeher/knowledge-graph-provider-communities';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createKnowledgeGraph } from '../src/index.js';

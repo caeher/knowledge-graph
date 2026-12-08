@@ -1,4 +1,4 @@
-import type { EmbeddingNormalization } from '@knowledge-graph/contracts';
+import type { EmbeddingNormalization } from '@caeher/knowledge-graph-contracts';
 
 /**
  * Normaliza un vector de entrada y escribe el resultado en `target`.

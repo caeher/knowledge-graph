@@ -1,7 +1,7 @@
 import {
   KnowledgeGraphTimeoutError,
   type Provider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import { describe, expect, it, vi } from 'vitest';
 
 import {

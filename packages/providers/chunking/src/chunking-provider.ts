@@ -2,7 +2,7 @@ import type {
   EmbeddingProvider,
   ProcessingContext,
   Provider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type {
   ChunkDocumentInput,

@@ -8,7 +8,7 @@ import {
   type SerializationExportRequest,
   type SerializationImportRequest,
   type SerializationProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { ProviderRegistry } from './provider-registry-types.js';
 

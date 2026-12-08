@@ -2,7 +2,7 @@ import {
   KnowledgeGraphConfigurationError,
   KnowledgeGraphValidationError,
   type GraphStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createKnowledgeGraph, type KnowledgeGraph } from '../src/index.js';

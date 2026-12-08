@@ -3,7 +3,7 @@ import {
   KnowledgeGraphConfigurationError,
   KnowledgeGraphNotFoundError,
   KnowledgeGraphProviderError,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 export function mapOllamaEmbeddingHttpError(
   providerName: string,

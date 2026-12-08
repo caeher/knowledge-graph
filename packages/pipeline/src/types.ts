@@ -4,8 +4,8 @@ import type {
   ProcessingContext,
   ProviderKind,
   ProviderResolver,
-} from '@knowledge-graph/contracts';
-import type { EventBus } from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-contracts';
+import type { EventBus } from '@caeher/knowledge-graph-event-system';
 
 /** Ámbito de ejecución de una etapa respecto a los elementos de entrada. */
 export type StageScope = 'document' | 'chunk' | 'global';

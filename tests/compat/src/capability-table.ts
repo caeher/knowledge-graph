@@ -2,7 +2,7 @@ import {
   requireVectorStorageLimits,
   type Provider,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import {
   CACHES,
@@ -54,7 +54,7 @@ export function renderCapabilityTable(): string {
   return [
     '# Capacidades de los almacenamientos',
     '',
-    '<!-- Generado con `pnpm --filter @knowledge-graph/compat capabilities`. No editar. -->',
+    '<!-- Generado con `pnpm --filter @caeher/knowledge-graph-compat capabilities`. No editar. -->',
     '',
     'Tabla obtenida de lo que declara cada provider con sus opciones por defecto. SQLite se',
     'muestra en memoria; con un archivo también es `durable`.',

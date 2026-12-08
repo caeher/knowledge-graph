@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/integration-vue",
+  "name": "@caeher/knowledge-graph-integration-vue",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -28,11 +28,11 @@
     "vue": ">=3.2"
   },
   "dependencies": {
-    "@knowledge-graph/graph-view": "workspace:*",
-    "@knowledge-graph/interaction-controller": "workspace:*"
+    "@caeher/knowledge-graph-graph-view": "workspace:*",
+    "@caeher/knowledge-graph-interaction-controller": "workspace:*"
   },
   "devDependencies": {
-    "@knowledge-graph/integration-scenarios": "workspace:*",
+    "@caeher/knowledge-graph-integration-scenarios": "workspace:*",
     "@vue/server-renderer": "^3.5.47",
     "jsdom": "31.0.1",
     "typescript": "~5.9.3",

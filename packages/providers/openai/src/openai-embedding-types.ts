@@ -1,7 +1,7 @@
 import type {
   EmbeddingVectorSpace,
   SecretRef,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { FetchLike } from './openai-http.js';
 import type { PrepareEmbeddingTextOptions } from './embedding-text.js';

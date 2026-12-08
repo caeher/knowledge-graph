@@ -5,7 +5,7 @@ import {
   type ExtractEntitiesOptions,
   type ExtractEntitiesResult,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { EntityRuleDefinition } from './entity-rule-types.js';
 import { compileRule, extractRuleEntities } from './extract-rule-entities.js';

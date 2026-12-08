@@ -3,13 +3,16 @@ import 'server-only';
 import {
   exportSnapshotToJson,
   KnowledgeGraphValidationError,
-} from '@knowledge-graph/contracts';
-import type { KnowledgeGraph } from '@knowledge-graph/core';
-import { exportGexf, importGexf } from '@knowledge-graph/serializer-gexf';
+} from '@caeher/knowledge-graph-contracts';
+import type { KnowledgeGraph } from '@caeher/knowledge-graph';
+import {
+  exportGexf,
+  importGexf,
+} from '@caeher/knowledge-graph-serializer-gexf';
 import {
   exportGraphml,
   importGraphml,
-} from '@knowledge-graph/serializer-graphml';
+} from '@caeher/knowledge-graph-serializer-graphml';
 
 export const EXPORT_FORMATS = {
   json: { extension: 'json', mimeType: 'application/json' },

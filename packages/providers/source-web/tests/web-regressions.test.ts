@@ -1,7 +1,7 @@
 import type {
   SourceListingEntry,
   SourceProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { isAllowedByRobots, parseRobotsTxt } from '../src/robots.js';

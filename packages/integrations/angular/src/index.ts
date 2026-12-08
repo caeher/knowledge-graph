@@ -14,4 +14,4 @@ export type {
   InteractionController,
   InteractionState,
   SelectorEquals,
-} from '@knowledge-graph/interaction-controller';
+} from '@caeher/knowledge-graph-interaction-controller';

@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/e2e",
+  "name": "@caeher/knowledge-graph-e2e",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -9,15 +9,15 @@
     "test": "vitest run --typecheck -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/core": "workspace:*",
-    "@knowledge-graph/graph-model": "workspace:*",
-    "@knowledge-graph/provider-entities": "workspace:*",
-    "@knowledge-graph/provider-entity-resolution": "workspace:*",
-    "@knowledge-graph/provider-parser-markdown": "workspace:*",
-    "@knowledge-graph/provider-relationships": "workspace:*",
-    "@knowledge-graph/provider-source-filesystem": "workspace:*",
-    "@knowledge-graph/provider-tree-sitter": "workspace:*"
+    "@caeher/knowledge-graph-contracts": "workspace:*",
+    "@caeher/knowledge-graph": "workspace:*",
+    "@caeher/knowledge-graph-graph-model": "workspace:*",
+    "@caeher/knowledge-graph-provider-entities": "workspace:*",
+    "@caeher/knowledge-graph-provider-entity-resolution": "workspace:*",
+    "@caeher/knowledge-graph-provider-parser-markdown": "workspace:*",
+    "@caeher/knowledge-graph-provider-relationships": "workspace:*",
+    "@caeher/knowledge-graph-provider-source-filesystem": "workspace:*",
+    "@caeher/knowledge-graph-provider-tree-sitter": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",

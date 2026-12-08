@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/provider-parser-pdf",
+  "name": "@caeher/knowledge-graph-provider-parser-pdf",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -25,12 +25,12 @@
     "test": "vitest run --typecheck -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/graph-model": "workspace:*",
+    "@caeher/knowledge-graph-contracts": "workspace:*",
+    "@caeher/knowledge-graph-graph-model": "workspace:*",
     "pdfjs-dist": "^5.4.394"
   },
   "devDependencies": {
-    "@knowledge-graph/testing": "workspace:*",
+    "@caeher/knowledge-graph-testing": "workspace:*",
     "@types/pdfkit": "0.17.7",
     "pdf-lib": "^1.17.1",
     "pdfkit": "0.21.0",

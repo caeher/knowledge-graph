@@ -1,7 +1,7 @@
 import {
   createKnowledgeGraph,
   type KnowledgeGraph,
-} from '@knowledge-graph/core';
+} from '@caeher/knowledge-graph';
 
 /** Frameworks y los lenguajes en los que están escritos. */
 export async function createFrameworksGraph(): Promise<KnowledgeGraph> {

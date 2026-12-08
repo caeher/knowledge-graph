@@ -1,5 +1,5 @@
 /* global URL, Worker */
-import { createWorkerPool, runInWorker } from '@knowledge-graph/workers';
+import { createWorkerPool, runInWorker } from '@caeher/knowledge-graph-workers';
 
 import { analytics } from './providers.js';
 

@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/example-manual-graph",
+  "name": "@caeher/knowledge-graph-example-manual-graph",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "test": "vitest run -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/core": "workspace:*"
+    "@caeher/knowledge-graph": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",

@@ -4,7 +4,7 @@ import {
   KnowledgeGraphTimeoutError,
   type ProviderContext,
   type ProviderKind,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { expect, format } from './expect.js';
 import { KNOWN_CAPABILITIES } from './known-capabilities.js';

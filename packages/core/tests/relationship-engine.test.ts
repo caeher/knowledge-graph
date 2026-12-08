@@ -3,13 +3,13 @@ import type {
   ExtractRelationshipsResult,
   RelationshipMention,
   RelationshipProvider,
-} from '@knowledge-graph/contracts';
-import { createEventBus } from '@knowledge-graph/event-system';
+} from '@caeher/knowledge-graph-contracts';
+import { createEventBus } from '@caeher/knowledge-graph-event-system';
 import {
   asAnyStageDefinition,
   defineStage,
   runPipeline,
-} from '@knowledge-graph/pipeline';
+} from '@caeher/knowledge-graph-pipeline';
 import { expect, it } from 'vitest';
 
 import {

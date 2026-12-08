@@ -2,7 +2,7 @@ import {
   buildSectionsFromHeadings,
   type ParseDocumentInput,
   type ParseDocumentResult,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';

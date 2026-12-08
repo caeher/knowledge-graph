@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/compat",
+  "name": "@caeher/knowledge-graph-compat",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,20 +10,20 @@
     "capabilities": "vitest run -c vitest.config.ts tests/capabilities.test.ts -u"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/core": "workspace:*",
-    "@knowledge-graph/graph-model": "workspace:*",
-    "@knowledge-graph/provider-entities": "workspace:*",
-    "@knowledge-graph/provider-parser-markdown": "workspace:*",
-    "@knowledge-graph/provider-relationships": "workspace:*",
-    "@knowledge-graph/storage-chroma": "workspace:*",
-    "@knowledge-graph/storage-memory": "workspace:*",
-    "@knowledge-graph/storage-neo4j": "workspace:*",
-    "@knowledge-graph/storage-pgvector": "workspace:*",
-    "@knowledge-graph/storage-postgres": "workspace:*",
-    "@knowledge-graph/storage-qdrant": "workspace:*",
-    "@knowledge-graph/storage-redis": "workspace:*",
-    "@knowledge-graph/storage-sqlite": "workspace:*"
+    "@caeher/knowledge-graph-contracts": "workspace:*",
+    "@caeher/knowledge-graph": "workspace:*",
+    "@caeher/knowledge-graph-graph-model": "workspace:*",
+    "@caeher/knowledge-graph-provider-entities": "workspace:*",
+    "@caeher/knowledge-graph-provider-parser-markdown": "workspace:*",
+    "@caeher/knowledge-graph-provider-relationships": "workspace:*",
+    "@caeher/knowledge-graph-storage-chroma": "workspace:*",
+    "@caeher/knowledge-graph-storage-memory": "workspace:*",
+    "@caeher/knowledge-graph-storage-neo4j": "workspace:*",
+    "@caeher/knowledge-graph-storage-pgvector": "workspace:*",
+    "@caeher/knowledge-graph-storage-postgres": "workspace:*",
+    "@caeher/knowledge-graph-storage-qdrant": "workspace:*",
+    "@caeher/knowledge-graph-storage-redis": "workspace:*",
+    "@caeher/knowledge-graph-storage-sqlite": "workspace:*"
   },
   "devDependencies": {
     "@testcontainers/neo4j": "^11.10.0",

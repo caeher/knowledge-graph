@@ -1,5 +1,5 @@
-import { KnowledgeGraphProviderError } from '@knowledge-graph/contracts';
-import type { GraphSnapshot } from '@knowledge-graph/graph-model';
+import { KnowledgeGraphProviderError } from '@caeher/knowledge-graph-contracts';
+import type { GraphSnapshot } from '@caeher/knowledge-graph-graph-model';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { GET as getConfig, POST as setConfig } from '@/app/api/config/route';

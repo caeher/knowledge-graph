@@ -1,4 +1,4 @@
-# @knowledge-graph/provider-similarity
+# @caeher/knowledge-graph-provider-similarity
 
 Providers y utilidades de similitud reutilizables: coseno sobre vectores, Jaccard sobre
 tokens o n-gramas y BM25 sobre texto con índice incremental.
@@ -10,7 +10,7 @@ import {
   createBm25SimilarityProvider,
   createCosineSimilarityProvider,
   createJaccardSimilarityProvider,
-} from '@knowledge-graph/provider-similarity';
+} from '@caeher/knowledge-graph-provider-similarity';
 
 const cosine = createCosineSimilarityProvider();
 cosine.compare([1, 0], [0.6, 0.8]);

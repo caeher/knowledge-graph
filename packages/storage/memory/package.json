@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/storage-memory",
+  "name": "@caeher/knowledge-graph-storage-memory",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -25,12 +25,12 @@
     "test": "vitest run --typecheck -c vitest.config.ts"
   },
   "dependencies": {
-    "@knowledge-graph/contracts": "workspace:*",
-    "@knowledge-graph/memory-engine": "workspace:*"
+    "@caeher/knowledge-graph-contracts": "workspace:*",
+    "@caeher/knowledge-graph-memory-engine": "workspace:*"
   },
   "devDependencies": {
-    "@knowledge-graph/graph-model": "workspace:*",
-    "@knowledge-graph/testing": "workspace:*",
+    "@caeher/knowledge-graph-graph-model": "workspace:*",
+    "@caeher/knowledge-graph-testing": "workspace:*",
     "typescript": "~5.9.3",
     "vitest": "^4.0.14"
   }

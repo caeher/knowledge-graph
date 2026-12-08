@@ -1,8 +1,8 @@
 import type {
   ParsedDocument,
   SourceTextRange,
-} from '@knowledge-graph/contracts';
-import type { JsonObject } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { JsonObject } from '@caeher/knowledge-graph-graph-model';
 
 /** Clave en `metadata.frontmatter` con procedencia por bloque. */
 export const PARSED_BLOCK_PROVENANCE_KEY = 'blockProvenance';

@@ -5,6 +5,6 @@ Extrae con Tree-sitter los módulos, funciones y llamadas de un proyecto
 son más centrales.
 
 ```sh
-pnpm turbo run build --filter=@knowledge-graph/example-code-analysis
-pnpm --filter @knowledge-graph/example-code-analysis start
+pnpm turbo run build --filter=@caeher/knowledge-graph-example-code-analysis
+pnpm --filter @caeher/knowledge-graph-example-code-analysis start
 ```

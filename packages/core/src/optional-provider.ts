@@ -1,4 +1,4 @@
-import type { Provider, ProviderKind } from '@knowledge-graph/contracts';
+import type { Provider, ProviderKind } from '@caeher/knowledge-graph-contracts';
 
 import type { ProviderRegistry } from './provider-registry-types.js';
 

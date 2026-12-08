@@ -1,7 +1,7 @@
 import type {
   ParsedDocument,
   SourceTextRange,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import type { SemanticChunkingOptions } from './semantic-chunk-types.js';
 

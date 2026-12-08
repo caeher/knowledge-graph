@@ -10,8 +10,8 @@ import {
   type VectorFilter,
   type VectorMatch,
   type VectorStorageProvider,
-} from '@knowledge-graph/contracts';
-import type { JsonValue } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { JsonValue } from '@caeher/knowledge-graph-graph-model';
 
 import type { SemanticSearchDependencies } from './query-engine-context.js';
 

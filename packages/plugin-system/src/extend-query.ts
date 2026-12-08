@@ -1,4 +1,4 @@
-import type { FluentGraphQuery } from '@knowledge-graph/query-engine';
+import type { FluentGraphQuery } from '@caeher/knowledge-graph-query-engine';
 
 import type { QueryExtension } from './types.js';
 

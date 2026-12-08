@@ -1,7 +1,7 @@
 import {
   KnowledgeGraphConfigurationError,
   type ProcessingContext,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 import {
   applyKeywordFilters,
   canonicalizeTerm,
@@ -11,7 +11,7 @@ import {
   type ExtractKeywordsOptions,
   type ExtractKeywordsResult,
   type KeywordProvider,
-} from '@knowledge-graph/provider-keywords';
+} from '@caeher/knowledge-graph-provider-keywords';
 
 import { KgeHttpClient } from './kge-http-client.js';
 import { throwIfKgeAborted } from './kge-http-errors.js';

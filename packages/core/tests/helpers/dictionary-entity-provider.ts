@@ -2,7 +2,7 @@ import type {
   EntityExtractionType,
   EntityMention,
   EntityProvider,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 export interface DictionaryEntry {
   readonly canonical: string;

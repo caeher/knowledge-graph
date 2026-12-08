@@ -8,6 +8,6 @@ Los embeddings son los de prueba, que no necesitan red y solo reconocen textos i
 buscar por significado, cambia `embedding` por un provider real, por ejemplo el de Ollama.
 
 ```sh
-pnpm turbo run build --filter=@knowledge-graph/example-graphrag
-pnpm --filter @knowledge-graph/example-graphrag start
+pnpm turbo run build --filter=@caeher/knowledge-graph-example-graphrag
+pnpm --filter @caeher/knowledge-graph-example-graphrag start
 ```

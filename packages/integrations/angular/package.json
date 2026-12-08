@@ -1,5 +1,5 @@
 {
-  "name": "@knowledge-graph/integration-angular",
+  "name": "@caeher/knowledge-graph-integration-angular",
   "version": "0.0.0",
   "private": false,
   "license": "MIT",
@@ -31,8 +31,8 @@
     "rxjs": "^7.4.0"
   },
   "dependencies": {
-    "@knowledge-graph/graph-view": "workspace:*",
-    "@knowledge-graph/interaction-controller": "workspace:*"
+    "@caeher/knowledge-graph-graph-view": "workspace:*",
+    "@caeher/knowledge-graph-interaction-controller": "workspace:*"
   },
   "devDependencies": {
     "@angular/common": "^21.0.0",
@@ -40,8 +40,8 @@
     "@angular/core": "^21.0.0",
     "@angular/platform-browser": "^21.0.0",
     "@angular/platform-server": "^21.0.0",
-    "@knowledge-graph/graph-model": "workspace:*",
-    "@knowledge-graph/integration-scenarios": "workspace:*",
+    "@caeher/knowledge-graph-graph-model": "workspace:*",
+    "@caeher/knowledge-graph-integration-scenarios": "workspace:*",
     "jsdom": "31.0.1",
     "rxjs": "^7.8.2",
     "typescript": "~5.9.3",

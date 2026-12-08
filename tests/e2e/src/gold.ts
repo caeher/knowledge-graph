@@ -1,4 +1,4 @@
-import type { EntityResolutionEvaluationPair } from '@knowledge-graph/provider-entity-resolution';
+import type { EntityResolutionEvaluationPair } from '@caeher/knowledge-graph-provider-entity-resolution';
 
 export const ENTITY_NODE_TYPES = [
   'person',

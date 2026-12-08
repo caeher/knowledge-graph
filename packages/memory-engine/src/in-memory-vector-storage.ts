@@ -20,8 +20,8 @@ import {
   type VectorStoragePage,
   type VectorStorageProvider,
   type VectorStoredRecord,
-} from '@knowledge-graph/contracts';
-import type { JsonObject } from '@knowledge-graph/graph-model';
+} from '@caeher/knowledge-graph-contracts';
+import type { JsonObject } from '@caeher/knowledge-graph-graph-model';
 
 import { pageById, sortIds } from './listing.js';
 import { normalizeToNumberArray } from './vector-normalize.js';

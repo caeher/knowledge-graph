@@ -11,7 +11,7 @@ import {
   type ProcessingContext,
   type ProviderContext,
   type ProviderHealthCheckResult,
-} from '@knowledge-graph/contracts';
+} from '@caeher/knowledge-graph-contracts';
 
 import { prepareEmbeddingText } from './embedding-text.js';
 import { createTransformersJsEmbeddingRuntime } from './create-transformers-js-runtime.js';

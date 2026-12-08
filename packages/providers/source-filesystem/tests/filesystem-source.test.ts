@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import type { ProcessingContext } from '@knowledge-graph/contracts';
-import { createKnowledgeGraph } from '@knowledge-graph/core';
+import type { ProcessingContext } from '@caeher/knowledge-graph-contracts';
+import { createKnowledgeGraph } from '@caeher/knowledge-graph';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createFilesystemSourceProvider } from '../src/index.js';
