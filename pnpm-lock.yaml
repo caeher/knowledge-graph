@@ -1119,6 +1119,34 @@ importers:
         specifier: ^4.0.14
         version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(yaml@2.9.1))
 
+  packages/storage/neo4j:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../../graph-model
+      neo4j-driver:
+        specifier: ^5.28.1
+        version: 5.28.3
+    devDependencies:
+      '@knowledge-graph/testing':
+        specifier: workspace:*
+        version: link:../../testing
+      '@testcontainers/neo4j':
+        specifier: ^11.10.0
+        version: 11.14.0(bare-buffer@3.7.4)
+      '@types/node':
+        specifier: ^22.19.0
+        version: 22.20.7
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7)(yaml@2.9.1))
+
   packages/storage/postgres:
     dependencies:
       '@knowledge-graph/contracts':
@@ -1803,6 +1831,9 @@ packages:
     peerDependencies:
       svelte: ^5.46.4
       vite: ^8.0.0-beta.7 || ^8.0.0
+
+  '@testcontainers/neo4j@11.14.0':
+    resolution: {integrity: sha512-kAUc/n1jzXp2fUvcd67VayvZB/dovszf7gJemlfNEb2LvcJFr8vnf4Iqi98R46hsIw8JgZ3GQRRFhlr5EPrfuA==}
 
   '@testcontainers/postgresql@11.14.0':
     resolution: {integrity: sha512-wYbJn8GRTj8qfqzfVubxioYWlHJU/ImIjuzPwyy9C5Qfo6g3GLduPZAj+BifvqTZjgT3gd4gFVLCPhBji7dc1w==}
@@ -3091,6 +3122,15 @@ packages:
   natural-compare@1.4.0:
     resolution: {integrity: sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==}
 
+  neo4j-driver-bolt-connection@5.28.3:
+    resolution: {integrity: sha512-wqHBYcU0FVRDmdsoZ+Fk0S/InYmu9/4BT6fPYh45Jimg/J7vQBUcdkiHGU7nop7HRb1ZgJmL305mJb6g5Bv35Q==}
+
+  neo4j-driver-core@5.28.3:
+    resolution: {integrity: sha512-Jk+hAmjFmO5YzVH/U7FyKXigot9zmIfLz6SZQy0xfr4zfTE/S8fOYFOGqKQTHBE86HHOWH2RbTslbxIb+XtU2g==}
+
+  neo4j-driver@5.28.3:
+    resolution: {integrity: sha512-k7c0wEh3HoONv1v5AyLp9/BDAbYHJhz2TZvzWstSEU3g3suQcXmKEaYBfrK2UMzxcy3bCT0DrnfRbzsOW5G/Ag==}
+
   normalize-path@3.0.0:
     resolution: {integrity: sha512-6eZs5Ls3WtCisHWp9S2GUy8dqkpGi4BVSz3GaqiE6ezub0512ESztXUwUB6C6IKbQkY2Pnb/mD4WYojCRwcwLA==}
     engines: {node: '>=0.10.0'}
@@ -4311,6 +4351,15 @@ snapshots:
       svelte: 5.60.2(@typescript-eslint/types@8.74.0)
       vite: 8.4.1(@types/node@26.6.11)(yaml@2.9.1)
       vitefu: 1.1.4(vite@8.4.1(@types/node@26.6.11)(yaml@2.9.1))
+
+  '@testcontainers/neo4j@11.14.0(bare-buffer@3.7.4)':
+    dependencies:
+      testcontainers: 11.14.0(bare-buffer@3.7.4)
+    transitivePeerDependencies:
+      - bare-abort-controller
+      - bare-buffer
+      - react-native-b4a
+      - supports-color
 
   '@testcontainers/postgresql@11.14.0(bare-buffer@3.7.4)':
     dependencies:
@@ -5823,6 +5872,20 @@ snapshots:
     optional: true
 
   natural-compare@1.4.0: {}
+
+  neo4j-driver-bolt-connection@5.28.3:
+    dependencies:
+      buffer: 6.0.3
+      neo4j-driver-core: 5.28.3
+      string_decoder: 1.4.0
+
+  neo4j-driver-core@5.28.3: {}
+
+  neo4j-driver@5.28.3:
+    dependencies:
+      neo4j-driver-bolt-connection: 5.28.3
+      neo4j-driver-core: 5.28.3
+      rxjs: 7.8.2
 
   normalize-path@3.0.0: {}
 

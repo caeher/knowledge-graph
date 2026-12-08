@@ -5,3 +5,4 @@ coverage/
 *.tsbuildinfo
 .tooling-fixtures/
 .postgres-url
+.neo4j-url
