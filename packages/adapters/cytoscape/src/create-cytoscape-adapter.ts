@@ -103,6 +103,13 @@ export function createCytoscapeAdapter(
     }
   };
 
+  const fit = (): void => {
+    if (autoFit && cy.nodes('.kg-node').nonempty()) {
+      move(() => {
+        cy.fit(undefined, FIT_PADDING);
+      });
+    }
+  };
   const element = (key: string) => cy.getElementById(key);
   const communities = (view: GraphView): readonly GraphViewCommunity[] =>
     compound ? view.elements.communities : [];
@@ -223,11 +230,7 @@ export function createCytoscapeAdapter(
           .remove();
         syncEdges(view, new Set(diff.edgesRestyled));
       });
-      if (autoFit && view.elements.nodes.length > 0) {
-        move(() => {
-          cy.fit(undefined, FIT_PADDING);
-        });
-      }
+      fit();
     },
     highlight(next, changed) {
       highlight = next;
@@ -318,6 +321,7 @@ export function createCytoscapeAdapter(
       cy.on('mouseout', '.kg-node', onOut);
       cy.on('dragfree', '.kg-node', onDrag);
       cy.on('viewport', onViewport);
+      cy.on('resize', fit);
       return () => {
         cy.off('tap', '.kg-node', onTapNode);
         cy.off('tap', onTap);
@@ -325,6 +329,7 @@ export function createCytoscapeAdapter(
         cy.off('mouseout', '.kg-node', onOut);
         cy.off('dragfree', '.kg-node', onDrag);
         cy.off('viewport', onViewport);
+        cy.off('resize', fit);
         emitViewport.cancel();
       };
     },

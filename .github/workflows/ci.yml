@@ -37,3 +37,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
+      - if: matrix.os == 'ubuntu-latest'
+        run: pnpm --filter @knowledge-graph/playground exec playwright install --with-deps chromium
+      - if: matrix.os == 'ubuntu-latest'
+        run: pnpm turbo run test:e2e

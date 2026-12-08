@@ -1,15 +1,22 @@
 import {
   startLayoutSimulation,
+  type GraphLayout,
+  type LayoutProvider,
   type LayoutSimulation,
   type ProcessingContext,
 } from '@knowledge-graph/contracts';
 import type { GraphSnapshot } from '@knowledge-graph/graph-model';
 import type { InteractionPositions } from '@knowledge-graph/interaction-controller';
+import { createBasicLayoutProvider } from '@knowledge-graph/layout-basic';
+import { createD3ForceLayout } from '@knowledge-graph/layout-d3-force';
 import { createForceAtlas2Layout } from '@knowledge-graph/layout-force-atlas2';
+import { createFruchtermanReingoldLayout } from '@knowledge-graph/layout-fruchterman-reingold';
+
+import type { ViewSettings } from './view-settings';
 
 const noop = (): void => undefined;
 
-export function browserContext(): ProcessingContext {
+function browserContext(): ProcessingContext {
   return {
     signal: new AbortController().signal,
     workspace: { root: 'playground' },
@@ -18,49 +25,91 @@ export function browserContext(): ProcessingContext {
   };
 }
 
-/** Coloca los nodos nuevos y apenas mueve los que ya tenían sitio. */
+export interface StartLayoutOptions {
+  readonly settings: Pick<ViewSettings, 'layout' | 'spacing' | 'nodeSize'>;
+  /** Con posiciones previas solo se buscan sitio los nodos nuevos. */
+  readonly previous?: InteractionPositions | undefined;
+  readonly onPositions: (positions: InteractionPositions) => void;
+}
+
+function toPrevious({ nodes }: InteractionPositions): GraphLayout {
+  return {
+    algorithm: 'previous',
+    positions: nodes,
+    bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },
+    parameters: {},
+  };
+}
+
 export function startLayout(
   snapshot: GraphSnapshot,
-  previous: InteractionPositions,
-  onPositions: (positions: InteractionPositions) => void,
+  { settings, previous, onPositions }: StartLayoutOptions,
 ): LayoutSimulation {
-  const known = Object.keys(previous.nodes).length > 0;
-  const community = new Map(
+  const communities = new Map(
     snapshot.communities.flatMap(({ id, memberNodeIds }) =>
       memberNodeIds.map((nodeId) => [nodeId, id] as const),
     ),
   );
-  return startLayoutSimulation(
-    createForceAtlas2Layout(),
-    {
-      nodes: snapshot.nodes.map(({ id }) => ({
-        id,
-        size: 16,
-        community: community.get(id),
-      })),
-      edges: snapshot.edges,
-      options: {
-        seed: 7,
-        spacing: 70,
-        communityStrength: 0.3,
-        incremental: known,
-      },
-      ...(known
-        ? {
-            previous: {
-              algorithm: 'force-atlas2',
-              positions: previous.nodes,
-              bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },
-              parameters: {},
-            },
-          }
-        : {}),
-    },
-    browserContext(),
-    {
+  const incremental =
+    previous !== undefined &&
+    snapshot.nodes.some(({ id }) => previous.nodes[id] !== undefined);
+  const graph = {
+    nodes: snapshot.nodes.map(({ id }) => ({
+      id,
+      size: settings.nodeSize,
+      community: communities.get(id),
+    })),
+    edges: snapshot.edges,
+    ...(incremental ? { previous: toPrevious(previous) } : {}),
+  };
+  const { spacing } = settings;
+  const run = <TOptions extends object>(
+    provider: LayoutProvider<typeof graph & { options: TOptions }>,
+    options: TOptions,
+  ): LayoutSimulation =>
+    startLayoutSimulation(provider, { ...graph, options }, browserContext(), {
       onProgress: ({ layout }) => {
         onPositions({ nodes: layout.positions });
       },
-    },
-  );
+    });
+  const force = { seed: 7, spacing, communityStrength: 0.3, incremental };
+  switch (settings.layout) {
+    case 'force-atlas2':
+      return run(createForceAtlas2Layout(), force);
+    case 'd3-force':
+      return run(createD3ForceLayout(), force);
+    case 'fruchterman-reingold':
+      return run(createFruchtermanReingoldLayout(), force);
+    case 'hierarchical':
+    case 'radial':
+    case 'circular':
+      return startLayoutSimulation(
+        createBasicLayoutProvider(),
+        {
+          ...graph,
+          algorithm: settings.layout,
+          // Estos algoritmos reparten el sitio: no tiene sentido conservar el anterior.
+          previous: undefined,
+          options: {
+            spacing,
+            nodeGap: spacing,
+            layerGap: spacing * 1.5,
+            radius:
+              settings.layout === 'radial'
+                ? spacing * 2
+                : (spacing * graph.nodes.length) / (2 * Math.PI),
+          },
+        } as never,
+        browserContext(),
+        {
+          onProgress: ({ layout }) => {
+            onPositions({ nodes: layout.positions });
+          },
+        },
+      );
+    default: {
+      const _exhaustive: never = settings.layout;
+      return _exhaustive;
+    }
+  }
 }

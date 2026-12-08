@@ -97,3 +97,11 @@ export interface NodeDetails {
     readonly fragment: string;
   }[];
 }
+
+export interface SearchResponse {
+  readonly results: readonly {
+    readonly nodeId: string;
+    readonly label: string;
+    readonly excerpt: string;
+  }[];
+}

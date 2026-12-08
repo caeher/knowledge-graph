@@ -1,4 +1,13 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+'use client';
+
+import {
+  cloneElement,
+  useId,
+  type ButtonHTMLAttributes,
+  type HTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 
 import type { ApiProblem } from '@/lib/api-types';
 
@@ -23,23 +32,32 @@ export function Button({
   );
 }
 
+/** Etiqueta un único control y le asocia su ayuda. */
 export function Field({
   label,
   hint,
   children,
 }: {
   label: string;
-  hint?: ReactNode;
-  children: ReactNode;
+  hint?: string | undefined;
+  children: ReactElement<HTMLAttributes<HTMLElement>>;
 }) {
+  const id = useId();
   return (
-    <label className="block space-y-1 text-sm">
-      <span className="font-medium">{label}</span>
-      {children}
+    <div className="space-y-1 text-sm">
+      <label htmlFor={id} className="block font-medium">
+        {label}
+      </label>
+      {cloneElement(children, {
+        id,
+        ...(hint === undefined ? {} : { 'aria-describedby': `${id}-hint` }),
+      })}
       {hint !== undefined && (
-        <span className="block text-xs text-muted">{hint}</span>
+        <p id={`${id}-hint`} className="text-xs text-muted">
+          {hint}
+        </p>
       )}
-    </label>
+    </div>
   );
 }
 

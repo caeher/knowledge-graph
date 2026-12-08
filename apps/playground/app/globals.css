@@ -13,6 +13,19 @@
   --danger: #b3261e;
 }
 
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #12161f;
+  --panel: #1a202c;
+  --hover: #29313f;
+  --line: #36404f;
+  --ink: #e8ebf1;
+  --muted: #a2acbd;
+  --accent: #8ab0ff;
+  --on-accent: #0f1726;
+  --danger: #ff9c93;
+}
+
 @theme inline {
   --color-canvas: var(--canvas);
   --color-panel: var(--panel);

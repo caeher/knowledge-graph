@@ -425,6 +425,11 @@ export function createD3Adapter(options: D3AdapterOptions): D3Adapter {
     };
 
     surfaceSize = () => surface.getBoundingClientRect();
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(fit);
+    observer?.observe(surface);
 
     let hovered: string | null = null;
     let dragged: D3GraphNode | undefined;
@@ -492,6 +497,7 @@ export function createD3Adapter(options: D3AdapterOptions): D3Adapter {
     bindings.add(() => {
       moveSurface = undefined;
       surfaceSize = undefined;
+      observer?.disconnect();
       selection.on(NAMESPACE, null).on('.zoom', null).on('.drag', null);
     });
     if (pendingViewport === undefined) {

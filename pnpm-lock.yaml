@@ -44,6 +44,18 @@ importers:
       '@knowledge-graph/adapter-cytoscape':
         specifier: workspace:*
         version: link:../../packages/adapters/cytoscape
+      '@knowledge-graph/adapter-d3':
+        specifier: workspace:*
+        version: link:../../packages/adapters/d3
+      '@knowledge-graph/adapter-graphology':
+        specifier: workspace:*
+        version: link:../../packages/adapters/graphology
+      '@knowledge-graph/adapter-sigma':
+        specifier: workspace:*
+        version: link:../../packages/adapters/sigma
+      '@knowledge-graph/adapter-three':
+        specifier: workspace:*
+        version: link:../../packages/adapters/three
       '@knowledge-graph/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -59,9 +71,18 @@ importers:
       '@knowledge-graph/interaction-controller':
         specifier: workspace:*
         version: link:../../packages/interaction-controller
+      '@knowledge-graph/layout-basic':
+        specifier: workspace:*
+        version: link:../../packages/layouts/basic
+      '@knowledge-graph/layout-d3-force':
+        specifier: workspace:*
+        version: link:../../packages/layouts/d3-force
       '@knowledge-graph/layout-force-atlas2':
         specifier: workspace:*
         version: link:../../packages/layouts/force-atlas2
+      '@knowledge-graph/layout-fruchterman-reingold':
+        specifier: workspace:*
+        version: link:../../packages/layouts/fruchterman-reingold
       '@knowledge-graph/provider-analytics':
         specifier: workspace:*
         version: link:../../packages/providers/analytics
@@ -128,9 +149,24 @@ importers:
       '@knowledge-graph/storage-sqlite':
         specifier: workspace:*
         version: link:../../packages/storage/sqlite
+      '@sigma/edge-curve':
+        specifier: ^3.1.0
+        version: 3.1.0(sigma@3.0.3(graphology-types@0.24.8))
       cytoscape:
         specifier: ^3.33.0
         version: 3.35.0
+      d3-drag:
+        specifier: ^3.0.1
+        version: 3.0.1
+      d3-selection:
+        specifier: ^3.0.1
+        version: 3.0.1
+      d3-zoom:
+        specifier: ^3.0.1
+        version: 3.0.1
+      graphology:
+        specifier: ^0.26.0
+        version: 0.26.0(graphology-types@0.24.8)
       next:
         specifier: ^16.5.1
         version: 16.5.1(@playwright/test@1.64.0)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -143,6 +179,12 @@ importers:
       server-only:
         specifier: ^0.0.1
         version: 0.0.1
+      sigma:
+        specifier: ^3.0.3
+        version: 3.0.3(graphology-types@0.24.8)
+      three:
+        specifier: ^0.187.0
+        version: 0.187.0
     devDependencies:
       '@playwright/test':
         specifier: 1.64.0
@@ -150,6 +192,15 @@ importers:
       '@tailwindcss/postcss':
         specifier: ^4.3.5
         version: 4.3.5
+      '@types/d3-drag':
+        specifier: ^3.0.7
+        version: 3.0.7
+      '@types/d3-selection':
+        specifier: ^3.0.14
+        version: 3.0.14
+      '@types/d3-zoom':
+        specifier: ^3.0.9
+        version: 3.0.9
       '@types/node':
         specifier: ^22.19.0
         version: 22.20.7
@@ -159,6 +210,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.3)
+      '@types/three':
+        specifier: ^0.187.0
+        version: 0.187.0
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
