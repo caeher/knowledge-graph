@@ -121,4 +121,12 @@ hace fallar `pnpm lint`. Los alias personalizados de TypeScript y los nombres de
 módulo calculados no se resuelven: usar imports de workspace explícitos para las
 dependencias entre paquetes.
 
+La regla `architecture/public-api` se aplica a `apps` y `examples`: solo pueden importar
+las rutas que cada paquete declara en `exports`.
+
+## Playground
+
+[`apps/playground`](apps/playground/README.md) permite crear, importar y explorar un grafo sin
+claves ni servicios: `pnpm build` y `pnpm --filter @knowledge-graph/playground dev`.
+
 La publicación en npm, las releases y el changelog quedan fuera de esta base.

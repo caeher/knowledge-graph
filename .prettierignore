@@ -3,5 +3,9 @@ node_modules/
 dist/
 coverage/
 .turbo/
+.next/
+next-env.d.ts
+test-results/
+playwright-report/
 .tooling-fixtures/
 docs/storage-capabilities.md
