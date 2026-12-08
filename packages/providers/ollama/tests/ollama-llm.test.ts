@@ -4,7 +4,7 @@ import {
   type ProcessingContext,
   type ProviderContext,
 } from '@knowledge-graph/contracts';
-import { defineLlmConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createOllamaLlmProvider } from '../src/create-ollama-llm-provider.js';
@@ -53,28 +53,18 @@ const providerContext: ProviderContext = {
   },
 };
 
-defineLlmConformanceSuite({
-  suiteName: 'Ollama LlmProvider',
-  factory: {
-    async create() {
-      conformanceServer = await startOllamaConformanceServer();
-      return {
-        provider: createOllamaLlmProvider({
-          baseUrl: conformanceServer.origin,
-          defaultModel: 'default-model',
-        }),
-        observability: {
-          get observedModels(): readonly string[] {
-            return observedOllamaModels;
-          },
-          reset() {
-            observedOllamaModels.length = 0;
-          },
-        },
-      };
-    },
+testProvider(
+  'llm',
+  async () => {
+    observedOllamaModels.length = 0;
+    conformanceServer = await startOllamaConformanceServer();
+    return createOllamaLlmProvider({
+      baseUrl: conformanceServer.origin,
+      defaultModel: 'default-model',
+    });
   },
-});
+  { name: 'Ollama LlmProvider', observedModels: () => observedOllamaModels },
+);
 
 describe('createOllamaLlmProvider', () => {
   it('rechaza un modelo que no está en /api/tags', async () => {

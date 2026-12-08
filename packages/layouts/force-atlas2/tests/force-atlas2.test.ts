@@ -3,8 +3,8 @@ import { createRandom } from '@knowledge-graph/layout-force-core';
 import {
   createClusteredLayoutInput,
   createTestProcessingContext,
-  defineLayoutConformanceSuite,
 } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 import { describe, expect, it } from 'vitest';
 
 import { BarnesHutTree } from '../src/barnes-hut.js';
@@ -12,8 +12,7 @@ import { createForceAtlas2Layout } from '../src/index.js';
 
 const ctx = createTestProcessingContext('force-atlas2');
 
-defineLayoutConformanceSuite({
-  create: () => createForceAtlas2Layout(),
+testProvider('layout', () => createForceAtlas2Layout(), {
   input: (base) => ({ ...base, options: { spacing: 60, iterations: 80 } }),
   maxDrift: 6,
 });

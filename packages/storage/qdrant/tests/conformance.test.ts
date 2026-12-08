@@ -1,4 +1,4 @@
-import { defineVectorStorageConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 import { describe, inject } from 'vitest';
 
 import { createQdrantStorage } from '../src/index.js';
@@ -9,11 +9,10 @@ const url = inject('qdrantUrl');
 describe.skipIf(url === '')('qdrant', () => {
   for (const workspaceIsolation of ['payload', 'collection'] as const) {
     const prefix = `kgt-${crypto.randomUUID()}`;
-    defineVectorStorageConformanceSuite({
-      suiteName: `qdrant storage (${workspaceIsolation})`,
-      factory: {
-        create: () => createQdrantStorage({ url, prefix, workspaceIsolation }),
-      },
-    });
+    testProvider(
+      'vector-storage',
+      () => createQdrantStorage({ url, prefix, workspaceIsolation }),
+      { name: `qdrant storage (${workspaceIsolation})` },
+    );
   }
 });

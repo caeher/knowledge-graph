@@ -2,23 +2,21 @@ import type { GraphLayout, LayoutGraphNode } from '@knowledge-graph/contracts';
 import {
   createClusteredLayoutInput,
   createTestProcessingContext,
-  defineLayoutConformanceSuite,
 } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 import { describe, expect, it } from 'vitest';
 
 import { createD3ForceLayout } from '../src/index.js';
 
 const ctx = createTestProcessingContext('d3-force');
 
-defineLayoutConformanceSuite({
-  create: () => createD3ForceLayout(),
+testProvider('layout', () => createD3ForceLayout(), {
   input: (base) => ({ ...base, options: { spacing: 60, iterations: 80 } }),
   maxDrift: 6,
 });
 
-defineLayoutConformanceSuite({
-  suiteName: 'conformidad en 3D',
-  create: () => createD3ForceLayout(),
+testProvider('layout', () => createD3ForceLayout(), {
+  name: 'conformidad en 3D',
   input: (base) => ({
     ...base,
     options: { spacing: 60, iterations: 80, dimensions: 3 as const },

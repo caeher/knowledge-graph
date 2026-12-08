@@ -1,10 +1,7 @@
-import { defineGraphStorageConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 
 import { createInMemoryGraphStorage } from '../src/index.js';
 
-defineGraphStorageConformanceSuite({
-  suiteName: 'in-memory graph storage',
-  factory: {
-    create: () => createInMemoryGraphStorage(),
-  },
+testProvider('graph-storage', () => createInMemoryGraphStorage(), {
+  name: 'in-memory graph storage',
 });

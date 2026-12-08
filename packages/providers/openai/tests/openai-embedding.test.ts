@@ -3,7 +3,7 @@ import {
   KnowledgeGraphValidationError,
   type ProcessingContext,
 } from '@knowledge-graph/contracts';
-import { defineEmbeddingConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createOpenAiCompatibleEmbeddingProvider } from '../src/create-openai-embedding-provider.js';
@@ -12,7 +12,6 @@ import {
   OPENAI_EMBEDDING_QUERY_PREFIX,
   OPENAI_EMBEDDING_TEST_DIMENSIONS,
   observedOpenAiEmbeddingKinds,
-  observedOpenAiEmbeddingModels,
   startOpenAiEmbeddingConformanceServer,
 } from './openai-embedding-conformance-server.js';
 import type { TestHttpServer } from './test-http-server.js';
@@ -53,26 +52,18 @@ function createTestEmbeddingProvider(origin: string) {
   });
 }
 
-defineEmbeddingConformanceSuite({
-  suiteName: 'OpenAI-compatible EmbeddingProvider',
-  factory: {
-    async create() {
-      conformanceServer = await startOpenAiEmbeddingConformanceServer();
-      return {
-        provider: createTestEmbeddingProvider(conformanceServer.origin),
-        observability: {
-          get observedKinds(): readonly ('document' | 'query')[] {
-            return observedOpenAiEmbeddingKinds;
-          },
-          reset() {
-            observedOpenAiEmbeddingKinds.length = 0;
-            observedOpenAiEmbeddingModels.length = 0;
-          },
-        },
-      };
-    },
+testProvider(
+  'embedding',
+  async () => {
+    observedOpenAiEmbeddingKinds.length = 0;
+    conformanceServer = await startOpenAiEmbeddingConformanceServer();
+    return createTestEmbeddingProvider(conformanceServer.origin);
   },
-});
+  {
+    name: 'OpenAI-compatible EmbeddingProvider',
+    observedKinds: () => observedOpenAiEmbeddingKinds,
+  },
+);
 
 describe('createOpenAiCompatibleEmbeddingProvider', () => {
   it('falla si el texto supera maxCharacters y la política es fail', async () => {

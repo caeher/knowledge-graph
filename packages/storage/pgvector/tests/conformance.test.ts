@@ -1,15 +1,11 @@
-import { defineVectorStorageConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 import { describe } from 'vitest';
 
 import {
   createPgVectorStorage,
   type PgVectorIndexOptions,
 } from '../src/index.js';
-import {
-  disposeStorage,
-  loadPgVectorTestConfig,
-  uniqueSchema,
-} from './helpers.js';
+import { loadPgVectorTestConfig, uniqueSchema } from './helpers.js';
 
 const config = loadPgVectorTestConfig();
 const variants: readonly [
@@ -27,18 +23,16 @@ const variants: readonly [
 describe.skipIf(config.skip)('pgvector', () => {
   for (const [name, index, columnType] of variants) {
     const schema = uniqueSchema('kgvec');
-    defineVectorStorageConformanceSuite({
-      suiteName: `pgvector storage (${name})`,
-      factory: {
-        create: () =>
-          createPgVectorStorage({
-            poolConfig: { connectionString: config.url, max: 4 },
-            schema,
-            index,
-            columnType,
-          }),
-        dispose: disposeStorage,
-      },
-    });
+    testProvider(
+      'vector-storage',
+      () =>
+        createPgVectorStorage({
+          poolConfig: { connectionString: config.url, max: 4 },
+          schema,
+          index,
+          columnType,
+        }),
+      { name: `pgvector storage (${name})` },
+    );
   }
 });

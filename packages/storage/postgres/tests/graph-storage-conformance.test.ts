@@ -1,12 +1,8 @@
-import { defineGraphStorageConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 import { describe, it } from 'vitest';
 
 import { createPostgresGraphStorage } from '../src/index.js';
-import {
-  disposePostgresStorage,
-  loadPostgresTestConfig,
-  uniqueSchema,
-} from './helpers.js';
+import { loadPostgresTestConfig, uniqueSchema } from './helpers.js';
 
 const config = loadPostgresTestConfig();
 
@@ -19,17 +15,13 @@ if (config.skip || config.url === undefined) {
 } else {
   const connectionString = config.url;
   const schema = uniqueSchema('kgconf');
-  defineGraphStorageConformanceSuite({
-    suiteName: 'postgres graph storage',
-    factory: {
-      create: () =>
-        createPostgresGraphStorage({
-          poolConfig: { connectionString, max: 4 },
-          schema,
-        }),
-      dispose: async (provider) => {
-        await disposePostgresStorage(provider);
-      },
-    },
-  });
+  testProvider(
+    'graph-storage',
+    () =>
+      createPostgresGraphStorage({
+        poolConfig: { connectionString, max: 4 },
+        schema,
+      }),
+    { name: 'postgres graph storage' },
+  );
 }

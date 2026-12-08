@@ -1,32 +1,21 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { defineGraphStorageConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 
 import { createSqliteGraphStorage } from '../src/index.js';
-import { disposeSqliteStorage } from './helpers.js';
 
-defineGraphStorageConformanceSuite({
-  suiteName: 'sqlite graph storage (memory)',
-  factory: {
-    create: () => createSqliteGraphStorage(),
-    dispose: async (provider) => {
-      await disposeSqliteStorage(provider);
-    },
-  },
+testProvider('graph-storage', () => createSqliteGraphStorage(), {
+  name: 'sqlite graph storage (memory)',
 });
 
-defineGraphStorageConformanceSuite({
-  suiteName: 'sqlite graph storage (file)',
-  factory: {
-    create: () => {
-      const directory = mkdtempSync(join(tmpdir(), 'kg-sqlite-'));
-      return createSqliteGraphStorage({
-        path: join(directory, 'graph.db'),
-      });
-    },
-    dispose: async (provider) => {
-      await disposeSqliteStorage(provider);
-    },
+testProvider(
+  'graph-storage',
+  () => {
+    const directory = mkdtempSync(join(tmpdir(), 'kg-sqlite-'));
+    return createSqliteGraphStorage({
+      path: join(directory, 'graph.db'),
+    });
   },
-});
+  { name: 'sqlite graph storage (file)' },
+);

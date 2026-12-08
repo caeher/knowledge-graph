@@ -2,7 +2,7 @@ import {
   KnowledgeGraphValidationError,
   type ProcessingContext,
 } from '@knowledge-graph/contracts';
-import { defineEmbeddingConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createOllamaEmbeddingProvider } from '../src/create-ollama-embedding-provider.js';
@@ -36,35 +36,28 @@ const testContext: ProcessingContext = {
   },
 };
 
-defineEmbeddingConformanceSuite({
-  suiteName: 'Ollama EmbeddingProvider',
-  factory: {
-    async create() {
-      conformanceServer = await startOllamaEmbeddingConformanceServer();
-      return {
-        provider: createOllamaEmbeddingProvider({
-          baseUrl: conformanceServer.origin,
-          defaultModel: 'nomic-embed-text',
-          documentPrefix: OLLAMA_EMBEDDING_DOCUMENT_PREFIX,
-          queryPrefix: OLLAMA_EMBEDDING_QUERY_PREFIX,
-          embeddingVectorSpace: {
-            model: 'nomic-embed-text',
-            dimensions: OLLAMA_EMBEDDING_TEST_DIMENSIONS,
-            normalization: 'none',
-          },
-        }),
-        observability: {
-          get observedKinds(): readonly ('document' | 'query')[] {
-            return observedOllamaEmbeddingKinds;
-          },
-          reset() {
-            observedOllamaEmbeddingKinds.length = 0;
-          },
-        },
-      };
-    },
+testProvider(
+  'embedding',
+  async () => {
+    observedOllamaEmbeddingKinds.length = 0;
+    conformanceServer = await startOllamaEmbeddingConformanceServer();
+    return createOllamaEmbeddingProvider({
+      baseUrl: conformanceServer.origin,
+      defaultModel: 'nomic-embed-text',
+      documentPrefix: OLLAMA_EMBEDDING_DOCUMENT_PREFIX,
+      queryPrefix: OLLAMA_EMBEDDING_QUERY_PREFIX,
+      embeddingVectorSpace: {
+        model: 'nomic-embed-text',
+        dimensions: OLLAMA_EMBEDDING_TEST_DIMENSIONS,
+        normalization: 'none',
+      },
+    });
   },
-});
+  {
+    name: 'Ollama EmbeddingProvider',
+    observedKinds: () => observedOllamaEmbeddingKinds,
+  },
+);
 
 describe('createOllamaEmbeddingProvider', () => {
   it('falla si el texto supera maxCharacters y la política es fail', async () => {

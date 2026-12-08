@@ -1,4 +1,4 @@
-import { defineLayoutConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 
 import { createBasicLayoutProvider } from '../src/index.js';
 
@@ -8,9 +8,8 @@ for (const algorithm of [
   'hierarchical',
   'grid',
 ] as const) {
-  defineLayoutConformanceSuite({
-    suiteName: `conformidad de ${algorithm}`,
-    create: () => createBasicLayoutProvider(),
+  testProvider('layout', () => createBasicLayoutProvider(), {
+    name: `conformidad de ${algorithm}`,
     input: (base) => ({ ...base, algorithm }),
   });
 }
