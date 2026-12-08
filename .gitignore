@@ -6,3 +6,4 @@ coverage/
 .tooling-fixtures/
 .postgres-url
 .neo4j-url
+.pgvector-url

@@ -362,6 +362,7 @@ export {
   cosineSimilarity,
   dotProduct,
   euclideanDistance,
+  normalizeVector,
   isVectorFilterScalar,
   matchesVectorStorageFilter,
   readVectorMetadataField,

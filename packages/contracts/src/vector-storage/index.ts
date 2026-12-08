@@ -17,6 +17,7 @@ export {
   cosineSimilarity,
   dotProduct,
   euclideanDistance,
+  normalizeVector,
   squaredEuclideanDistance,
   vectorSimilarityScore,
 } from './vector-storage-scoring.js';
