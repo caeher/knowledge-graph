@@ -1,0 +1,7 @@
+title: Knowledge Graph
+description: Grafos de conocimiento modulares para TypeScript y JavaScript.
+theme: jekyll-theme-cayman
+url: https://caeher.github.io
+baseurl: /knowledge-graph
+exclude:
+  - README.md

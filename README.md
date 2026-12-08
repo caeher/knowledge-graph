@@ -159,6 +159,20 @@ La publicación usa el registro oficial de npm y acceso público; pnpm omite paq
 privados y versiones ya publicadas. Las comprobaciones de Git permanecen activas
 al publicar. Resolver los conflictos de merge antes de instalar, versionar o validar.
 
+En PowerShell, si la política de ejecución bloquea `pnpm.ps1`, usa
+`pnpm.cmd publish:npm` (y `pnpm.cmd` para los demás comandos).
+
+## GitHub Pages
+
+El sitio de documentación se configura en
+[caeher.github.io/knowledge-graph](https://caeher.github.io/knowledge-graph/).
+Su contenido está en `pages/`; el workflow `GitHub Pages` compila con Jekyll y
+despliega al cambiar esa carpeta en `main`, o al ejecutarlo manualmente desde Actions.
+En Settings → Pages, la fuente debe ser **GitHub Actions**.
+
+El playground se ejecuta con Next.js y necesita un servidor para sus rutas de API.
+El sitio de Pages enlaza las guías y ejemplos del repositorio.
+
 ## Ejemplos, aceptación y rendimiento
 
 - [`examples`](examples/README.md): proyectos pequeños que solo usan la API pública.
