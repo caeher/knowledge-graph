@@ -3,10 +3,14 @@ import {
   KnowledgeGraphConfigurationError,
   KnowledgeGraphUnsupportedCapabilityError,
   KnowledgeGraphValidationError,
+  matchesVectorStorageFilter,
   supports,
   vectorSimilarityScore,
   type ProcessingContext,
   type VectorCollectionSpec,
+  type VectorFilter,
+  type VectorFilterLeafOperator,
+  type VectorRecord,
   type VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -33,6 +37,60 @@ const DEFAULT_COLLECTION_SPEC: VectorCollectionSpec = {
     metric: 'cosine',
     normalization: 'none',
   },
+};
+
+const FILTER_RECORDS: readonly VectorRecord[] = [
+  {
+    id: 'r-text',
+    vector: [1, 0, 0],
+    metadata: { kind: 'note', value: 1, nested: { level: 2, tag: 'a' } },
+  },
+  {
+    id: 'r-types',
+    vector: [0, 1, 0],
+    metadata: { kind: '1', value: '1', flag: true, empty: null },
+  },
+  {
+    id: 'r-number',
+    vector: [0, 0, 1],
+    metadata: { kind: 1, value: 2.5, flag: false, nested: { level: 9 } },
+  },
+  { id: 'r-list', vector: [1, 1, 0], metadata: { kind: ['note'], value: -3 } },
+  { id: 'r-empty', vector: [0, 1, 1] },
+];
+
+const field = (path: string) => ({ path });
+
+const FILTER_CASES: Readonly<
+  Record<VectorFilterLeafOperator, readonly VectorFilter[]>
+> = {
+  eq: [
+    { op: 'eq', field: field('kind'), value: 'note' },
+    { op: 'eq', field: field('kind'), value: 1 },
+    { op: 'eq', field: field('flag'), value: false },
+    { op: 'eq', field: field('empty'), value: null },
+    { op: 'eq', field: field('nested.level'), value: 2 },
+    { op: 'eq', field: field("it's; a $1 path"), value: 'x' },
+  ],
+  ne: [
+    { op: 'ne', field: field('kind'), value: 'note' },
+    { op: 'ne', field: field('empty'), value: null },
+    { op: 'ne', field: field('nested.tag'), value: 'a' },
+  ],
+  in: [
+    { op: 'in', field: field('kind'), values: ['note', 1] },
+    { op: 'in', field: field('flag'), values: [true, null] },
+    { op: 'in', field: field('kind'), values: [] },
+  ],
+  gt: [{ op: 'gt', field: field('value'), value: 1 }],
+  gte: [{ op: 'gte', field: field('value'), value: 1 }],
+  lt: [{ op: 'lt', field: field('nested.level'), value: 9 }],
+  lte: [{ op: 'lte', field: field('value'), value: 2.5 }],
+  exists: [
+    { op: 'exists', field: field('empty') },
+    { op: 'exists', field: field('nested') },
+    { op: 'exists', field: field('nested.tag') },
+  ],
 };
 
 /**
@@ -291,7 +349,127 @@ export function defineVectorStorageConformanceSuite(
       expect(ids).toEqual([...ids].sort(compareIds));
     });
 
+    it('devuelve los mismos scores que el contrato en todas sus métricas', async () => {
+      const candidates = [
+        { id: 'm-a', vector: [0.6, 0.8, 0] },
+        { id: 'm-b', vector: [-2, 0.5, 1] },
+        { id: 'm-c', vector: [3, 1, -1] },
+      ];
+      const queryVector = [1, 2, 0.5];
+      for (const metric of provider.vectorStorageLimits?.supportedMetrics ??
+        []) {
+        const name = `conformance-${metric}`;
+        await provider.ensureCollection(
+          {
+            name,
+            vectorSpace: { ...DEFAULT_COLLECTION_SPEC.vectorSpace, metric },
+          },
+          workspaceA,
+        );
+        await provider.upsert(name, candidates, workspaceA);
+        const matches = await provider.query(
+          name,
+          { vector: queryVector, limit: 10 },
+          workspaceA,
+        );
+        const expected = candidates
+          .map(({ id, vector }) => ({
+            id,
+            score: vectorSimilarityScore(metric, queryVector, vector),
+          }))
+          .sort((left, right) => right.score - left.score);
+        expect(
+          matches.map((match) => match.id),
+          `orden con la métrica ${metric}`,
+        ).toEqual(expected.map((match) => match.id));
+        for (const [index, match] of matches.entries()) {
+          expect(match.score, `score con la métrica ${metric}`).toBeCloseTo(
+            expected[index]!.score,
+            4,
+          );
+        }
+      }
+    });
+
+    it('recupera los metadatos anidados con su estructura original', async () => {
+      const metadata = {
+        text: 'ñ',
+        list: [1, 'dos', { tres: [3] }, []],
+        nested: { deep: { value: null, flag: false }, empty: {} },
+        'dotted.key': 'x',
+      };
+      await provider.upsert(
+        DEFAULT_COLLECTION_SPEC.name,
+        [{ id: 'nested', vector: [1, 0, 0], metadata }],
+        workspaceA,
+      );
+      const [stored] = await provider.get(
+        DEFAULT_COLLECTION_SPEC.name,
+        ['nested'],
+        workspaceA,
+      );
+      expect(stored?.metadata).toEqual(metadata);
+      const [match] = await provider.query(
+        DEFAULT_COLLECTION_SPEC.name,
+        { vector: [1, 0, 0], limit: 1 },
+        workspaceA,
+      );
+      expect(match?.metadata).toEqual(metadata);
+    });
+
+    it('sustituye los metadatos completos al repetir un id', async () => {
+      const name = DEFAULT_COLLECTION_SPEC.name;
+      await provider.upsert(
+        name,
+        [{ id: 'same', vector: [1, 0, 0], metadata: { old: 1, kept: 1 } }],
+        workspaceA,
+      );
+      await provider.upsert(
+        name,
+        [{ id: 'same', vector: [0, 1, 0], metadata: { kept: 2 } }],
+        workspaceA,
+      );
+      expect(await provider.count(name, undefined, workspaceA)).toBe(1);
+      const [stored] = await provider.get(name, ['same'], workspaceA);
+      expect(stored?.metadata).toEqual({ kept: 2 });
+    });
+
     describe('filtros y capacidades declaradas', () => {
+      it('cada operador declarado selecciona lo mismo que el contrato', async () => {
+        const name = DEFAULT_COLLECTION_SPEC.name;
+        await provider.upsert(name, FILTER_RECORDS, workspaceA);
+        const operators =
+          provider.vectorStorageLimits?.supportedFilterOperators ?? [];
+        const leaves = operators.flatMap((operator) => FILTER_CASES[operator]);
+        const filters: readonly VectorFilter[] = [
+          ...leaves,
+          ...leaves.map((filter) => ({ op: 'not' as const, filter })),
+          { op: 'and', filters: leaves.slice(0, 1) },
+          { op: 'or', filters: leaves },
+          { op: 'not', filter: { op: 'or', filters: leaves.slice(0, 2) } },
+          { op: 'and', filters: [] },
+          { op: 'or', filters: [] },
+        ];
+        for (const filter of filters) {
+          const expected = FILTER_RECORDS.filter((record) =>
+            matchesVectorStorageFilter(filter, record.metadata ?? {}),
+          ).map((record) => record.id);
+          const label = `filtro ${JSON.stringify(filter)}`;
+          const matches = await provider.query(
+            name,
+            { vector: [1, 1, 1], limit: 10, filter },
+            workspaceA,
+          );
+          expect(matches.map((match) => match.id).sort(), label).toEqual(
+            [...expected].sort(),
+          );
+          expect(
+            await provider.count(name, { filter }, workspaceA),
+            label,
+          ).toBe(expected.length);
+        }
+      });
+
       it('rechaza operadores de filtro no declarados sin ignorarlos', async () => {
         if (
           provider.vectorStorageLimits?.supportedFilterOperators.includes('gt')
