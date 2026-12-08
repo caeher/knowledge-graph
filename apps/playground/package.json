@@ -50,6 +50,7 @@
     "@knowledge-graph/storage-postgres": "workspace:*",
     "@knowledge-graph/storage-qdrant": "workspace:*",
     "@knowledge-graph/storage-sqlite": "workspace:*",
+    "@knowledge-graph/workers": "workspace:*",
     "@sigma/edge-curve": "^3.1.0",
     "cytoscape": "^3.33.0",
     "d3-drag": "^3.0.1",

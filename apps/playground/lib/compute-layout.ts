@@ -7,21 +7,41 @@ import {
 } from '@knowledge-graph/contracts';
 import type { GraphSnapshot } from '@knowledge-graph/graph-model';
 import type { InteractionPositions } from '@knowledge-graph/interaction-controller';
-import { createBasicLayoutProvider } from '@knowledge-graph/layout-basic';
-import { createD3ForceLayout } from '@knowledge-graph/layout-d3-force';
-import { createForceAtlas2Layout } from '@knowledge-graph/layout-force-atlas2';
-import { createFruchtermanReingoldLayout } from '@knowledge-graph/layout-fruchterman-reingold';
+import { createWorkerPool, runInWorker } from '@knowledge-graph/workers';
 
+import * as providers from './layout-providers';
 import type { ViewSettings } from './view-settings';
 
 const noop = (): void => undefined;
+
+// Los workers solo arrancan con el primer cálculo, siempre en el navegador.
+const pool = createWorkerPool({
+  size: 1,
+  createWorker: () =>
+    new Worker(new URL('./layout.worker.ts', import.meta.url), {
+      type: 'module',
+    }),
+});
+const basic = runInWorker(providers.basicLayout, { pool });
+const d3Force = runInWorker(providers.d3ForceLayout, { pool });
+const forceAtlas2 = runInWorker(providers.forceAtlas2Layout, { pool });
+const fruchtermanReingold = runInWorker(providers.fruchtermanReingoldLayout, {
+  pool,
+});
 
 function browserContext(): ProcessingContext {
   return {
     signal: new AbortController().signal,
     workspace: { root: 'playground' },
     executionId: crypto.randomUUID(),
-    logger: { debug: noop, info: noop, warn: noop, error: noop },
+    logger: {
+      debug: noop,
+      info: noop,
+      warn: (message) => {
+        console.warn(message);
+      },
+      error: noop,
+    },
   };
 }
 
@@ -75,16 +95,16 @@ export function startLayout(
   const force = { seed: 7, spacing, communityStrength: 0.3, incremental };
   switch (settings.layout) {
     case 'force-atlas2':
-      return run(createForceAtlas2Layout(), force);
+      return run(forceAtlas2, force);
     case 'd3-force':
-      return run(createD3ForceLayout(), force);
+      return run(d3Force, force);
     case 'fruchterman-reingold':
-      return run(createFruchtermanReingoldLayout(), force);
+      return run(fruchtermanReingold, force);
     case 'hierarchical':
     case 'radial':
     case 'circular':
       return startLayoutSimulation(
-        createBasicLayoutProvider(),
+        basic,
         {
           ...graph,
           algorithm: settings.layout,
