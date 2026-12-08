@@ -1,0 +1,21 @@
+{
+  "name": "@knowledge-graph/example-vanilla",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run -c vitest.config.ts"
+  },
+  "dependencies": {
+    "@knowledge-graph/graph-model": "workspace:*",
+    "@knowledge-graph/graph-view": "workspace:*",
+    "@knowledge-graph/interaction-controller": "workspace:*"
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.14"
+  }
+}

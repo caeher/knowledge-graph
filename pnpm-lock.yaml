@@ -36,6 +36,28 @@ importers:
         specifier: ^4.0.14
         version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7))
 
+  examples/vanilla:
+    dependencies:
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../../packages/graph-model
+      '@knowledge-graph/graph-view':
+        specifier: workspace:*
+        version: link:../../packages/graph-view
+      '@knowledge-graph/interaction-controller':
+        specifier: workspace:*
+        version: link:../../packages/interaction-controller
+    devDependencies:
+      jsdom:
+        specifier: 31.0.1
+        version: 31.0.1(@noble/hashes@2.5.0)
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11))
+
   packages/contracts:
     dependencies:
       '@knowledge-graph/graph-model':
@@ -136,6 +158,52 @@ importers:
         specifier: ^4.0.14
         version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11))
 
+  packages/integrations/angular:
+    dependencies:
+      '@knowledge-graph/graph-view':
+        specifier: workspace:*
+        version: link:../../graph-view
+      '@knowledge-graph/interaction-controller':
+        specifier: workspace:*
+        version: link:../../interaction-controller
+    devDependencies:
+      '@angular/common':
+        specifier: ^21.0.0
+        version: 21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/compiler':
+        specifier: ^21.0.0
+        version: 21.2.27
+      '@angular/core':
+        specifier: ^21.0.0
+        version: 21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)
+      '@angular/platform-browser':
+        specifier: ^21.0.0
+        version: 21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))
+      '@angular/platform-server':
+        specifier: ^21.0.0
+        version: 21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/compiler@21.2.27)(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)))(rxjs@7.8.2)
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../../graph-model
+      '@knowledge-graph/integration-scenarios':
+        specifier: workspace:*
+        version: link:../scenarios
+      jsdom:
+        specifier: 31.0.1
+        version: 31.0.1(@noble/hashes@2.5.0)
+      rxjs:
+        specifier: ^7.8.2
+        version: 7.8.2
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1(@types/node@26.6.11)
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11))
+
   packages/integrations/react:
     dependencies:
       '@knowledge-graph/graph-view':
@@ -145,6 +213,9 @@ importers:
         specifier: workspace:*
         version: link:../../interaction-controller
     devDependencies:
+      '@knowledge-graph/integration-scenarios':
+        specifier: workspace:*
+        version: link:../scenarios
       '@types/react':
         specifier: ^19.3.3
         version: 19.3.3
@@ -167,6 +238,53 @@ importers:
         specifier: ^4.0.14
         version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11))
 
+  packages/integrations/scenarios:
+    dependencies:
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../../graph-model
+      '@knowledge-graph/interaction-controller':
+        specifier: workspace:*
+        version: link:../../interaction-controller
+    devDependencies:
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+
+  packages/integrations/svelte:
+    dependencies:
+      '@knowledge-graph/graph-view':
+        specifier: workspace:*
+        version: link:../../graph-view
+      '@knowledge-graph/interaction-controller':
+        specifier: workspace:*
+        version: link:../../interaction-controller
+    devDependencies:
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../../graph-model
+      '@knowledge-graph/integration-scenarios':
+        specifier: workspace:*
+        version: link:../scenarios
+      '@sveltejs/vite-plugin-svelte':
+        specifier: ^7.3.3
+        version: 7.3.3(svelte@5.60.2(@typescript-eslint/types@8.74.0))(vite@8.4.1(@types/node@26.6.11))
+      jsdom:
+        specifier: 31.0.1
+        version: 31.0.1(@noble/hashes@2.5.0)
+      svelte:
+        specifier: ^5.60.2
+        version: 5.60.2(@typescript-eslint/types@8.74.0)
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1(@types/node@26.6.11)
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11))
+
   packages/integrations/vue:
     dependencies:
       '@knowledge-graph/graph-view':
@@ -176,6 +294,9 @@ importers:
         specifier: workspace:*
         version: link:../../interaction-controller
     devDependencies:
+      '@knowledge-graph/integration-scenarios':
+        specifier: workspace:*
+        version: link:../scenarios
       '@vue/server-renderer':
         specifier: ^3.5.47
         version: 3.5.47
@@ -994,6 +1115,51 @@ importers:
 
 packages:
 
+  '@angular/common@21.2.27':
+    resolution: {integrity: sha512-g6EsiwhlLlXdReCj4lsgqaDMtpJSbPm1TljTdBSgzrwbejJr+3nbsq3Rw4XT5GO7kLPm8BDb0wTI7WAc0UYm0A==}
+    engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
+    peerDependencies:
+      '@angular/core': 21.2.27
+      rxjs: ^6.5.3 || ^7.4.0
+
+  '@angular/compiler@21.2.27':
+    resolution: {integrity: sha512-AfKAhErJLk/MF6e0bIehj2xu1r5rQ2K8oyF6/3utoRsb4Ho6yrLxRGhzYTHDle5rDZi8WjG82LMYrrYaXTy1rA==}
+    engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
+
+  '@angular/core@21.2.27':
+    resolution: {integrity: sha512-BLBJF78LOcG6Hp4hf2FRIqPa5MNwQx5buzoYZzbdCOlD1VCPZYg2KXwyRtfxydFUYB5UES1+T82yuwy8KAeP1g==}
+    engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
+    peerDependencies:
+      '@angular/compiler': 21.2.27
+      rxjs: ^6.5.3 || ^7.4.0
+      zone.js: ~0.15.0 || ~0.16.0
+    peerDependenciesMeta:
+      '@angular/compiler':
+        optional: true
+      zone.js:
+        optional: true
+
+  '@angular/platform-browser@21.2.27':
+    resolution: {integrity: sha512-SqZI13zQ4eWrbRK5auhhXXBwlODKZ3B2e7tSYIEWFAFMdbWz6zYZlO8fRTY6euRwANtWsw5Y9IUm+mGTA3xoOQ==}
+    engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
+    peerDependencies:
+      '@angular/animations': 21.2.27
+      '@angular/common': 21.2.27
+      '@angular/core': 21.2.27
+    peerDependenciesMeta:
+      '@angular/animations':
+        optional: true
+
+  '@angular/platform-server@21.2.27':
+    resolution: {integrity: sha512-oExgIKEgkZee1no6ZG44SGaRsBMAEm2mZMkK3/mXrv8ley6zAQBGOSWIsUDAxuxrhX24z7dos4S8IqrQ+FEG9w==}
+    engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
+    peerDependencies:
+      '@angular/common': 21.2.27
+      '@angular/compiler': 21.2.27
+      '@angular/core': 21.2.27
+      '@angular/platform-browser': 21.2.27
+      rxjs: ^6.5.3 || ^7.4.0
+
   '@babel/helper-string-parser@7.29.17':
     resolution: {integrity: sha512-iY5lvqFhfgMXp4o4zWads4NvQZXizBxzCoADPOgFMcMwk1XefAdBJbc9i1y94aflY57lokjOjRTa3AOOW9R7BQ==}
     engines: {node: '>=6.9.0'}
@@ -1236,8 +1402,21 @@ packages:
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
+  '@jridgewell/gen-mapping@0.3.13':
+    resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
+
+  '@jridgewell/remapping@2.3.5':
+    resolution: {integrity: sha512-LI9u/+laYG4Ds1TDKSJW2YPrIlcVYOwi2fUC6xB43lueCjgxV4lffOCZCtYFiH6TNOX+tQKXx97T4IKHbhyHEQ==}
+
+  '@jridgewell/resolve-uri@3.1.3':
+    resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
+    engines: {node: '>=6.0.0'}
+
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
+
+  '@jridgewell/trace-mapping@0.3.31':
+    resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
   '@mozilla/readability@0.6.0':
     resolution: {integrity: sha512-juG5VWh4qAivzTAeMzvY9xs9HY5rAcr2E4I7tiSSCokRFi7XIZCAu92ZkSTsIj1OPceCifL3cpfteP3pDT9/QQ==}
@@ -1463,6 +1642,18 @@ packages:
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+
+  '@sveltejs/acorn-typescript@1.0.13':
+    resolution: {integrity: sha512-wgKggnhZVL9Bfx1OaKKTrYY9BFRk6C8UAkQNUcIv1+llzYrIqy+RZm5HPKzn0NpEBvTVhTqB4kQyllZywsRBRQ==}
+    peerDependencies:
+      acorn: ^8.9.0
+
+  '@sveltejs/vite-plugin-svelte@7.3.3':
+    resolution: {integrity: sha512-DRlbdAR4JPByiz+9MIUCS101Mx5xLHRAdj85qc0QJurwjsaS+0wt+pyDPqi7iN957mo+LqVqgKeN/F9iv7vqeQ==}
+    engines: {node: ^20.19 || ^22.12 || >=24}
+    peerDependencies:
+      svelte: ^5.46.4
+      vite: ^8.0.0-beta.7 || ^8.0.0
 
   '@turbo/darwin-64@2.11.14':
     resolution: {integrity: sha512-ti7YYdhZf2RemBVwDAl1fp3GfpnmSX/mT6tfMzAroFhg6r/b4fB+bTUGLCH8sHDe4Bg2uy91mM4ASsrc84NDRg==}
@@ -1693,9 +1884,17 @@ packages:
   argparse@2.0.1:
     resolution: {integrity: sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==}
 
+  aria-query@5.3.1:
+    resolution: {integrity: sha512-Z/ZeOgVl7bcSYZ/u/rh0fOpvEpq//LZmdbkXyc7syVzjPAhfOa9ebsdTSjEBDU4vs5nC98Kfduj1uFo0qyET3g==}
+    engines: {node: '>= 0.4'}
+
   assertion-error@2.0.1:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
     engines: {node: '>=12'}
+
+  axobject-query@4.1.0:
+    resolution: {integrity: sha512-qIj0G9wZbMGNLjLmg1PT6v2mE9AH2zlnADJD/2tC6E00hgmhUOfEB6greHPAfLRSufHqROIUTkw6E+M3lH0PTQ==}
+    engines: {node: '>= 0.4'}
 
   bail@2.0.2:
     resolution: {integrity: sha512-0xO6mYd7JB2YesxDKplafRpsiOzPt9V02ddPCLbY1xYGPOX24NTyN50qnUxgCPcSoYMhKpAuBTjQoRZCAkUDRw==}
@@ -1762,6 +1961,10 @@ packages:
   chownr@3.0.0:
     resolution: {integrity: sha512-+IxzY9BZOQd/XuYPRmrvEVjF/nqj5kgT4kEq7VofrDoM1MxoRjEWkrCC3EtLi59TVawxTAn+orJwFQcrqEN1+g==}
     engines: {node: '>=18'}
+
+  clsx@2.1.1:
+    resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
+    engines: {node: '>=6'}
 
   color-convert@2.0.1:
     resolution: {integrity: sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==}
@@ -1838,6 +2041,10 @@ packages:
 
   detect-node@2.1.0:
     resolution: {integrity: sha512-T0NIuQpnTvFDATNuHN5roPwSBG83rFsuO+MXXH9/3N1eFbn4wcPjttvjMLEPWJ0RGUYgQE7cGgS3tNxbqCGM7g==}
+
+  devalue@6.0.4:
+    resolution: {integrity: sha512-8L3d5HaKt6/wnWKRtwmJu7qrLM6YiGb6mxktIFfgjQzQzIAR5vAZdHioZv/252Pp4SN/xu47oxe7RlwoZzWTTA==}
+    engines: {node: '>=18'}
 
   devlop@1.1.0:
     resolution: {integrity: sha512-RWmIqhcFf1lRYBvNmr7qTNuyCt/7/ns2jbpp1+PalgE/rDQcBT0fioSMUpJ93irlUhC5hrg4cYqe6U+0ImW0rA==}
@@ -1939,6 +2146,9 @@ packages:
       jiti:
         optional: true
 
+  esm-env@1.2.2:
+    resolution: {integrity: sha512-Epxrv+Nr/CaL4ZcFGPJIYLWFom+YeV1DqMLHJoEd9SYRxNbaFruBwfEX/kkHUJf55j2+TUbmDcmuilbP1TmXHA==}
+
   espree@10.4.0:
     resolution: {integrity: sha512-j6PAQ2uUr79PZhBjP5C5fhl8e39FmRnOjsD5lGnWrFU8i2G776tBK7+nP8KuQUTTyAZUwfQqXAgrVH5MbH9CYQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
@@ -1946,6 +2156,14 @@ packages:
   esquery@1.7.0:
     resolution: {integrity: sha512-Ap6G0WQwcU/LHsvLwON1fAQX9Zp0A2Y6Y/cJBl9r/JbW90Zyg4/zbG6zzKa2OTALELarYHmKu0GhpM5EO+7T0g==}
     engines: {node: '>=0.10'}
+
+  esrap@2.4.2:
+    resolution: {integrity: sha512-WpVZsWnSheHBy+fGrO/0duwnbe6ODZH1QyBbjupreSCJGojaBWRncrq+HVeIJ8eHQjEwSJg9hC4yPJyNVOrpqg==}
+    peerDependencies:
+      '@typescript-eslint/types': ^8.2.0
+    peerDependenciesMeta:
+      '@typescript-eslint/types':
+        optional: true
 
   esrecurse@4.3.0:
     resolution: {integrity: sha512-KmfKL3b6G+RXvP8N1vr3Tq1kL/oCFgn2NYXEtqP8/L3pKapUA4G8cFVaoF3SU323CD4XypR/ffioHmkti6/Tag==}
@@ -2134,6 +2352,9 @@ packages:
   is-potential-custom-element-name@1.0.1:
     resolution: {integrity: sha512-bCYeRA2rVibKZd+s2625gGnGF/t7DSqDs4dP7CrLA1m7jKWz6pps0LpYLJN8Q64HtmPKJ1hrN3nzPNKFEKOUiQ==}
 
+  is-reference@3.0.3:
+    resolution: {integrity: sha512-ixkJoqQvAP88E6wLydLGGqCJsrFUnqoH6HnaczB8XmDH1oaWU+xxdptvikTgaEhtZ53Ky6YXiBuUI2WXLMCwjw==}
+
   is-unsafe@2.0.3:
     resolution: {integrity: sha512-ZBllczCCO267vgdFb6Tq3pv+LhHaCiGMdr+ZsuL+OopruAg7S+3ZDs1vD0RPC0uSrkjzbraxaGjtX1YBxjPeFQ==}
 
@@ -2271,6 +2492,9 @@ packages:
     peerDependenciesMeta:
       canvas:
         optional: true
+
+  locate-character@3.0.0:
+    resolution: {integrity: sha512-SW13ws7BjaeJ6p7Q6CO2nchbYEc3X3J6WrmTTDto7yMPqVSZTUyY5Tjbid+Ab8gLnATtygYtiDIJGQRRn2ZOiA==}
 
   locate-path@6.0.0:
     resolution: {integrity: sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw==}
@@ -2480,6 +2704,10 @@ packages:
     resolution: {integrity: sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==}
     engines: {node: '>=12.20.0'}
 
+  obug@3.0.0:
+    resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
+    engines: {node: '>=12.20.0'}
+
   onnxruntime-common@1.21.0:
     resolution: {integrity: sha512-Q632iLLrtCAVOTO65dh2+mNbQir/QNTVBG3h/QdZBpns7mZ0RYbLRBgGABPbpU9351AgYy7SJf1WaeVwMrBFPQ==}
 
@@ -2633,6 +2861,9 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
+  rxjs@7.8.2:
+    resolution: {integrity: sha512-dhKf903U/PQZY6boNNtAGdWbG85WAbjT/1xYoZIC7FAY0yWapOBQVsVrDl58W86//e1VpMNBtRV4MaXfdMySFA==}
+
   safe-buffer@5.1.2:
     resolution: {integrity: sha512-Gd2UZBJDkXlY7GbJxfsE8/nvKkUEU1G38c1siN6QP6a9PT9MmHB8GnpscSmMJSoF8LOIrt8ud/wPtojys4G6+g==}
 
@@ -2705,6 +2936,10 @@ packages:
   supports-color@7.2.0:
     resolution: {integrity: sha512-qpCAvRl9stuOHveKsn7HncJRvv501qIacKzQlO/+Lwxc9+0q2wLyv4Dfvt80/DPn2pqOBsJdDiogXGR9+OvwRw==}
     engines: {node: '>=8'}
+
+  svelte@5.60.2:
+    resolution: {integrity: sha512-AlsscDbX17QNh1MV4ZO/7a8XpjDrWTDX8Wv3QjHzFATvC7NL+z/PRvu0poBAkVZe8dvpvieGBqcJio7aopkh0A==}
+    engines: {node: '>=18'}
 
   tar@7.5.24:
     resolution: {integrity: sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w==}
@@ -2877,6 +3112,14 @@ packages:
       yaml:
         optional: true
 
+  vitefu@1.1.4:
+    resolution: {integrity: sha512-qbEIDswfXH3x3IYRMScl/bf1AVW0dn7Z8qkr7g7nohkusfuC7tcFa7t5EoTOz60AunosLM9sDrDjHxsX+Up+CQ==}
+    peerDependencies:
+      vite: ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
+    peerDependenciesMeta:
+      vite:
+        optional: true
+
   vitest@4.1.12:
     resolution: {integrity: sha512-5eWdz2yb3ajxWF3C8C4TjkXl7FGm3n2E/VlazALrQHzK7nYMSGFnCZto0bbPNl77AwkOZVLk0YnBAejUu0NiWA==}
     engines: {node: ^20.0.0 || ^22.0.0 || >=24.0.0}
@@ -2968,6 +3211,10 @@ packages:
       utf-8-validate:
         optional: true
 
+  xhr2@0.2.1:
+    resolution: {integrity: sha512-sID0rrVCqkVNUn8t6xuv9+6FViXjUVXq8H5rWOH2rz9fDNQEd4g0EA2XlcEdJXRz5BMEn4O1pJFdT+z4YHhoWw==}
+    engines: {node: '>= 6'}
+
   xml-name-validator@5.0.0:
     resolution: {integrity: sha512-EvGK8EJ3DhaHfbRlETOWAS5pO9MZITeauHKJyb8wyajUfQUenkIg2MvLDTZ4T/TgIcm3HU0TFBgWWboAZ30UHg==}
     engines: {node: '>=18'}
@@ -2990,10 +3237,46 @@ packages:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
     engines: {node: '>=10'}
 
+  zimmerframe@1.1.5:
+    resolution: {integrity: sha512-msJxIvYDYcoNL+PJsu+7qmpDWsYmAxTY+2TNYXXF0hzBzBk0BMecOqDOG/EckUoKCuKwObfbugIl8QpqHDXeFA==}
+
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
 
 snapshots:
+
+  '@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2)':
+    dependencies:
+      '@angular/core': 21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)
+      rxjs: 7.8.2
+      tslib: 2.9.1
+
+  '@angular/compiler@21.2.27':
+    dependencies:
+      tslib: 2.9.1
+
+  '@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)':
+    dependencies:
+      rxjs: 7.8.2
+      tslib: 2.9.1
+    optionalDependencies:
+      '@angular/compiler': 21.2.27
+
+  '@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))':
+    dependencies:
+      '@angular/common': 21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core': 21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)
+      tslib: 2.9.1
+
+  '@angular/platform-server@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/compiler@21.2.27)(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)))(rxjs@7.8.2)':
+    dependencies:
+      '@angular/common': 21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/compiler': 21.2.27
+      '@angular/core': 21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)
+      '@angular/platform-browser': 21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))
+      rxjs: 7.8.2
+      tslib: 2.9.1
+      xhr2: 0.2.1
 
   '@babel/helper-string-parser@7.29.17': {}
 
@@ -3195,7 +3478,24 @@ snapshots:
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
+  '@jridgewell/gen-mapping@0.3.13':
+    dependencies:
+      '@jridgewell/sourcemap-codec': 1.6.0
+      '@jridgewell/trace-mapping': 0.3.31
+
+  '@jridgewell/remapping@2.3.5':
+    dependencies:
+      '@jridgewell/gen-mapping': 0.3.13
+      '@jridgewell/trace-mapping': 0.3.31
+
+  '@jridgewell/resolve-uri@3.1.3': {}
+
   '@jridgewell/sourcemap-codec@1.6.0': {}
+
+  '@jridgewell/trace-mapping@0.3.31':
+    dependencies:
+      '@jridgewell/resolve-uri': 3.1.3
+      '@jridgewell/sourcemap-codec': 1.6.0
 
   '@mozilla/readability@0.6.0': {}
 
@@ -3340,6 +3640,17 @@ snapshots:
   '@rolldown/pluginutils@1.1.1': {}
 
   '@standard-schema/spec@1.1.0': {}
+
+  '@sveltejs/acorn-typescript@1.0.13(acorn@8.19.0)':
+    dependencies:
+      acorn: 8.19.0
+
+  '@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2(@typescript-eslint/types@8.74.0))(vite@8.4.1(@types/node@26.6.11))':
+    dependencies:
+      obug: 3.0.0
+      svelte: 5.60.2(@typescript-eslint/types@8.74.0)
+      vite: 8.4.1(@types/node@26.6.11)
+      vitefu: 1.1.4(vite@8.4.1(@types/node@26.6.11))
 
   '@turbo/darwin-64@2.11.14':
     optional: true
@@ -3636,7 +3947,11 @@ snapshots:
 
   argparse@2.0.1: {}
 
+  aria-query@5.3.1: {}
+
   assertion-error@2.0.1: {}
+
+  axobject-query@4.1.0: {}
 
   bail@2.0.2: {}
 
@@ -3690,6 +4005,8 @@ snapshots:
   character-entities@2.0.2: {}
 
   chownr@3.0.0: {}
+
+  clsx@2.1.1: {}
 
   color-convert@2.0.1:
     dependencies:
@@ -3759,6 +4076,8 @@ snapshots:
   detect-libc@2.1.2: {}
 
   detect-node@2.1.0: {}
+
+  devalue@6.0.4: {}
 
   devlop@1.1.0:
     dependencies:
@@ -3876,6 +4195,8 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  esm-env@1.2.2: {}
+
   espree@10.4.0:
     dependencies:
       acorn: 8.19.0
@@ -3885,6 +4206,12 @@ snapshots:
   esquery@1.7.0:
     dependencies:
       estraverse: 5.3.0
+
+  esrap@2.4.2(@typescript-eslint/types@8.74.0):
+    dependencies:
+      '@jridgewell/sourcemap-codec': 1.6.0
+    optionalDependencies:
+      '@typescript-eslint/types': 8.74.0
 
   esrecurse@4.3.0:
     dependencies:
@@ -4062,6 +4389,10 @@ snapshots:
 
   is-potential-custom-element-name@1.0.1: {}
 
+  is-reference@3.0.3:
+    dependencies:
+      '@types/estree': 1.0.11
+
   is-unsafe@2.0.3: {}
 
   isarray@1.0.0: {}
@@ -4192,6 +4523,8 @@ snapshots:
       html-escaper: 3.0.3
       htmlparser2: 10.1.0
       uhyphen: 0.2.0
+
+  locate-character@3.0.0: {}
 
   locate-path@6.0.0:
     dependencies:
@@ -4565,6 +4898,8 @@ snapshots:
 
   obug@2.2.1: {}
 
+  obug@3.0.0: {}
+
   onnxruntime-common@1.21.0: {}
 
   onnxruntime-common@1.22.0-dev.20250409-89f8206ba4: {}
@@ -4775,6 +5110,10 @@ snapshots:
       '@rolldown/binding-win32-arm64-msvc': 1.3.4
       '@rolldown/binding-win32-x64-msvc': 1.3.4
 
+  rxjs@7.8.2:
+    dependencies:
+      tslib: 2.9.1
+
   safe-buffer@5.1.2: {}
 
   safe-buffer@5.2.1: {}
@@ -4860,6 +5199,26 @@ snapshots:
     dependencies:
       has-flag: 4.0.0
 
+  svelte@5.60.2(@typescript-eslint/types@8.74.0):
+    dependencies:
+      '@jridgewell/remapping': 2.3.5
+      '@jridgewell/sourcemap-codec': 1.6.0
+      '@sveltejs/acorn-typescript': 1.0.13(acorn@8.19.0)
+      '@types/estree': 1.0.11
+      acorn: 8.19.0
+      aria-query: 5.3.1
+      axobject-query: 4.1.0
+      clsx: 2.1.1
+      devalue: 6.0.4
+      esm-env: 1.2.2
+      esrap: 2.4.2(@typescript-eslint/types@8.74.0)
+      is-reference: 3.0.3
+      locate-character: 3.0.0
+      magic-string: 0.30.21
+      zimmerframe: 1.1.5
+    transitivePeerDependencies:
+      - '@typescript-eslint/types'
+
   tar@7.5.24:
     dependencies:
       '@isaacs/fs-minipass': 4.0.1
@@ -4901,8 +5260,7 @@ snapshots:
 
   tslib@1.14.1: {}
 
-  tslib@2.9.1:
-    optional: true
+  tslib@2.9.1: {}
 
   turbo@2.11.14:
     optionalDependencies:
@@ -5022,6 +5380,10 @@ snapshots:
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
 
+  vitefu@1.1.4(vite@8.4.1(@types/node@26.6.11)):
+    optionalDependencies:
+      vite: 8.4.1(@types/node@26.6.11)
+
   vitest@4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7)):
     dependencies:
       '@vitest/expect': 4.1.12
@@ -5117,6 +5479,8 @@ snapshots:
 
   ws@8.23.1: {}
 
+  xhr2@0.2.1: {}
+
   xml-name-validator@5.0.0: {}
 
   xml-naming@0.3.1: {}
@@ -5128,5 +5492,7 @@ snapshots:
   yallist@5.0.0: {}
 
   yocto-queue@0.1.0: {}
+
+  zimmerframe@1.1.5: {}
 
   zwitch@2.0.4: {}

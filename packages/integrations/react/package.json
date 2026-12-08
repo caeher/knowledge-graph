@@ -23,6 +23,7 @@
     "@knowledge-graph/interaction-controller": "workspace:*"
   },
   "devDependencies": {
+    "@knowledge-graph/integration-scenarios": "workspace:*",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "jsdom": "31.0.1",

@@ -1,0 +1,42 @@
+{
+  "name": "@knowledge-graph/integration-angular",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint src tests example",
+    "test": "vitest run --typecheck -c vitest.config.ts",
+    "example": "vite example"
+  },
+  "peerDependencies": {
+    "@angular/common": ">=20",
+    "@angular/core": ">=20",
+    "rxjs": "^7.4.0"
+  },
+  "dependencies": {
+    "@knowledge-graph/graph-view": "workspace:*",
+    "@knowledge-graph/interaction-controller": "workspace:*"
+  },
+  "devDependencies": {
+    "@angular/common": "^21.0.0",
+    "@angular/compiler": "^21.0.0",
+    "@angular/core": "^21.0.0",
+    "@angular/platform-browser": "^21.0.0",
+    "@angular/platform-server": "^21.0.0",
+    "@knowledge-graph/graph-model": "workspace:*",
+    "@knowledge-graph/integration-scenarios": "workspace:*",
+    "jsdom": "31.0.1",
+    "rxjs": "^7.8.2",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^4.0.14"
+  }
+}

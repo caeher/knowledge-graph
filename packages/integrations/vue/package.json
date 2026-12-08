@@ -23,6 +23,7 @@
     "@knowledge-graph/interaction-controller": "workspace:*"
   },
   "devDependencies": {
+    "@knowledge-graph/integration-scenarios": "workspace:*",
     "@vue/server-renderer": "^3.5.47",
     "jsdom": "31.0.1",
     "typescript": "~5.9.3",
