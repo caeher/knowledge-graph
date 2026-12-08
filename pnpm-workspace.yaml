@@ -3,3 +3,4 @@ packages:
   - 'packages/{providers,storage,layouts,adapters,integrations,serializers}/*'
   - 'apps/*'
   - 'examples/*'
+  - 'tests/*'
