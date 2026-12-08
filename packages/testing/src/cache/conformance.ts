@@ -12,6 +12,11 @@ export interface CacheConformanceFactory {
   createProcessingContext?:
     ((workspaceRoot: string) => ProcessingContext) | undefined;
   dispose?: ((provider: CacheProvider) => Promise<void>) | undefined;
+  /**
+   * Deja pasar el tiempo indicado. Un servidor externo no ve el reloj simulado que se usa
+   * por defecto y debe esperar de verdad.
+   */
+  advanceTime?: ((milliseconds: number) => Promise<void>) | undefined;
 }
 
 export interface DefineCacheConformanceSuiteOptions {
@@ -123,20 +128,67 @@ export function defineCacheConformanceSuite(
     });
 
     it('caduca entradas tras el TTL declarado', async () => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+      const { advanceTime } = options.factory;
+      if (advanceTime === undefined) {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+      }
       try {
         await provider.set('ttl-key', { n: 1 }, { ttlMs: 1_000 }, workspaceA);
         expect(await provider.get('ttl-key', undefined, workspaceA)).toEqual({
           n: 1,
         });
-        vi.advanceTimersByTime(1_001);
+        if (advanceTime === undefined) {
+          vi.advanceTimersByTime(1_001);
+        } else {
+          await advanceTime(1_001);
+        }
         expect(
           await provider.get('ttl-key', undefined, workspaceA),
         ).toBeUndefined();
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it('al sustituir una entrada deja de aplicar sus etiquetas anteriores', async () => {
+      await provider.set('moved', 1, { tags: ['old'] }, workspaceA);
+      await provider.set('moved', 2, { tags: ['new'] }, workspaceA);
+      await provider.invalidateByTags(['old'], undefined, workspaceA);
+      expect(await provider.get('moved', undefined, workspaceA)).toBe(2);
+      await provider.invalidateByTags(['new'], undefined, workspaceA);
+      expect(
+        await provider.get('moved', undefined, workspaceA),
+      ).toBeUndefined();
+    });
+
+    it('separa namespaces al leer, borrar e invalidar', async () => {
+      if (!provider.capabilities.includes('namespaces')) {
+        return;
+      }
+      for (const namespace of ['one', 'two']) {
+        await provider.set(
+          'key',
+          namespace,
+          { namespace, tags: ['shared'] },
+          workspaceA,
+        );
+      }
+      const read = () =>
+        Promise.all(
+          ['one', 'two'].map((namespace) =>
+            provider.get('key', { namespace }, workspaceA),
+          ),
+        );
+      expect(await read()).toEqual(['one', 'two']);
+      await provider.invalidateByTags(
+        ['shared'],
+        { namespace: 'one' },
+        workspaceA,
+      );
+      expect(await read()).toEqual([undefined, 'two']);
+      await provider.invalidateByTags(['shared'], undefined, workspaceA);
+      expect(await read()).toEqual([undefined, undefined]);
     });
 
     it('cacheGetOrCompute ejecuta el cálculo una sola vez por clave concurrente', async () => {
