@@ -1,4 +1,4 @@
-import type { GraphSnapshot } from '@knowledge-graph/graph-model';
+import type { Community, GraphSnapshot } from '@knowledge-graph/graph-model';
 import {
   createSnapshotGraphQuerySource,
   expandNeighborhood,
@@ -9,7 +9,7 @@ import { DEFAULT_INTERACTION_STATE } from './defaults.js';
 import { shallowEqual } from './equals.js';
 import { neighborIdsFor, pathIdsFor, searchNodeIds } from './highlight.js';
 import { projectVisibleGraph } from './projection.js';
-import { catalogFromIds } from './prune.js';
+import { catalogFromIds, reusePositions } from './prune.js';
 import { reduceInteractionState } from './reduce.js';
 import {
   deserializeInteractionState,
@@ -50,15 +50,23 @@ export interface InteractionController {
   batch(actions: readonly InteractionAction[]): InteractionState;
   setGraph(snapshot: GraphSnapshot | undefined): InteractionState;
   setSource(source: GraphQuerySource | undefined): void;
+  /** Conserva su identidad mientras no cambie lo que se ve. */
   project(): InteractionProjection;
   collapseCommunity(communityId: string): InteractionState;
   expandCommunity(communityId: string): InteractionState;
   setPositions(positions: InteractionPositions): InteractionState;
-  loadNeighbors(nodeIds?: readonly string[]): Promise<InteractionState>;
-  highlightNeighbors(nodeIds?: readonly string[]): Promise<InteractionState>;
+  loadNeighbors(
+    nodeIds?: readonly string[],
+    options?: InteractionRequestOptions,
+  ): Promise<InteractionState>;
+  highlightNeighbors(
+    nodeIds?: readonly string[],
+    options?: InteractionRequestOptions,
+  ): Promise<InteractionState>;
   highlightPath(
     fromNodeId: string,
     toNodeId: string,
+    options?: InteractionRequestOptions,
   ): Promise<InteractionState>;
   search(query: string): InteractionState;
   back(): InteractionState;
@@ -79,7 +87,29 @@ const NAVIGATION_TYPES: ReadonlySet<InteractionAction['type']> = new Set([
   'collapse-community',
   'expand-community',
   'set-focus',
+  'restore',
+  'reset',
 ]);
+
+const MAX_HISTORY = 100;
+
+/** Lo único que lee la proyección: pasar el cursor o seleccionar no la cambia. */
+const PROJECTION_FIELDS = [
+  'filters',
+  'hiddenNodeIds',
+  'collapsedCommunityIds',
+  'focusNodeId',
+  'depth',
+  'expandedNodeIds',
+  'showIsolatedNodes',
+  'showInterCommunityEdges',
+  'positions',
+] as const satisfies readonly (keyof InteractionState)[];
+
+export interface InteractionRequestOptions {
+  /** Si se aborta, la respuesta se descarta sin tocar el estado. */
+  readonly signal?: AbortSignal | undefined;
+}
 
 function catalogFromWorking(
   working: WorkingGraph,
@@ -122,6 +152,19 @@ export function createInteractionController(
   let pendingNotify = false;
   const past: InteractionState[] = [];
   const future: InteractionState[] = [];
+  let movingViewport = false;
+  // Identifican la última petición para descartar respuestas tardías.
+  let graphEpoch = 0;
+  let projectionEpoch = 0;
+  let neighborsRequest = 0;
+  let pathRequest = 0;
+  let projected:
+    | {
+        readonly epoch: number;
+        readonly state: InteractionState;
+        readonly projection: InteractionProjection;
+      }
+    | undefined;
 
   const notify = (): void => {
     if (batchDepth > 0) {
@@ -130,10 +173,18 @@ export function createInteractionController(
     }
     pendingNotify = false;
     const snapshot = state;
+    // Si un oyente cambia el estado, ese aviso ya llegó a todos: seguir con
+    // este entregaría un valor antiguo después del nuevo.
     for (const listener of listeners) {
+      if (state !== snapshot) {
+        return;
+      }
       listener(snapshot);
     }
     for (const subscription of selectors) {
+      if (state !== snapshot) {
+        return;
+      }
       const next = subscription.selector(snapshot);
       if (!subscription.equals(subscription.last, next)) {
         subscription.last = next;
@@ -151,15 +202,59 @@ export function createInteractionController(
       (NAVIGATION_TYPES.has(action.type) ||
         (action.type === 'batch' &&
           action.actions.some((nested) => NAVIGATION_TYPES.has(nested.type))));
-    if (recordsHistory) {
-      past.push(state);
-      future.length = 0;
-    }
     const next = reduceInteractionState(state, action, catalog);
     if (next !== state) {
+      if (recordsHistory) {
+        // Un arrastre emite muchos encuadres seguidos: cuentan como un paso.
+        const isViewport = action.type === 'set-viewport';
+        if (!isViewport || !movingViewport) {
+          past.push(state);
+          past.splice(0, past.length - MAX_HISTORY);
+        }
+        movingViewport = isViewport;
+        future.length = 0;
+      }
       state = next;
       notify();
     }
+    return state;
+  };
+
+  /** El grafo cambió: el estado estrena referencia aunque sus valores no varíen. */
+  const graphChanged = (): InteractionState => {
+    projectionEpoch += 1;
+    state = {
+      ...reduceInteractionState(state, { type: 'restore', state }, catalog),
+    };
+    notify();
+    return state;
+  };
+
+  /** Las posiciones vienen del layout y no se deshacen al navegar. */
+  const travel = (
+    from: InteractionState[],
+    to: InteractionState[],
+  ): InteractionState => {
+    const target = from.pop();
+    if (target === undefined) {
+      return state;
+    }
+    to.push(state);
+    movingViewport = false;
+    const nodes = { ...target.positions.nodes, ...state.positions.nodes };
+    state = reduceInteractionState(
+      state,
+      {
+        type: 'restore',
+        state: {
+          ...target,
+          hoveredNodeId: state.hoveredNodeId,
+          positions: reusePositions(state.positions, { nodes }),
+        },
+      },
+      catalog,
+    );
+    notify();
     return state;
   };
 
@@ -219,6 +314,10 @@ export function createInteractionController(
       }
     },
     setGraph(snapshot: GraphSnapshot | undefined): InteractionState {
+      if (snapshot === graph && snapshot !== undefined) {
+        return state;
+      }
+      graphEpoch += 1;
       graph = snapshot;
       completeSnapshot = snapshot !== undefined;
       working =
@@ -226,22 +325,35 @@ export function createInteractionController(
           ? emptyWorkingGraph()
           : workingGraphFromSnapshot(snapshot);
       catalog = catalogFromWorking(working, completeSnapshot);
-      const next = reduceInteractionState(
-        state,
-        { type: 'restore', state },
-        catalog,
-      );
-      if (next !== state) {
-        state = next;
-        notify();
-      }
-      return state;
+      return graphChanged();
     },
     setSource(nextSource: GraphQuerySource | undefined): void {
+      if (nextSource === source) {
+        return;
+      }
+      graphEpoch += 1;
       source = nextSource;
+      // Lo cargado bajo demanda pertenecía al origen anterior.
+      if (!completeSnapshot && working.nodes.size > 0) {
+        working = emptyWorkingGraph();
+        graphChanged();
+      }
     },
     project(): InteractionProjection {
-      return projectVisibleGraph(workingGraphToSnapshot(working), state);
+      const current = projected;
+      if (
+        current === undefined ||
+        current.epoch !== projectionEpoch ||
+        PROJECTION_FIELDS.some((field) => current.state[field] !== state[field])
+      ) {
+        const projection = projectVisibleGraph(
+          workingGraphToSnapshot(working),
+          state,
+        );
+        projected = { epoch: projectionEpoch, state, projection };
+        return projection;
+      }
+      return current.projection;
     },
     collapseCommunity(communityId: string): InteractionState {
       return apply({ type: 'collapse-community', communityId }, true);
@@ -254,6 +366,7 @@ export function createInteractionController(
     },
     async loadNeighbors(
       nodeIds?: readonly string[],
+      options: InteractionRequestOptions = {},
     ): Promise<InteractionState> {
       const querySource = resolveSource();
       const seeds =
@@ -265,6 +378,7 @@ export function createInteractionController(
       if (querySource === undefined || seeds.length === 0 || state.depth <= 0) {
         return state;
       }
+      const epoch = graphEpoch;
       const neighborhood = await expandNeighborhood(querySource, {
         nodeIds: seeds,
         depth: state.depth,
@@ -274,7 +388,7 @@ export function createInteractionController(
             ? state.filters.edgeTypes
             : undefined,
       });
-      mergeWorkingGraph(working, neighborhood.nodes, neighborhood.edges);
+      const communities: Community[] = [];
       for (const communityId of [
         ...state.filters.communityIds,
         ...state.collapsedCommunityIds,
@@ -282,41 +396,68 @@ export function createInteractionController(
       ]) {
         const community = await querySource.getCommunity?.(communityId);
         if (community !== undefined) {
-          working.communities.set(community.id, community);
+          communities.push(community);
         }
       }
+      if (epoch !== graphEpoch || options.signal?.aborted === true) {
+        return state;
+      }
+      mergeWorkingGraph(
+        working,
+        neighborhood.nodes,
+        neighborhood.edges,
+        communities,
+      );
       if (completeSnapshot) {
         catalog = catalogFromWorking(working, true);
       }
-      return state;
+      return graphChanged();
     },
     async highlightNeighbors(
       nodeIds?: readonly string[],
+      options: InteractionRequestOptions = {},
     ): Promise<InteractionState> {
       const seeds =
         nodeIds === undefined || nodeIds.length === 0
           ? state.selection
           : nodeIds;
       const querySource = resolveSource();
+      neighborsRequest += 1;
+      const request = neighborsRequest;
+      const epoch = graphEpoch;
       if (querySource === undefined) {
         return apply({ type: 'highlight-neighbors', nodeIds: [] }, false);
       }
-      const neighbors = await neighborIdsFor(
-        querySource,
-        seeds,
-        state.depth,
-      );
+      const neighbors = await neighborIdsFor(querySource, seeds, state.depth);
+      if (
+        request !== neighborsRequest ||
+        epoch !== graphEpoch ||
+        options.signal?.aborted === true
+      ) {
+        return state;
+      }
       return apply({ type: 'highlight-neighbors', nodeIds: neighbors }, false);
     },
     async highlightPath(
       fromNodeId: string,
       toNodeId: string,
+      options: InteractionRequestOptions = {},
     ): Promise<InteractionState> {
       const querySource = resolveSource();
+      pathRequest += 1;
+      const request = pathRequest;
+      const epoch = graphEpoch;
       if (querySource === undefined) {
         return apply({ type: 'highlight-path', nodeIds: [] }, false);
       }
       const path = await pathIdsFor(querySource, fromNodeId, toNodeId);
+      if (
+        request !== pathRequest ||
+        epoch !== graphEpoch ||
+        options.signal?.aborted === true
+      ) {
+        return state;
+      }
       return apply({ type: 'highlight-path', nodeIds: path }, false);
     },
     search(query: string): InteractionState {
@@ -334,32 +475,10 @@ export function createInteractionController(
       );
     },
     back(): InteractionState {
-      const previous = past.pop();
-      if (previous === undefined) {
-        return state;
-      }
-      future.push(state);
-      state = reduceInteractionState(
-        previous,
-        { type: 'restore', state: previous },
-        catalog,
-      );
-      notify();
-      return state;
+      return travel(past, future);
     },
     forward(): InteractionState {
-      const next = future.pop();
-      if (next === undefined) {
-        return state;
-      }
-      past.push(state);
-      state = reduceInteractionState(
-        next,
-        { type: 'restore', state: next },
-        catalog,
-      );
-      notify();
-      return state;
+      return travel(future, past);
     },
     serialize(): string {
       return serializeInteractionState(state);

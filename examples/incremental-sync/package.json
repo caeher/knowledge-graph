@@ -1,0 +1,25 @@
+{
+  "name": "@knowledge-graph/example-incremental-sync",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint src tests",
+    "test": "vitest run -c vitest.config.ts"
+  },
+  "dependencies": {
+    "@knowledge-graph/core": "workspace:*",
+    "@knowledge-graph/provider-entities": "workspace:*",
+    "@knowledge-graph/provider-parser-markdown": "workspace:*",
+    "@knowledge-graph/provider-source-filesystem": "workspace:*",
+    "@knowledge-graph/storage-sqlite": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.14"
+  }
+}

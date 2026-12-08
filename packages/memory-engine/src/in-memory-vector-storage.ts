@@ -1,4 +1,5 @@
 import {
+  assertNotCancelled,
   assertVectorCollectionSpacesCompatible,
   assertVectorDimensions,
   assertVectorStorageFilterSupported,
@@ -79,6 +80,7 @@ export function createInMemoryVectorStorage(
   const workspaces = new Map<string, VectorWorkspaceState>();
 
   function getWorkspace(ctx: ProcessingContext): VectorWorkspaceState {
+    assertNotCancelled(ctx);
     const key = workspaceKey(ctx);
     let state = workspaces.get(key);
     if (state === undefined) {

@@ -1,39 +1,40 @@
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+const FORMULA = /^(?:[\s\u202d\u202e\ufeff]*[=+\-@＝＋－＠]|[\t\r\n])/u;
 
+/** Un número con signo no es una fórmula y debe seguir siendo un número. */
 export function isFormulaLike(value: string): boolean {
-  return (
-    FORMULA_PREFIX.test(value) || /^[\u202d\u202e\ufeff]+[=+\-@]/.test(value)
-  );
+  return FORMULA.test(value) && !NUMBER.test(value);
+}
+
+/** Incluye los textos que ya empezaban por comilla, para poder distinguirlos. */
+function needsGuard(value: string): boolean {
+  return isFormulaLike(value.replace(/^'+/, ''));
 }
 
 export function neutralizeCsvValue(value: string): string {
-  if (isFormulaLike(value)) {
-    return `'${value}`;
-  }
-  return value;
+  return needsGuard(value) ? `'${value}` : value;
 }
 
 export function restoreCsvValue(value: string): string {
-  if (value.startsWith("'") && isFormulaLike(value.slice(1))) {
-    return value.slice(1);
-  }
-  return value;
+  return value.startsWith("'") && needsGuard(value.slice(1))
+    ? value.slice(1)
+    : value;
 }
 
 export function encodeCsvField(value: string): string {
   const neutralized = neutralizeCsvValue(value);
-  if (/[",\n\r]/.test(neutralized)) {
-    return `"${neutralized.replaceAll('"', '""')}"`;
-  }
-  return neutralized;
+  return /[",;\t\n\r]/.test(neutralized)
+    ? `"${neutralized.replaceAll('"', '""')}"`
+    : neutralized;
 }
 
 export function parseCsv(text: string): string[][] {
+  const start = text.startsWith('\ufeff') ? 1 : 0;
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
   let quoted = false;
-  for (let index = 0; index < text.length; index += 1) {
+  for (let index = start; index < text.length; index += 1) {
     const char = text[index];
     if (quoted) {
       if (char === '"') {
@@ -48,7 +49,7 @@ export function parseCsv(text: string): string[][] {
       }
       continue;
     }
-    if (char === '"') {
+    if (char === '"' && field === '') {
       quoted = true;
       continue;
     }
@@ -93,18 +94,19 @@ export function rowsToObjects(
   const records: { readonly [column: string]: string }[] = [];
   for (let index = 1; index < rows.length; index += 1) {
     const row = rows[index];
-    if (row === undefined) {
+    // Las hojas de cálculo suelen dejar líneas vacías al final.
+    if (row === undefined || row.every((value) => value === '')) {
       continue;
     }
-    const record: { [column: string]: string } = {};
+    const record = new Map<string, string>();
     for (let column = 0; column < header.length; column += 1) {
-      const name = header[column];
+      const name = header[column]?.trim();
       if (name === undefined || name.length === 0) {
         continue;
       }
-      record[name] = row[column] ?? '';
+      record.set(name, row[column] ?? '');
     }
-    records.push(record);
+    records.push(Object.fromEntries(record));
   }
   return records;
 }

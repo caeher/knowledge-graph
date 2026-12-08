@@ -7,7 +7,7 @@ import {
   supports,
   type ProcessingContext,
 } from '@knowledge-graph/contracts';
-import { defineLlmConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -49,30 +49,20 @@ const testContext: ProcessingContext = {
   },
 };
 
-defineLlmConformanceSuite({
-  suiteName: 'Gemini LlmProvider',
-  factory: {
-    async create() {
-      conformanceServer = await startGeminiConformanceServer();
-      const apiKey = createSecretRef('gemini-test', () => 'gemini-recorded');
-      return {
-        provider: createGeminiLlmProvider({
-          apiKey,
-          baseUrl: conformanceServer.origin,
-          defaultModel: 'default-model',
-        }),
-        observability: {
-          get observedModels(): readonly string[] {
-            return observedGeminiModels;
-          },
-          reset() {
-            observedGeminiModels.length = 0;
-          },
-        },
-      };
-    },
+testProvider(
+  'llm',
+  async () => {
+    observedGeminiModels.length = 0;
+    conformanceServer = await startGeminiConformanceServer();
+    const apiKey = createSecretRef('gemini-test', () => 'gemini-recorded');
+    return createGeminiLlmProvider({
+      apiKey,
+      baseUrl: conformanceServer.origin,
+      defaultModel: 'default-model',
+    });
   },
-});
+  { name: 'Gemini LlmProvider', observedModels: () => observedGeminiModels },
+);
 
 describe('createGeminiLlmProvider', () => {
   it('no expone la API key en serialización de logs', async () => {

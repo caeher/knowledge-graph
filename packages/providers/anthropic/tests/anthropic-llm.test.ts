@@ -7,7 +7,7 @@ import {
   supports,
   type ProcessingContext,
 } from '@knowledge-graph/contracts';
-import { defineLlmConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -49,33 +49,26 @@ const testContext: ProcessingContext = {
   },
 };
 
-defineLlmConformanceSuite({
-  suiteName: 'Anthropic LlmProvider',
-  factory: {
-    async create() {
-      conformanceServer = await startAnthropicConformanceServer();
-      const apiKey = createSecretRef(
-        'anthropic-test',
-        () => 'anthropic-recorded',
-      );
-      return {
-        provider: createAnthropicLlmProvider({
-          apiKey,
-          baseUrl: conformanceServer.origin,
-          defaultModel: 'default-model',
-        }),
-        observability: {
-          get observedModels(): readonly string[] {
-            return observedAnthropicModels;
-          },
-          reset() {
-            observedAnthropicModels.length = 0;
-          },
-        },
-      };
-    },
+testProvider(
+  'llm',
+  async () => {
+    observedAnthropicModels.length = 0;
+    conformanceServer = await startAnthropicConformanceServer();
+    const apiKey = createSecretRef(
+      'anthropic-test',
+      () => 'anthropic-recorded',
+    );
+    return createAnthropicLlmProvider({
+      apiKey,
+      baseUrl: conformanceServer.origin,
+      defaultModel: 'default-model',
+    });
   },
-});
+  {
+    name: 'Anthropic LlmProvider',
+    observedModels: () => observedAnthropicModels,
+  },
+);
 
 describe('createAnthropicLlmProvider', () => {
   it('no expone la API key en serialización de logs', async () => {

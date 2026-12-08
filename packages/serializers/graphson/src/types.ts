@@ -18,15 +18,24 @@ export interface GraphsonTypedValue {
   readonly '@value': unknown;
 }
 
+export interface Graphson1VertexProperty {
+  readonly id: number;
+  readonly value: JsonValue;
+}
+
 export interface Graphson1Vertex {
   readonly id: string;
   readonly label: string;
-  readonly properties: JsonObject;
+  readonly type: 'vertex';
+  readonly properties: {
+    readonly [key: string]: readonly Graphson1VertexProperty[];
+  };
 }
 
 export interface Graphson1Edge {
   readonly id: string;
   readonly label: string;
+  readonly type: 'edge';
   readonly inV: string;
   readonly outV: string;
   readonly inVLabel: string;

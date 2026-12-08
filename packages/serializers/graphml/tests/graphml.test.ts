@@ -1,9 +1,13 @@
-import { spawnSync } from 'node:child_process';
-
 import { describe, expect, it } from 'vitest';
 
-import { UnsafeXmlError, exportGraphml, importGraphml } from '../src/index.js';
+import {
+  UnsafeXmlError,
+  exportGraphml,
+  importGraphml,
+  importGraphmlWithMetrics,
+} from '../src/index.js';
 import { sampleSnapshot } from './fixtures.js';
+import { hasNetworkx, hostileSnapshot, python } from './interop.js';
 
 describe('GraphML serializer', () => {
   it('round-trips everything the format stores', () => {
@@ -56,21 +60,70 @@ describe('GraphML serializer', () => {
     expect(ada?.label).toContain('&notanentity;');
   });
 
-  it('emits GraphML that NetworkX can read when the library is installed', () => {
-    const { xml } = exportGraphml(sampleSnapshot());
-    const result = spawnSync(
-      'python',
-      [
-        '-c',
-        'import sys\nfrom io import BytesIO\ntry:\n import networkx as nx\nexcept ImportError:\n sys.exit(2)\nG=nx.read_graphml(BytesIO(sys.stdin.buffer.read()))\nprint(len(G.nodes), len(G.edges))',
-      ],
-      { input: xml, encoding: 'utf8', timeout: 15_000, windowsHide: true },
+  it.skipIf(!hasNetworkx)('emits GraphML that NetworkX can read', () => {
+    const { xml } = exportGraphml(hostileSnapshot(), {
+      metrics: { 'a"<&': { 'm"<&': 1.5 } },
+    });
+    const code = `import sys,json
+from io import BytesIO
+import networkx as nx
+G=nx.read_graphml(BytesIO(sys.stdin.buffer.read()))
+print(json.dumps([list(G.nodes),len(G.edges),G.nodes['a"<&']['metric:m"<&']]))`;
+    expect(python(code, xml)).toEqual([['a"<&', 'b'], 2, 1.5]);
+  });
+
+  it('keeps text exactly and replaces only what XML cannot store', () => {
+    const snapshot = hostileSnapshot();
+    const { xml, report } = exportGraphml(snapshot);
+    expect(report.losses).toEqual([]);
+    expect(importGraphml(xml)).toEqual(snapshot);
+    const [first] = snapshot.nodes;
+    const result = exportGraphml({
+      ...snapshot,
+      nodes: [{ ...first!, content: '\u0001' }],
+      edges: [],
+      communities: [],
+    });
+    expect(result.report.losses.map((loss) => loss.code)).toEqual([
+      'characters-replaced',
+    ]);
+  });
+
+  it('reads metrics back', () => {
+    const metrics = { 'person-1': { degree: 2 } };
+    const { xml } = exportGraphml(sampleSnapshot(), { metrics });
+    expect(importGraphmlWithMetrics(xml).metrics).toEqual(metrics);
+  });
+
+  it('reads files from other tools', () => {
+    const restored = importGraphml(`\ufeff<?xml version="1.0"?><?tool x?>
+<graphml><!-- an entity here -->
+<key id="d0" for="node" attr.name="age" attr.type="int"><default>7</default></key>
+<key id="d1" for="node" yfiles.type="nodegraphics"/>
+<graph edgedefault="undirected">
+<node id="a>b"><data key="d1"><y:ShapeNode><y:NodeLabel>Group</y:NodeLabel></y:ShapeNode></data>
+<graph edgedefault="directed"><node id="c"><data key="d0">3</data></node></graph></node >
+<edge source="a>b" target="c"/><edge source="a>b" target="c" directed="true"/>
+</graph></graphml>`);
+    expect(
+      restored.nodes.map((node) => [node.id, node.label, node.properties]),
+    ).toEqual([
+      ['a>b', 'Group', { age: 7 }],
+      ['c', 'c', { age: 3 }],
+    ]);
+    expect(restored.edges.map((edge) => edge.directed).sort()).toEqual([
+      false,
+      true,
+    ]);
+  });
+
+  it('accepts the word entity and CDATA but not deep nesting', () => {
+    const restored = importGraphml(
+      '<graphml><key id="l" for="node" attr.name="label"/><graph><node id="n"><data key="l"><![CDATA[ <an entity > ]]></data></node></graph></graphml>',
     );
-    if (result.status === 2) {
-      expect(xml).toContain('<graphml');
-      return;
-    }
-    expect(result.status).toBe(0);
-    expect(result.stdout.trim()).toBe('2 2');
+    expect(restored.nodes[0]?.label).toBe(' <an entity > ');
+    expect(() =>
+      importGraphml('<a>'.repeat(100_000) + '</a>'.repeat(100_000)),
+    ).toThrow(UnsafeXmlError);
   });
 });

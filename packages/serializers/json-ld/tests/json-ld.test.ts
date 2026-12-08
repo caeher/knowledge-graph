@@ -1,7 +1,7 @@
-import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
+import type { GraphSnapshot, JsonObject } from '@knowledge-graph/graph-model';
+import jsonld from 'jsonld';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -14,32 +14,21 @@ import {
 } from '../src/index.js';
 import { sampleSnapshot } from './fixtures.js';
 
-const processor = fileURLToPath(
-  new URL('./processors/validate_jsonld.py', import.meta.url),
-);
+/** Cualquier intento de descargar un contexto hace fallar la prueba. */
+const offline = {
+  documentLoader: (url: string): Promise<never> =>
+    Promise.reject(new Error(`Unexpected download: ${url}`)),
+};
 
-function validateWithPython(document: unknown): {
-  readonly ok: boolean;
-  readonly expanded?: readonly { readonly [key: string]: unknown }[];
-  readonly urls?: readonly string[];
-} {
-  const result = spawnSync('python', [processor], {
-    input: JSON.stringify(document),
-    encoding: 'utf8',
-    timeout: 15_000,
-    windowsHide: true,
-  });
-  if (result.status !== 0 && result.status !== 2) {
-    throw new Error(
-      result.stderr || result.stdout || 'python json-ld processor failed',
-    );
-  }
-  return JSON.parse(result.stdout) as {
-    readonly ok: boolean;
-    readonly expanded?: readonly { readonly [key: string]: unknown }[];
-    readonly urls?: readonly string[];
-  };
-}
+/** En RDF el orden de recursos y miembros no significa nada. */
+const unordered = (snapshot: GraphSnapshot): GraphSnapshot => ({
+  ...snapshot,
+  nodes: [...snapshot.nodes].sort((a, b) => (a.id < b.id ? -1 : 1)),
+  communities: snapshot.communities.map((community) => ({
+    ...community,
+    memberNodeIds: [...community.memberNodeIds].sort(),
+  })),
+});
 
 describe('JSON-LD serializer', () => {
   it('round-trips a snapshot including parallel relationships', () => {
@@ -120,29 +109,95 @@ describe('JSON-LD serializer', () => {
     expect(second?.provenance[0]?.origin).toBe('inferred');
   });
 
-  it('validates exported JSON-LD with an external processor', () => {
-    const document = exportJsonLd(sampleSnapshot());
-    const report = validateWithPython(document);
-    expect(report.ok).toBe(true);
-    expect(report.expanded?.length).toBeGreaterThan(0);
-    const relationships = (report.expanded ?? []).filter((node) => {
-      const kind = node['https://knowledge-graph.dev/ns#kind'];
-      return kind === 'relationship';
+  it('is valid for an external processor, which can also rewrite it', async () => {
+    const snapshot = sampleSnapshot();
+    const document = exportJsonLd(snapshot) as jsonld.JsonLdDocument;
+    const expanded = await jsonld.expand(document, offline);
+    const weights = expanded
+      .filter((node) => node['@id']?.includes('/edge/'))
+      .map((node) => (node[KG_WEIGHT] as [{ '@value': number }])[0]['@value']);
+    expect(weights).toEqual([0.4, 0.1]);
+
+    const nquads = await jsonld.toRDF(document, {
+      ...offline,
+      format: 'application/n-quads',
     });
-    expect(relationships).toHaveLength(2);
-    const weights = relationships.map((node) => node[KG_WEIGHT]);
-    const confidences = relationships.map((node) => node[KG_CONFIDENCE]);
-    expect(weights.sort()).toEqual([0.1, 0.4]);
-    expect(confidences.sort()).toEqual([0.2, 0.9]);
+    expect(nquads).toContain(`<${KG_CONFIDENCE}> "9.0E-1"`);
+
+    const flattened = await jsonld.flatten(document, undefined, offline);
+    const fromRdf = await jsonld.fromRDF(nquads, {
+      format: 'application/n-quads',
+    });
+    const compacted = await jsonld.compact(
+      document,
+      { x: 'https://knowledge-graph.dev/ns#' },
+      offline,
+    );
+    for (const rewritten of [expanded, flattened, fromRdf, compacted]) {
+      const restored = importJsonLd(JSON.stringify(rewritten));
+      expect(unordered(restored)).toEqual(unordered(snapshot));
+    }
   });
 
-  it('rejects remote contexts in the external processor', () => {
-    const report = validateWithPython({
-      '@context': 'https://schema.org/',
-      '@graph': [],
+  it('keeps the model when the context maps terms elsewhere', () => {
+    const snapshot = sampleSnapshot();
+    const document = exportJsonLd(snapshot, {
+      context: { label: 'rdfs:label', weight: 'ex:w', ex: 'https://e.org/' },
+      baseIri: 'https://e.org/data/',
     });
-    expect(report.ok).toBe(false);
-    expect(report.urls?.[0]).toBe('https://schema.org/');
+    expect(importJsonLd(document)).toEqual(snapshot);
+  });
+
+  it('resolves references and keeps foreign identifiers whole', () => {
+    const snapshot = importJsonLd({
+      '@context': {
+        '@base': 'https://e.org/',
+        '@vocab': 'https://knowledge-graph.dev/ns#',
+        source: { '@id': 'ex:source', '@type': '@id' },
+        target: { '@id': 'ex:target', '@type': '@id' },
+        ex: 'https://knowledge-graph.dev/ns#',
+      },
+      '@graph': [
+        { '@id': 'a/x', '@type': 'Node', nodeType: 'constructor', label: 'a' },
+        { '@id': 'b/x', '@type': 'Node', nodeType: 't', label: 'b' },
+        {
+          '@id': 'urn:r:1',
+          '@type': 'Relationship',
+          relationshipType: 'R',
+          source: 'a/x',
+          target: 'https://e.org/b/x',
+        },
+      ],
+    });
+    expect(snapshot.edges[0]).toMatchObject({
+      id: 'urn:r:1',
+      source: 'https://e.org/a/x',
+      target: 'https://e.org/b/x',
+    });
+    const node = exportJsonLd(snapshot)['@graph'].find(
+      (item) => item.nodeType === 'constructor',
+    );
+    expect(node?.['@type']).toHaveLength(2);
+  });
+
+  it('unwraps published contexts and rejects cyclic ones', () => {
+    const exported = exportJsonLd(sampleSnapshot());
+    const url = 'https://e.org/context.jsonld';
+    const source = { ...exported, '@context': url };
+    expect(
+      importJsonLd(source, {
+        fetchRemoteContexts: true,
+        documentLoader: () => ({
+          '@context': exported['@context'] as JsonObject,
+        }),
+      }),
+    ).toEqual(sampleSnapshot());
+    expect(() =>
+      importJsonLd(source, {
+        fetchRemoteContexts: true,
+        documentLoader: () => [url],
+      }),
+    ).toThrow('includes itself');
   });
 
   it('does not depend on the RDF adapter', () => {

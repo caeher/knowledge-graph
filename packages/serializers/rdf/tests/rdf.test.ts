@@ -1,55 +1,54 @@
-import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
+import {
+  normalizeGraphSnapshotInput,
+  type GraphSnapshot,
+} from '@knowledge-graph/graph-model';
+import { Parser, Writer, type Quad } from 'n3';
 import { describe, expect, it } from 'vitest';
 
 import {
   KG_CONFIDENCE,
   KG_WEIGHT,
+  RDF_FORMATS,
+  RdfSerializationError,
   exportRdf,
   importRdf,
 } from '../src/index.js';
 import { sampleSnapshot } from './fixtures.js';
 
-const processor = fileURLToPath(
-  new URL('./processors/validate_rdf.py', import.meta.url),
-);
+/** Lee con N3.js, un procesador RDF independiente de este paquete. */
+function parseWithN3(format: 'turtle' | 'nquads', body: string): Quad[] {
+  return new Parser({
+    format: format === 'turtle' ? 'text/turtle' : 'application/n-quads',
+  }).parse(body);
+}
 
-function validateWithPython(
-  format: 'turtle' | 'nquads',
-  body: string,
-): {
-  readonly ok: boolean;
-  readonly count: number;
-  readonly quads: readonly {
-    readonly subject: string;
-    readonly predicate: string;
-    readonly object: { readonly value: string };
-    readonly graph?: string;
-  }[];
-} {
-  const result = spawnSync('python', [processor, format], {
-    input: body,
-    encoding: 'utf8',
-    timeout: 15_000,
-    windowsHide: true,
+function hostileSnapshot(): GraphSnapshot {
+  const text = 'C:\\new\\table "q" \n\r\t \u{1f600} \\';
+  return normalizeGraphSnapshotInput({
+    nodes: [
+      {
+        id: 'a/b c"<>',
+        type: 't',
+        label: text,
+        content: text,
+        aliases: [text, "'x'"],
+        properties: { path: text },
+        weight: 1e-9,
+      },
+      { id: 'https://example.org/x', type: 't', label: 'x' },
+    ],
+    edges: [
+      {
+        id: 'e',
+        source: 'a/b c"<>',
+        target: 'https://example.org/x',
+        type: 'T U',
+        weight: 1e21,
+      },
+    ],
   });
-  if (result.status !== 0) {
-    throw new Error(
-      result.stderr || result.stdout || 'python rdf processor failed',
-    );
-  }
-  return JSON.parse(result.stdout) as {
-    readonly ok: boolean;
-    readonly count: number;
-    readonly quads: readonly {
-      readonly subject: string;
-      readonly predicate: string;
-      readonly object: { readonly value: string };
-      readonly graph?: string;
-    }[];
-  };
 }
 
 describe('RDF serializer', () => {
@@ -79,41 +78,85 @@ describe('RDF serializer', () => {
     expect(second?.provenance[0]?.method).toBe('llm');
   });
 
-  it('validates Turtle with an external processor', () => {
-    const turtle = exportRdf(sampleSnapshot(), { format: 'turtle' });
-    const report = validateWithPython('turtle', turtle);
-    expect(report.ok).toBe(true);
-    expect(report.count).toBeGreaterThan(0);
-    const weights = report.quads
-      .filter((quad) => quad.predicate === KG_WEIGHT)
-      .map((quad) => Number(quad.object.value));
-    const confidences = report.quads.filter(
-      (quad) =>
-        quad.predicate === KG_CONFIDENCE &&
-        /\/edge\/edge-[^/]+$/.test(quad.subject),
-    );
-    expect(weights).toEqual(expect.arrayContaining([0.1, 0.4, 2]));
-    expect(confidences.map((quad) => Number(quad.object.value)).sort()).toEqual(
-      [0.2, 0.9],
-    );
-    const edgeSubjects = new Set(
-      report.quads
-        .filter((quad) => quad.subject.includes('/edge/edge-'))
-        .map((quad) => quad.subject.split('/provenance/')[0]),
-    );
-    expect(edgeSubjects.size).toBe(2);
+  it.each(RDF_FORMATS)('is valid %s for an external processor', (format) => {
+    for (const snapshot of [sampleSnapshot(), hostileSnapshot()]) {
+      const quads = parseWithN3(format, exportRdf(snapshot, { format }));
+      for (const edge of snapshot.edges) {
+        const subject = `https://knowledge-graph.dev/edge/${edge.id}`;
+        const value = (predicate: string) =>
+          quads.find(
+            (quad) =>
+              quad.subject.value === subject &&
+              quad.predicate.value === predicate,
+          )?.object.value;
+        expect(Number(value(KG_WEIGHT))).toBe(edge.weight);
+        expect(Number(value(KG_CONFIDENCE))).toBe(edge.confidence);
+      }
+      const texts = quads.map((quad) => quad.object.value);
+      for (const node of snapshot.nodes) {
+        expect(texts).toContain(node.label);
+      }
+    }
   });
 
-  it('validates N-Quads with an external processor and named provenance graphs', () => {
-    const nquads = exportRdf(sampleSnapshot(), { format: 'nquads' });
-    const report = validateWithPython('nquads', nquads);
-    expect(report.ok).toBe(true);
-    const provenanceGraphs = new Set(
-      report.quads
-        .filter((quad) => quad.graph?.includes('/provenance/'))
-        .map((quad) => quad.graph),
+  it('writes each evidence to its own named graph in N-Quads', () => {
+    const quads = parseWithN3(
+      'nquads',
+      exportRdf(sampleSnapshot(), { format: 'nquads' }),
     );
-    expect(provenanceGraphs.size).toBeGreaterThanOrEqual(2);
+    const graphs = quads
+      .map((quad) => quad.graph.value)
+      .filter((graph) => graph.includes('/provenance/'));
+    expect(new Set(graphs).size).toBe(2);
+  });
+
+  it.each(RDF_FORMATS)('reads %s rewritten by another tool', (format) => {
+    for (const snapshot of [sampleSnapshot(), hostileSnapshot()]) {
+      const body = exportRdf(snapshot, { format });
+      expect(importRdf(body, { format })).toEqual(snapshot);
+      const writer = new Writer({
+        format: format === 'turtle' ? 'text/turtle' : 'application/n-quads',
+        prefixes: {
+          k: 'https://knowledge-graph.dev/ns#',
+          n: 'https://knowledge-graph.dev/node/',
+        },
+      });
+      writer.addQuads(parseWithN3(format, body));
+      let rewritten = '';
+      writer.end((_error, result: string) => {
+        rewritten = result;
+      });
+      expect(rewritten).not.toBe(body);
+      expect(importRdf(rewritten, { format })).toEqual(snapshot);
+    }
+  });
+
+  it('reads abbreviated Turtle', () => {
+    const snapshot = importRdf(
+      `PREFIX kg: <https://knowledge-graph.dev/ns#>
+@base <https://example.org/> . # comment
+<a#1> a kg:Node ; kg:nodeType 'person' ; kg:label """Ada "L" """@en ;
+  kg:aliases "x", "y" ; kg:weight 2.5 ; kg:hasProvenance [ kg:origin "manual" ] ; .
+_:b a kg:Node; kg:nodeType "t"; kg:label "b"; kg:weight 3.
+<r> a kg:Relationship; kg:relationshipType "R"; kg:source <a#1>; kg:target _:b; kg:directed false.`,
+      { format: 'turtle' },
+    );
+    const ada = snapshot.nodes.find((node) => node.type === 'person');
+    expect(ada).toMatchObject({
+      id: 'https://example.org/a#1',
+      label: 'Ada "L" ',
+      aliases: ['x', 'y'],
+      weight: 2.5,
+      provenance: [{ origin: 'manual' }],
+    });
+    expect(snapshot.edges[0]).toMatchObject({
+      source: 'https://example.org/a#1',
+      target: '_:b',
+      directed: false,
+    });
+    expect(() =>
+      importRdf('<a> <b> "unterminated .', { format: 'turtle' }),
+    ).toThrow(RdfSerializationError);
   });
 
   it('does not add runtime dependencies beyond graph-model', () => {

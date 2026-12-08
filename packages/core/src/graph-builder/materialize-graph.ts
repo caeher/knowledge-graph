@@ -3,6 +3,7 @@ import type {
   DocumentKeyword,
   EntityMention,
   SourceDocumentOrigin,
+  SourceTextRange,
 } from '@knowledge-graph/contracts';
 import {
   deriveEdgeId,
@@ -11,10 +12,13 @@ import {
   normalizeNodeInput,
   type GraphEdge,
   type GraphNode,
+  type NodeInput,
   type ProvenanceInput,
 } from '@knowledge-graph/graph-model';
 
-import { provenanceFingerprint } from '../relationships/provenance-fingerprint.js';
+import type { RelationshipEngineConfig } from '../relationships/relationship-engine-types.js';
+import { toDocumentRange } from './document-range.js';
+import { mergeProvenance, withEdgeEvidence } from './element-evidence.js';
 import type { GraphBuildEntityChunkResult } from './stages/entity-stage.js';
 
 export interface MaterializeDocumentInput {
@@ -27,54 +31,15 @@ export interface MaterializeDocumentInput {
   readonly chunks: readonly DocumentChunk[];
   readonly keywords: readonly DocumentKeyword[];
   readonly entityChunks: readonly GraphBuildEntityChunkResult[];
-  readonly relationships: readonly GraphEdge[];
+  /** Nodos que piden los extractores de relaciones. */
+  readonly extraNodes?: readonly NodeInput[] | undefined;
   readonly minKeywordScore: number;
+  readonly engine?: RelationshipEngineConfig | undefined;
 }
 
 export interface MaterializedGraph {
   readonly nodes: GraphNode[];
   readonly edges: GraphEdge[];
-}
-
-function mergeProvenance(
-  existing: readonly ProvenanceInput[],
-  incoming: readonly ProvenanceInput[],
-): ProvenanceInput[] {
-  const fingerprintOf = (item: ProvenanceInput): string =>
-    provenanceFingerprint({
-      origin: item.origin,
-      ...(item.provider === undefined ? {} : { provider: item.provider }),
-      ...(item.method === undefined ? {} : { method: item.method }),
-      ...(item.documentId === undefined ? {} : { documentId: item.documentId }),
-      ...(item.chunkId === undefined ? {} : { chunkId: item.chunkId }),
-      ...(item.textRange === undefined ? {} : { textRange: item.textRange }),
-    });
-  const seen = new Set(existing.map((item) => fingerprintOf(item)));
-  const merged = [...existing];
-  for (const item of incoming) {
-    const fingerprint = fingerprintOf(item);
-    if (seen.has(fingerprint)) {
-      continue;
-    }
-    seen.add(fingerprint);
-    merged.push(item);
-  }
-  return merged;
-}
-
-function nodeWithoutContent(node: GraphNode): Omit<GraphNode, 'content'> {
-  return {
-    id: node.id,
-    type: node.type,
-    label: node.label,
-    aliases: node.aliases,
-    weight: node.weight,
-    properties: node.properties,
-    metadata: node.metadata,
-    provenance: node.provenance,
-    createdAt: node.createdAt,
-    updatedAt: node.updatedAt,
-  };
 }
 
 function upsertNode(nodes: Map<string, GraphNode>, incoming: GraphNode): void {
@@ -83,29 +48,40 @@ function upsertNode(nodes: Map<string, GraphNode>, incoming: GraphNode): void {
     nodes.set(incoming.id, incoming);
     return;
   }
-  const aliases = [...new Set([...existing.aliases, ...incoming.aliases])].sort();
   const content = existing.content ?? incoming.content;
   nodes.set(incoming.id, {
-    ...nodeWithoutContent(existing),
-    aliases,
+    ...existing,
+    aliases: [...new Set([...existing.aliases, ...incoming.aliases])].sort(),
+    properties: { ...incoming.properties, ...existing.properties },
+    metadata: { ...incoming.metadata, ...existing.metadata },
     provenance: mergeProvenance(existing.provenance, incoming.provenance),
     weight: Math.max(existing.weight, incoming.weight),
     ...(content === undefined ? {} : { content }),
   });
 }
 
-function upsertEdge(edges: Map<string, GraphEdge>, incoming: GraphEdge): void {
+function upsertEdge(
+  edges: Map<string, GraphEdge>,
+  incoming: GraphEdge,
+  engine: RelationshipEngineConfig | undefined,
+): void {
   const existing = edges.get(incoming.id);
   if (existing === undefined) {
     edges.set(incoming.id, incoming);
     return;
   }
-  edges.set(incoming.id, {
-    ...existing,
-    provenance: mergeProvenance(existing.provenance, incoming.provenance),
-    weight: Math.max(existing.weight, incoming.weight),
-    confidence: Math.max(existing.confidence, incoming.confidence),
-  });
+  edges.set(
+    incoming.id,
+    withEdgeEvidence(
+      {
+        ...existing,
+        properties: { ...incoming.properties, ...existing.properties },
+        metadata: { ...incoming.metadata, ...existing.metadata },
+      },
+      mergeProvenance(existing.provenance, incoming.provenance),
+      engine,
+    ),
+  );
 }
 
 async function mentionsEdge(
@@ -113,6 +89,7 @@ async function mentionsEdge(
   target: string,
   provenance: readonly ProvenanceInput[],
   now: string,
+  engine: RelationshipEngineConfig | undefined,
 ): Promise<GraphEdge> {
   const id = await deriveEdgeId({
     sourceId: source,
@@ -120,7 +97,7 @@ async function mentionsEdge(
     type: 'MENTIONS',
     directed: true,
   });
-  return normalizeEdgeInput({
+  const edge = normalizeEdgeInput({
     id,
     source,
     target,
@@ -130,6 +107,7 @@ async function mentionsEdge(
     createdAt: now,
     updatedAt: now,
   });
+  return withEdgeEvidence(edge, edge.provenance, engine);
 }
 
 async function keywordNode(
@@ -168,6 +146,7 @@ async function entityNode(
   mention: EntityMention,
   documentId: string,
   chunkId: string,
+  textRange: SourceTextRange,
   now: string,
 ): Promise<GraphNode> {
   const canonical = mention.canonical ?? mention.text;
@@ -190,7 +169,7 @@ async function entityNode(
         confidence: mention.confidence,
         documentId,
         chunkId,
-        textRange: mention.range,
+        textRange,
       },
     ],
     createdAt: now,
@@ -201,6 +180,7 @@ async function entityNode(
 /** Une grafos materializados de varios documentos, acumulando evidencia. */
 export function mergeMaterializedGraphs(
   parts: readonly MaterializedGraph[],
+  engine?: RelationshipEngineConfig,
 ): MaterializedGraph {
   const nodes = new Map<string, GraphNode>();
   const edges = new Map<string, GraphEdge>();
@@ -209,7 +189,7 @@ export function mergeMaterializedGraphs(
       upsertNode(nodes, node);
     }
     for (const edge of part.edges) {
-      upsertEdge(edges, edge);
+      upsertEdge(edges, edge, engine);
     }
   }
   return { nodes: [...nodes.values()], edges: [...edges.values()] };
@@ -222,6 +202,7 @@ export async function materializeDocumentGraph(
 ): Promise<MaterializedGraph> {
   const nodes = new Map<string, GraphNode>();
   const edges = new Map<string, GraphEdge>();
+  const { engine } = input;
   upsertNode(
     nodes,
     normalizeNodeInput({
@@ -293,6 +274,7 @@ export async function materializeDocumentGraph(
         createdAt: now,
         updatedAt: now,
       }),
+      engine,
     );
   }
 
@@ -309,29 +291,51 @@ export async function materializeDocumentGraph(
     upsertNode(nodes, node);
     upsertEdge(
       edges,
-      await mentionsEdge(input.documentId, node.id, node.provenance, now),
+      await mentionsEdge(
+        input.documentId,
+        node.id,
+        node.provenance,
+        now,
+        engine,
+      ),
+      engine,
     );
   }
 
+  const chunksById = new Map(input.chunks.map((chunk) => [chunk.id, chunk]));
   for (const chunk of input.entityChunks) {
+    const source = chunksById.get(chunk.chunkId);
     for (const mention of chunk.mentions) {
       const node = await entityNode(
         input.workspaceId,
         mention,
         input.documentId,
         chunk.chunkId,
+        source === undefined
+          ? mention.range
+          : toDocumentRange(source, mention.range),
         now,
       );
       upsertNode(nodes, node);
       upsertEdge(
         edges,
-        await mentionsEdge(input.documentId, node.id, node.provenance, now),
+        await mentionsEdge(
+          input.documentId,
+          node.id,
+          node.provenance,
+          now,
+          engine,
+        ),
+        engine,
       );
     }
   }
 
-  for (const relationship of input.relationships) {
-    upsertEdge(edges, relationship);
+  for (const node of input.extraNodes ?? []) {
+    upsertNode(
+      nodes,
+      normalizeNodeInput({ ...node, createdAt: now, updatedAt: now }),
+    );
   }
 
   return { nodes: [...nodes.values()], edges: [...edges.values()] };

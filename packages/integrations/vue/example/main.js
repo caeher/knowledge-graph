@@ -25,7 +25,7 @@ const Explorer = {
     const selection = useInteractionSelector((state) => state.selection);
     const results = useInteractionSearch(() => '');
     const neighbors = useInteractionQuery(
-      (store) => store.highlightNeighbors(['n-a']),
+      (store, signal) => store.highlightNeighbors(['n-a'], { signal }),
       () => ['n-a'],
     );
     return () =>

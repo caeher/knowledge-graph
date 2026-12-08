@@ -12,21 +12,18 @@ import {
 } from './collapse.js';
 import {
   communityByNodeId,
+  communityMembers,
   edgePassesFilters,
   isInterCommunityEdge,
   nodePassesFilters,
 } from './filters.js';
 import { neighborhoodNodeIds } from './neighborhood.js';
 import { centroidOf, filterPositionsToIds } from './positions.js';
-import type {
-  InteractionProjection,
-  InteractionState,
-} from './types.js';
+import type { InteractionProjection, InteractionState } from './types.js';
+import { compareIds } from './ids.js';
 
-function sortById<T extends { readonly id: string }>(
-  items: readonly T[],
-): T[] {
-  return [...items].sort((left, right) => left.id.localeCompare(right.id));
+function sortById<T extends { readonly id: string }>(items: readonly T[]): T[] {
+  return [...items].sort((left, right) => compareIds(left.id, right.id));
 }
 
 function hiddenSet(state: InteractionState): ReadonlySet<string> {
@@ -94,23 +91,32 @@ export function projectVisibleGraph(
   state: InteractionState,
 ): InteractionProjection {
   const communityByNode = communityByNodeId(snapshot.communities);
+  const members = communityMembers(
+    snapshot.communities,
+    state.filters.communityIds,
+  );
   const hidden = hiddenSet(state);
   const collapsed = new Set(state.collapsedCommunityIds);
   const localIds =
     state.focusNodeId === null
       ? undefined
-      : neighborhoodNodeIds(snapshot, [state.focusNodeId], state.depth);
+      : neighborhoodNodeIds(
+          {
+            ...snapshot,
+            edges: snapshot.edges.filter((edge) =>
+              edgePassesFilters(edge, state.filters),
+            ),
+          },
+          [state.focusNodeId],
+          state.depth,
+          state.expandedNodeIds,
+        );
 
   const passing = snapshot.nodes.filter((node) => {
     if (localIds !== undefined && !localIds.has(node.id)) {
       return false;
     }
-    return nodePassesFilters(
-      node,
-      state.filters,
-      hidden,
-      communityByNode,
-    );
+    return nodePassesFilters(node, state.filters, hidden, members);
   });
   const passingIds = new Set(passing.map((node) => node.id));
   const { memberToAggregate, aggregates } = collapsedMembership(
@@ -163,7 +169,8 @@ export function projectVisibleGraph(
 
   const positions = filterPositionsToIds(state.positions, finalNodeIds);
   const nextPositions = { ...positions.nodes };
-  for (const aggregate of aggregates) {
+  const shown = aggregates.filter((node) => finalNodeIds.has(node.id));
+  for (const aggregate of shown) {
     if (nextPositions[aggregate.id] !== undefined) {
       continue;
     }
@@ -188,6 +195,6 @@ export function projectVisibleGraph(
       communities,
     },
     positions: { nodes: nextPositions },
-    aggregatedNodeIds: sortById(aggregates).map((node) => node.id),
+    aggregatedNodeIds: sortById(shown).map((node) => node.id),
   };
 }

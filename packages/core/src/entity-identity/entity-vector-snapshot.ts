@@ -1,8 +1,28 @@
-import type {
-  ProcessingContext,
-  VectorStorageProvider,
-  VectorStoredRecord,
+import {
+  KnowledgeGraphNotFoundError,
+  type ProcessingContext,
+  type VectorStorageProvider,
+  type VectorStoredRecord,
 } from '@knowledge-graph/contracts';
+
+import { deleteVectorsForNodeIds } from '../manual-graph/vector-cleanup.js';
+
+async function getVector(
+  vectorStorage: VectorStorageProvider,
+  collection: string,
+  id: string,
+  ctx: ProcessingContext,
+): Promise<VectorStoredRecord | undefined> {
+  try {
+    return (await vectorStorage.get(collection, [id], ctx))[0];
+  } catch (error) {
+    // Un grafo sin embeddings no tiene la colección.
+    if (error instanceof KnowledgeGraphNotFoundError) {
+      return undefined;
+    }
+    throw error;
+  }
+}
 
 export async function snapshotVectorsByCollection(
   vectorStorage: VectorStorageProvider,
@@ -14,17 +34,12 @@ export async function snapshotVectorsByCollection(
   for (const nodeId of nodeIds) {
     const records: VectorStoredRecord[] = [];
     for (const collection of collections) {
-      try {
-        const batch = await vectorStorage.get(collection, [nodeId], ctx);
-        const stored = batch[0];
-        if (stored !== undefined) {
-          records.push({
-            ...stored,
-            metadata: { ...stored.metadata, collection },
-          });
-        }
-      } catch {
-        // Colección inexistente.
+      const stored = await getVector(vectorStorage, collection, nodeId, ctx);
+      if (stored !== undefined) {
+        records.push({
+          ...stored,
+          metadata: { ...stored.metadata, collection },
+        });
       }
     }
     if (records.length > 0) {
@@ -67,14 +82,20 @@ export async function redirectVectorsToCanonical(
     return;
   }
   for (const collection of new Set(collections)) {
-    let canonicalVector = (
-      await vectorStorage.get(collection, [canonicalId], ctx)
-    )[0];
+    let canonicalVector = await getVector(
+      vectorStorage,
+      collection,
+      canonicalId,
+      ctx,
+    );
     if (canonicalVector === undefined) {
       for (const absorbedId of absorbedIds) {
-        const candidate = (
-          await vectorStorage.get(collection, [absorbedId], ctx)
-        )[0];
+        const candidate = await getVector(
+          vectorStorage,
+          collection,
+          absorbedId,
+          ctx,
+        );
         if (candidate !== undefined) {
           canonicalVector = candidate;
           break;
@@ -88,34 +109,20 @@ export async function redirectVectorsToCanonical(
           {
             id: canonicalId,
             vector: canonicalVector.vector,
-            metadata: canonicalVector.metadata,
+            metadata:
+              typeof canonicalVector.metadata['nodeId'] === 'string'
+                ? { ...canonicalVector.metadata, nodeId: canonicalId }
+                : canonicalVector.metadata,
           },
         ],
         ctx,
       );
     }
-    try {
-      await vectorStorage.delete(collection, absorbedIds, ctx);
-    } catch {
-      // Sin vectores que borrar.
-    }
-  }
-}
-
-export async function deleteVectorsForIds(
-  vectorStorage: VectorStorageProvider | undefined,
-  collections: readonly string[],
-  nodeIds: readonly string[],
-  ctx: ProcessingContext,
-): Promise<void> {
-  if (vectorStorage === undefined || nodeIds.length === 0) {
-    return;
-  }
-  for (const collection of new Set(collections)) {
-    try {
-      await vectorStorage.delete(collection, nodeIds, ctx);
-    } catch {
-      // Sin vectores.
-    }
+    await deleteVectorsForNodeIds(
+      vectorStorage,
+      [collection],
+      absorbedIds,
+      ctx,
+    );
   }
 }

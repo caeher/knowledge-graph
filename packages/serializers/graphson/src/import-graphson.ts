@@ -49,6 +49,11 @@ function asString(value: unknown, field: string): string {
   return value;
 }
 
+/** Otras bases usan ids numéricos. */
+function asId(value: unknown, field: string): string {
+  return typeof value === 'number' ? String(value) : asString(value, field);
+}
+
 function asJsonObject(value: unknown): JsonObject {
   if (value === undefined) {
     return {};
@@ -106,78 +111,92 @@ function parseProvenance(value: unknown): ProvenanceInput[] {
   });
 }
 
-function flattenVertexProperties(value: unknown): JsonObject {
-  const record = asRecord(value);
-  const properties: { [key: string]: JsonValue } = {};
-  for (const [key, nested] of Object.entries(record)) {
-    if (Array.isArray(nested)) {
-      const first = nested[0];
-      const unwrapped = asRecord(unwrapTyped(first));
-      properties[key] = asJsonValue(
-        unwrapped.value === undefined ? unwrapped : unwrapped.value,
-      );
-      continue;
-    }
-    const unwrapped = unwrapTyped(nested);
-    if (
-      unwrapped !== null &&
-      typeof unwrapped === 'object' &&
-      !Array.isArray(unwrapped) &&
-      'value' in unwrapped
-    ) {
-      properties[key] = asJsonValue(
-        (unwrapped as { readonly value: unknown }).value,
-      );
-      continue;
-    }
-    properties[key] = asJsonValue(unwrapped);
-  }
-  return properties;
+function hasValue(item: unknown): item is { readonly value: unknown } {
+  return (
+    item !== null &&
+    typeof item === 'object' &&
+    !Array.isArray(item) &&
+    'value' in item
+  );
 }
 
-function flattenEdgeProperties(value: unknown): JsonObject {
-  const record = asRecord(value);
-  const properties: { [key: string]: JsonValue } = {};
-  for (const [key, nested] of Object.entries(record)) {
-    const unwrapped = unwrapTyped(nested);
-    if (
-      unwrapped !== null &&
-      typeof unwrapped === 'object' &&
-      !Array.isArray(unwrapped) &&
-      'value' in unwrapped
-    ) {
-      properties[key] = asJsonValue(
-        (unwrapped as { readonly value: unknown }).value,
-      );
-      continue;
-    }
-    properties[key] = asJsonValue(unwrapped);
-  }
-  return properties;
+/** Cada clave lleva una lista de propiedades; varias forman un multivalor. */
+function vertexProperties(value: unknown): JsonObject {
+  return Object.fromEntries(
+    Object.entries(asRecord(value ?? {})).map(([key, nested]) => {
+      const list = Array.isArray(nested) ? nested : [nested];
+      if (list.length === 0 || !list.every(hasValue)) {
+        return [key, asJsonValue(nested)];
+      }
+      const values = list.map((item) => asJsonValue(item.value));
+      return [key, values.length === 1 ? values[0]! : values];
+    }),
+  );
+}
+
+function edgeProperties(value: unknown, version: GraphsonVersion): JsonObject {
+  return Object.fromEntries(
+    Object.entries(asRecord(value ?? {})).map(([key, nested]) => [
+      key,
+      asJsonValue(
+        version !== '1.0' && hasValue(nested) ? nested.value : nested,
+      ),
+    ]),
+  );
+}
+
+const NODE_FIELDS = [
+  'displayLabel',
+  'aliases',
+  'content',
+  'weight',
+  'properties',
+  'metadata',
+  'provenance',
+  'createdAt',
+  'updatedAt',
+];
+const EDGE_FIELDS = [
+  'directed',
+  'weight',
+  'confidence',
+  'properties',
+  'metadata',
+  'provenance',
+  'createdAt',
+  'updatedAt',
+];
+
+/** Las propiedades de otros grafos se conservan junto a las propias. */
+function ownProperties(
+  values: JsonObject,
+  known: readonly string[],
+): JsonObject {
+  return {
+    ...Object.fromEntries(
+      Object.entries(values).filter(([key]) => !known.includes(key)),
+    ),
+    ...asJsonObject(values.properties),
+  };
 }
 
 function nodeFromProperties(
   id: string,
   type: string,
-  properties: JsonObject,
+  values: JsonObject,
 ): NodeInput {
-  const aliasesValue = properties.aliases;
-  const aliases = Array.isArray(aliasesValue)
-    ? aliasesValue.filter((item): item is string => typeof item === 'string')
-    : [];
-  const content = properties.content;
-  const weight = properties.weight;
-  const createdAt = properties.createdAt;
-  const updatedAt = properties.updatedAt;
-  const displayLabel = properties.displayLabel;
+  const { aliases, content, weight, createdAt, updatedAt } = values;
+  const label = values.displayLabel ?? values.name;
   return {
     id,
     type,
-    label: typeof displayLabel === 'string' ? displayLabel : id,
-    aliases,
-    properties: asJsonObject(properties.properties),
-    metadata: asJsonObject(properties.metadata),
-    provenance: parseProvenance(properties.provenance),
+    label: typeof label === 'string' ? label : id,
+    aliases: Array.isArray(aliases)
+      ? aliases.filter((item): item is string => typeof item === 'string')
+      : [],
+    properties: ownProperties(values, NODE_FIELDS),
+    metadata: asJsonObject(values.metadata),
+    provenance: parseProvenance(values.provenance),
     ...(typeof content === 'string' ? { content } : {}),
     ...(typeof weight === 'number' ? { weight } : {}),
     ...(typeof createdAt === 'string' ? { createdAt } : {}),
@@ -185,88 +204,34 @@ function nodeFromProperties(
   };
 }
 
-function edgeFromProperties(
-  id: string,
-  type: string,
-  source: string,
-  target: string,
-  properties: JsonObject,
-): EdgeInput {
-  const directed = properties.directed;
-  const weight = properties.weight;
-  const confidence = properties.confidence;
-  const createdAt = properties.createdAt;
-  const updatedAt = properties.updatedAt;
+function importVertex(value: unknown): NodeInput {
+  const record = asRecord(unwrapTyped(value));
+  return nodeFromProperties(
+    asId(record.id, 'vertex.id'),
+    asString(record.label, 'vertex.label'),
+    vertexProperties(record.properties),
+  );
+}
+
+function importEdge(value: unknown, version: GraphsonVersion): EdgeInput {
+  const record = asRecord(unwrapTyped(value));
+  const values = edgeProperties(record.properties, version);
+  const { directed, weight, confidence, createdAt, updatedAt } = values;
   return {
-    id,
-    type,
-    source,
-    target,
-    properties: asJsonObject(properties.properties),
-    metadata: asJsonObject(properties.metadata),
-    provenance: parseProvenance(properties.provenance),
-    ...(typeof directed === 'boolean' ? { directed } : {}),
+    id: asId(record.id, 'edge.id'),
+    type: asString(record.label, 'edge.label'),
+    source: asId(record.outV, 'edge.outV'),
+    target: asId(record.inV, 'edge.inV'),
+    // En TinkerPop toda relación tiene dirección.
+    directed: typeof directed === 'boolean' ? directed : true,
+    properties: ownProperties(values, EDGE_FIELDS),
+    metadata: asJsonObject(values.metadata),
+    provenance: parseProvenance(values.provenance),
     ...(typeof weight === 'number' ? { weight } : {}),
     ...(typeof confidence === 'number' ? { confidence } : {}),
     ...(typeof createdAt === 'string' ? { createdAt } : {}),
     ...(typeof updatedAt === 'string' ? { updatedAt } : {}),
   };
-}
-
-function importVertex(value: unknown, version: GraphsonVersion): NodeInput {
-  switch (version) {
-    case '1.0': {
-      const record = asRecord(value);
-      return nodeFromProperties(
-        asString(record.id, 'vertex.id'),
-        asString(record.label, 'vertex.label'),
-        asJsonObject(record.properties),
-      );
-    }
-    case '2.0':
-    case '3.0': {
-      const record = asRecord(unwrapTyped(value));
-      return nodeFromProperties(
-        asString(record.id, 'vertex.id'),
-        asString(record.label, 'vertex.label'),
-        flattenVertexProperties(record.properties),
-      );
-    }
-    default: {
-      const _exhaustive: never = version;
-      return _exhaustive;
-    }
-  }
-}
-
-function importEdge(value: unknown, version: GraphsonVersion): EdgeInput {
-  switch (version) {
-    case '1.0': {
-      const record = asRecord(value);
-      return edgeFromProperties(
-        asString(record.id, 'edge.id'),
-        asString(record.label, 'edge.label'),
-        asString(record.outV, 'edge.outV'),
-        asString(record.inV, 'edge.inV'),
-        asJsonObject(record.properties),
-      );
-    }
-    case '2.0':
-    case '3.0': {
-      const record = asRecord(unwrapTyped(value));
-      return edgeFromProperties(
-        asString(record.id, 'edge.id'),
-        asString(record.label, 'edge.label'),
-        asString(record.outV, 'edge.outV'),
-        asString(record.inV, 'edge.inV'),
-        flattenEdgeProperties(record.properties),
-      );
-    }
-    default: {
-      const _exhaustive: never = version;
-      return _exhaustive;
-    }
-  }
 }
 
 function metadataInput(value: unknown): GraphMetadataInput {
@@ -326,8 +291,8 @@ export function importGraphson(
     ? document.communities
     : [];
   return normalizeGraphSnapshotInput({
-    metadata: metadataInput(document.metadata),
-    nodes: vertices.map((vertex) => importVertex(vertex, document.version)),
+    metadata: metadataInput(document.metadata ?? {}),
+    nodes: vertices.map((vertex) => importVertex(vertex)),
     edges: edges.map((edge) => importEdge(edge, document.version)),
     communities: communities.map((community) => communityInput(community)),
   });

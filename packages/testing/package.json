@@ -1,14 +1,31 @@
 {
   "name": "@knowledge-graph/testing",
   "version": "0.0.0",
-  "private": true,
+  "private": false,
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./vitest": {
+      "types": "./dist/vitest.d.ts",
+      "import": "./dist/vitest.js"
+    },
+    "./arbitraries": {
+      "types": "./dist/arbitraries.d.ts",
+      "import": "./dist/arbitraries.js"
     }
   },
+  "files": [
+    "dist",
+    "src"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
@@ -20,8 +37,21 @@
     "@knowledge-graph/graph-model": "workspace:*"
   },
   "devDependencies": {
+    "@knowledge-graph/memory-engine": "workspace:*",
     "fast-check": "^4.3.0",
     "typescript": "~5.9.3",
     "vitest": "^4.0.14"
+  },
+  "peerDependencies": {
+    "fast-check": "^4.3.0",
+    "vitest": "^4.0.14"
+  },
+  "peerDependenciesMeta": {
+    "fast-check": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
+    }
   }
 }

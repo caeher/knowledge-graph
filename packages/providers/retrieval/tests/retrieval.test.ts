@@ -1,11 +1,12 @@
-import { KnowledgeGraphValidationError } from '@knowledge-graph/contracts';
+import {
+  KnowledgeGraphValidationError,
+  type RetrievalHit,
+  type RetrievalReranker,
+} from '@knowledge-graph/contracts';
+import { createInMemoryGraphStorage } from '@knowledge-graph/storage-memory';
 import { describe, expect, it } from 'vitest';
 
 import { createLocalGraphRag } from '../src/example-local-graphrag.js';
-import type {
-  RetrievalHit,
-  RetrievalReranker,
-} from '../src/retrieval-types.js';
 
 describe('retrieval provider', () => {
   it('cita cada fragmento con documento y rango', async () => {
@@ -52,6 +53,7 @@ describe('retrieval provider', () => {
       graph.retrieval.retrieve(
         {
           query: 'GraphRAG',
+          sources: { storage: createInMemoryGraphStorage() },
           access: { workspace: 'ws-other', metadata: { tenant: 'acme' } },
         },
         {
@@ -85,9 +87,7 @@ describe('retrieval provider', () => {
       tokenBudget: 40,
     });
     expect(result.tokenCount).toBeLessThanOrEqual(40);
-    if (result.chunks.length > 0) {
-      expect(result.chunks[0]?.nodeId).toBe('chunk-fusion');
-    }
+    expect(result.chunks[0]?.nodeId).toBe('chunk-fusion');
     const ranks = result.chunks.map((chunk: RetrievalHit) => chunk.rank);
     expect(ranks).toEqual([...ranks].sort((left, right) => left - right));
   });

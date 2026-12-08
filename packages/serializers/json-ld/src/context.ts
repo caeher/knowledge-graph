@@ -74,6 +74,7 @@ function flattenContext(
 
   const loader: JsonLdDocumentLoader | undefined = options.documentLoader;
   const objects: JsonObject[] = [];
+  const loading = new Set<string>();
 
   const visit = (entry: JsonLdContext | JsonObject | string): void => {
     if (typeof entry === 'string') {
@@ -85,7 +86,17 @@ function flattenContext(
       if (loader === undefined) {
         throw new RemoteJsonLdContextError(entry);
       }
-      visit(loader(entry));
+      if (loading.has(entry)) {
+        throw new JsonLdSerializationError(
+          `JSON-LD context includes itself: ${entry}`,
+        );
+      }
+      loading.add(entry);
+      const loaded = loader(entry);
+      // Un documento de contexto publicado lo trae dentro de `@context`.
+      const inner = isContextObject(loaded) ? loaded['@context'] : undefined;
+      visit(inner === undefined ? loaded : (inner as JsonLdContext));
+      loading.delete(entry);
       return;
     }
     if (isContextArray(entry)) {
@@ -120,6 +131,8 @@ function expandCompactIri(
     if (namespace !== undefined) {
       return `${namespace}${local}`;
     }
+    // Sin prefijo conocido ya es una IRI completa, como `urn:isbn:1`.
+    return value;
   }
   if (vocab !== undefined) {
     return `${vocab}${value}`;
@@ -139,6 +152,17 @@ function applyContextObject(
 } {
   let nextVocab = vocab;
   let nextBase = base;
+
+  // Un término puede usar un prefijo que se declara después.
+  for (const [key, raw] of Object.entries(object)) {
+    if (
+      typeof raw === 'string' &&
+      !key.startsWith('@') &&
+      raw.includes('://')
+    ) {
+      prefixes[key] = raw;
+    }
+  }
 
   for (const [key, raw] of Object.entries(object)) {
     if (key === '@vocab' && typeof raw === 'string') {
@@ -193,8 +217,8 @@ export function processContext(
   options: JsonLdImportOptions = {},
 ): ProcessedContext {
   const objects = flattenContext(context ?? DEFAULT_JSON_LD_CONTEXT, options);
-  const prefixes: Record<string, string> = {};
-  const terms: Record<string, TermDefinition> = {};
+  const prefixes = Object.create(null) as Record<string, string>;
+  const terms = Object.create(null) as Record<string, TermDefinition>;
   let vocab: string | undefined;
   let base: string | undefined;
 
@@ -223,6 +247,29 @@ export function expandTerm(term: string, context: ProcessedContext): string {
   return expandCompactIri(term, context.prefixes, context.vocab);
 }
 
+/** Un `@id` no usa términos ni `@vocab`: es una IRI, compacta o relativa. */
+function expandId(value: string, context: ProcessedContext): string {
+  const expanded = expandCompactIri(value, context.prefixes, undefined);
+  return context.base === undefined ||
+    value.startsWith('_:') ||
+    /^[a-z][a-z\d+.-]*:/i.test(expanded)
+    ? expanded
+    : new URL(expanded, context.base).href;
+}
+
+/** Los términos declarados con `@type: @id` contienen referencias. */
+function expandReference(
+  value: JsonValue,
+  context: ProcessedContext,
+): JsonValue {
+  if (Array.isArray(value)) {
+    return value.map((item) => expandReference(item, context));
+  }
+  return typeof value === 'string'
+    ? { '@id': expandId(value, context) }
+    : expandJsonLdValue(value, context);
+}
+
 export function expandJsonLdValue(
   value: JsonValue,
   context: ProcessedContext,
@@ -243,7 +290,7 @@ export function expandJsonLdValue(
     return inner;
   }
   if (typeof value['@id'] === 'string' && Object.keys(value).length === 1) {
-    return { '@id': expandTerm(value['@id'], context) };
+    return { '@id': expandId(value['@id'], context) };
   }
 
   const result: { [key: string]: JsonValue } = {};
@@ -254,10 +301,13 @@ export function expandJsonLdValue(
       continue;
     }
     if (key === '@id' && typeof nested === 'string') {
-      result[expandedKey] = expandTerm(nested, context);
+      result[expandedKey] = expandId(nested, context);
       continue;
     }
-    result[expandedKey] = expandJsonLdValue(nested, context);
+    result[expandedKey] =
+      context.terms[key]?.type === '@id'
+        ? expandReference(nested, context)
+        : expandJsonLdValue(nested, context);
   }
   return result;
 }

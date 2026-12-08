@@ -9,6 +9,12 @@ import { deriveNodeId } from '@knowledge-graph/graph-model';
 import { defineStage, flattenStageInput } from '@knowledge-graph/pipeline';
 import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
 
+import {
+  extractChunkWithCache,
+  type ChunkExtractionCache,
+} from '../chunk-extraction-cache.js';
+import { providerCacheIdentity } from '../provider-cache-identity.js';
+
 export interface GraphBuildEntityChunkResult {
   readonly chunkId: string;
   readonly mentions: readonly EntityMention[];
@@ -31,14 +37,15 @@ export function createGraphBuildEntityStage(
   providers: readonly EntityProvider[],
   workspaceId: string,
   minConfidence: number,
+  chunkCache?: ChunkExtractionCache,
 ): StageDefinition<GraphBuildEntityStageInput, GraphBuildEntityStageOutput> {
   return defineStage({
     id: 'entities',
-    version: '1',
+    version: '2',
     scope: 'document',
     dependsOn: ['chunk'],
     cacheConfig: {
-      providers: providers.map(({ name, version }) => ({ name, version })),
+      providers: providers.map(providerCacheIdentity),
       minConfidence,
     },
     run: async (ctx, bag, item) => {
@@ -54,14 +61,22 @@ export function createGraphBuildEntityStage(
       for (const chunk of chunks) {
         const mentions: EntityMention[] = [];
         for (const provider of providers) {
-          const result = await provider.extract(
-            {
-              documentId,
-              chunkId: chunk.id,
-              text: chunk.text,
-              chunkRange: chunk.range,
-            },
+          const result = await extractChunkWithCache(
+            chunkCache,
+            provider,
+            documentId,
+            { text: chunk.text },
             ctx,
+            () =>
+              provider.extract(
+                {
+                  documentId,
+                  chunkId: chunk.id,
+                  text: chunk.text,
+                  chunkRange: chunk.range,
+                },
+                ctx,
+              ),
           );
           for (const mention of result.mentions) {
             if (mention.confidence >= minConfidence) {
@@ -70,16 +85,25 @@ export function createGraphBuildEntityStage(
           }
         }
         const refs: RelationshipEntityRef[] = [];
+        const seen = new Set<string>();
         for (const mention of mentions) {
           const canonical = mention.canonical ?? mention.text;
+          const id = await deriveNodeId({
+            workspaceId,
+            type: mention.type,
+            canonicalKey: canonical,
+          });
+          // Una referencia por aparición: la co-ocurrencia por frase la necesita.
+          const key = `${id}:${String(mention.range.start)}`;
+          if (seen.has(key)) {
+            continue;
+          }
+          seen.add(key);
           refs.push({
-            id: await deriveNodeId({
-              workspaceId,
-              type: mention.type,
-              canonicalKey: canonical,
-            }),
+            id,
             label: canonical,
             type: mention.type,
+            textRange: mention.range,
           });
         }
         entities.push({

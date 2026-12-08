@@ -19,6 +19,14 @@ const allowed = {
     'memory-engine',
     'pipeline',
   ],
+  'plugin-system': [
+    'graph-model',
+    'contracts',
+    'event-system',
+    'query-engine',
+    'pipeline',
+    'core',
+  ],
   'interaction-controller': ['graph-model', 'query-engine'],
 };
 const corePackages = Object.keys(allowed).join('|');
@@ -52,6 +60,48 @@ function forbiddenPackages(root) {
     }
   }
   return names;
+}
+
+// Cubre imports estáticos, dinámicos, de tipos y `require` con ruta literal.
+function importVisitor(check) {
+  return {
+    ImportDeclaration: (node) => check(node.source),
+    ExportNamedDeclaration: (node) => check(node.source),
+    ExportAllDeclaration: (node) => check(node.source),
+    ImportExpression: (node) => check(node.source),
+    TSImportType: (node) => check(node.source.literal ?? node.source),
+    TSExternalModuleReference: (node) => check(node.expression),
+    CallExpression(node) {
+      if (node.callee.type === 'Identifier' && node.callee.name === 'require')
+        check(node.arguments[0]);
+    },
+  };
+}
+
+const exportsByRoot = new Map();
+
+// Rutas que publica cada paquete, según su `exports`.
+function publicEntries(root) {
+  const cached = exportsByRoot.get(root);
+  if (cached !== undefined) return cached;
+  const entries = new Map();
+  const visit = (directory, depth) => {
+    const manifest = path.join(directory, 'package.json');
+    if (existsSync(manifest)) {
+      const { name, exports } = JSON.parse(readFileSync(manifest, 'utf8'));
+      entries.set(name, new Set(Object.keys(exports ?? {})));
+      return;
+    }
+    if (depth === 0) return;
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      if (entry.isDirectory())
+        visit(path.join(directory, entry.name), depth - 1);
+    }
+  };
+  if (existsSync(path.join(root, 'packages')))
+    visit(path.join(root, 'packages'), 2);
+  exportsByRoot.set(root, entries);
+  return entries;
 }
 
 export default {
@@ -109,21 +159,39 @@ export default {
             });
           }
         }
-        return {
-          ImportDeclaration: (node) => check(node.source),
-          ExportNamedDeclaration: (node) => check(node.source),
-          ExportAllDeclaration: (node) => check(node.source),
-          ImportExpression: (node) => check(node.source),
-          TSImportType: (node) => check(node.source.literal ?? node.source),
-          TSExternalModuleReference: (node) => check(node.expression),
-          CallExpression(node) {
-            if (
-              node.callee.type === 'Identifier' &&
-              node.callee.name === 'require'
-            )
-              check(node.arguments[0]);
-          },
-        };
+        return importVisitor(check);
+      },
+    },
+    'public-api': {
+      meta: {
+        type: 'problem',
+        schema: [],
+        messages: {
+          internal:
+            'Applications can only import what a package exports ({{source}}).',
+        },
+      },
+      create(context) {
+        const filename = context.filename;
+        const root = workspaceRoot(filename);
+        if (root === undefined) return {};
+        const packages = `${normalize(path.join(root, 'packages'))}/`;
+        return importVisitor((node) => {
+          const source = node?.value;
+          if (typeof source !== 'string') return;
+          const [, name, subpath] =
+            /^(@knowledge-graph\/[^/]+)(\/.*)?$/.exec(source) ?? [];
+          const internal = source.startsWith('.')
+            ? normalize(
+                path.resolve(path.dirname(filename), source),
+              ).startsWith(packages)
+            : name !== undefined &&
+              !publicEntries(root)
+                .get(name)
+                ?.has(subpath === undefined ? '.' : `.${subpath}`);
+          if (internal)
+            context.report({ node, messageId: 'internal', data: { source } });
+        });
       },
     },
   },

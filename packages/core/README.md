@@ -171,3 +171,100 @@ const batch = await executor.executeBatch(provider, items, (chunk, signal) =>
 storage ni adapters (ADR 0001).
 Superficie isomórfica salvo configuraciones que referencien APIs solo servidor en el futuro
 (ADR 0005).
+
+### Consistencia entre grafo y vectores
+
+El grafo y los vectores pueden vivir en motores distintos, sin una transacción común. Antes de
+cambiar el grafo, el núcleo anota en sus metadatos los ids cuyos vectores debe revisar y los
+retira cuando el almacenamiento vectorial confirma. Si este falla, el grafo queda guardado y
+cada `build()` o `sync()` posterior reintenta lo anotado.
+
+```ts
+const report = await graph.verify(); // vectores ausentes, desfasados y sobrantes
+if (!report.ok) {
+  await graph.repair(); // a partir de los chunks guardados, sin releer documentos
+}
+```
+
+`verify()` compara el índice completo. `repair()` usa el modelo de embeddings solo para lo que
+no esté en la caché; si el índice activo se creó con otro modelo, hay que usar
+`graph.vectors.reindex()`. La anotación se protege de escrituras simultáneas dentro de un
+proceso; si varios procesos escriben a la vez en el mismo espacio de trabajo, conviene ejecutar
+`verify()` de forma periódica.
+
+### Cambiar de almacenamiento
+
+`copyGraph()` y `copyVectors()` trasladan un espacio de trabajo por lotes, sin recalcular
+embeddings. Los providers deben estar inicializados y el origen, sin escrituras.
+
+```ts
+import { copyGraph, copyVectors } from '@knowledge-graph/core';
+
+await copyGraph({ source: sqlite, target: postgres, workspace: 'default' });
+await copyVectors({
+  source: qdrant,
+  target: pgvector,
+  workspace: 'default',
+  resumeFrom: await readCheckpoint(), // `undefined` la primera vez
+  onCheckpoint: (checkpoint) => saveCheckpoint(checkpoint),
+});
+```
+
+Las capacidades de cada motor están en
+[`docs/storage-capabilities.md`](../../docs/storage-capabilities.md).
+
+## Grafos y corpus grandes
+
+`graph.build()` extrae todos los documentos antes de escribir. `graph.buildStream()` trabaja por
+lotes y solo lee cuando hay hueco: como mucho hay `batchSize × concurrency` documentos en memoria,
+y un almacenamiento lento frena la lectura de la fuente.
+
+```ts
+const report = await graph.buildStream({
+  input: { source: 'filesystem' }, // o un iterador; sin `input`, lo ya incorporado
+  batchSize: 16,
+  concurrency: 2,
+  onBatch: ({ documentIds }) => console.log(documentIds.length),
+});
+```
+
+Cada lote terminado queda anotado en los metadatos de sus documentos. Tras un corte, la misma
+llamada omite los que ya se construyeron con el mismo contenido y configuración. La
+configuración incluye el nombre y la versión de los providers, pero no sus opciones: si las
+cambias, usa otra `revision`.
+
+- Con los mismos documentos, el grafo es igual al de `build()` salvo en lo que compara documentos
+  entre sí: providers de relaciones de alcance `corpus`, etapas globales de extensiones, poda y
+  umbrales `minWeight`. Si hay alguno, `buildStream()` falla; con `crossDocument: 'batch'` los
+  aplica dentro de cada lote.
+- Un documento nuevo solo lee los nodos y relaciones que aporta. Uno que cambia obliga a recorrer
+  el grafo por páginas para retirar su evidencia anterior: la memoria no crece, pero sí el tiempo.
+- No detecta bajas ni movimientos; para eso, `graph.sync()` y después `buildStream()` sin `input`.
+
+`graph.partitions()` recorre el grafo por partes de hasta `maxNodes` nodos:
+
+```ts
+for await (const part of graph.partitions({ by: 'component' })) {
+  await analytics.run({ ...part, metrics: [{ algorithm: 'degree' }] }, ctx);
+}
+```
+
+### Operaciones que necesitan el grafo completo
+
+Fallan con un error, en lugar de agotar la memoria, si el grafo supera `limits.maxGraphElements`
+nodos más aristas (un millón por defecto).
+
+| Operación                                   | Qué carga                          | Alternativa parcial                                |
+| ------------------------------------------- | ---------------------------------- | -------------------------------------------------- |
+| `snapshot()`, `export()`                    | Nodos, aristas y comunidades       | `query`, `partitions()` o `copyGraph()`            |
+| `import()`                                  | El archivo y el resultado          | `copyGraph()`                                      |
+| `analyze()`                                 | Nodos y aristas                    | El provider `analytics` sobre cada partición       |
+| `detectCommunities()`                       | Nodos y aristas                    | El provider `community` sobre cada componente      |
+| `query()` sin ids, tipo ni filtro           | Los nodos seleccionados            | `nodes({ ids })`, tipos y filtros                  |
+| `query().search()`                          | Todos los nodos, para el índice    | `searchText()` del almacenamiento, si lo admite    |
+| `query()` con métricas sin guardar          | Nodos y aristas                    | Guardarlas antes con `analyze()`                   |
+| `build()`                                   | Todos los documentos y lo extraído | `buildStream()` (sin límite explícito)             |
+| `sync()`, `partitions({ by: 'component' })` | Fichas de documentos; ids de nodos | Crecen con el grafo, pero sin textos ni relaciones |
+
+Una métrica por componente no siempre equivale a la global: el grado sí; PageRank reparte la
+puntuación dentro de cada parte. `complete: false` indica que una parte no contiene todo su grupo.

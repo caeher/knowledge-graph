@@ -1,4 +1,5 @@
 import {
+  assertGraphSizeWithinLimit,
   KnowledgeGraphConfigurationError,
   KnowledgeGraphValidationError,
 } from '@knowledge-graph/contracts';
@@ -9,10 +10,7 @@ import type {
 } from '@knowledge-graph/graph-model';
 
 import { assertNotCancelled } from './assert-not-cancelled.js';
-import {
-  edgeMatchesEvidence,
-  nodeMatchesEvidence,
-} from './fluent-evidence.js';
+import { edgeMatchesEvidence, nodeMatchesEvidence } from './fluent-evidence.js';
 import {
   metricsNeeded,
   nodePassesMetricFilter,
@@ -32,6 +30,7 @@ import { expandNeighborhood } from './neighborhoods.js';
 import type { GraphQueryEngineContext } from './query-engine-context.js';
 import {
   executeSemanticSearch,
+  type GraphFluentSemanticSearch,
   requireSemanticDependencies,
   type SemanticSearchResult,
 } from './semantic-search.js';
@@ -78,14 +77,23 @@ export function canDelegateCount(
   );
 }
 
-function passesThresholds(
+/** Relaciones admitidas por la consulta; una descartada tampoco alcanza nodos. */
+export function acceptsEdge(
   edge: GraphEdge,
   definition: GraphFluentQueryDefinition,
 ): boolean {
   return (
+    edgeMatchesEvidence(edge, definition.evidence) &&
     edge.confidence >= (definition.minConfidence ?? -Infinity) &&
     edge.weight >= (definition.minWeight ?? -Infinity)
   );
+}
+
+/** Una lista de tipos vacía equivale a no filtrar por tipo. */
+export function nonEmpty(
+  types: readonly string[] | undefined,
+): readonly string[] | undefined {
+  return types?.length === 0 ? undefined : types;
 }
 
 async function selectNodes(
@@ -126,6 +134,11 @@ async function selectNodes(
         selected.push(node);
       }
     }
+    assertGraphSizeWithinLimit(
+      'This graph query',
+      selected.length,
+      source.maxElements ?? Number.POSITIVE_INFINITY,
+    );
     cursor = page.nextCursor;
   } while (cursor !== undefined);
   return selected;
@@ -141,7 +154,13 @@ async function applyTextSearch(
   if (search === undefined) {
     return { nodes, matches: [] };
   }
-  const index = context.textIndex ?? createTextSearchIndex({ locale: search.locale });
+  // Nodos y consulta deben normalizarse con el mismo idioma.
+  const shared = context.textIndex;
+  const index =
+    shared !== undefined &&
+    (search.locale === undefined || search.locale === shared.locale)
+      ? shared
+      : createTextSearchIndex({ locale: search.locale });
   if (context.autoSyncTextIndex !== false) {
     await syncTextIndexFromSource(index, source);
   } else {
@@ -154,7 +173,6 @@ async function applyTextSearch(
     .search(search.text, {
       ...(search.fields === undefined ? {} : { fields: search.fields }),
       ...(search.mode === undefined ? {} : { mode: search.mode }),
-      ...(search.locale === undefined ? {} : { locale: search.locale }),
       ...(search.minScore === undefined ? {} : { minScore: search.minScore }),
     })
     .filter((hit) => allowed.has(hit.nodeId));
@@ -168,44 +186,58 @@ async function applyTextSearch(
 async function selectSemanticNodes(
   source: GraphQuerySource,
   definition: GraphFluentQueryDefinition,
+  semanticSearch: GraphFluentSemanticSearch,
   context: GraphQueryEngineContext,
+  within: readonly GraphNode[] | undefined,
 ): Promise<{
   readonly nodes: GraphNode[];
   readonly semantic: SemanticSearchResult;
 }> {
-  const semantic = definition.semantic;
-  if (semantic === undefined) {
-    throw new KnowledgeGraphConfigurationError(
-      'Semantic node selection requires a semantic clause.',
-    );
-  }
-  const result = await executeSemanticSearch(
-    requireSemanticDependencies(context.semantic),
-    semantic,
-  );
-  const loaded = await loadNodes(
-    source,
-    result.hits.map((hit) => hit.nodeId),
-  );
   const where = parseFluentWhereClauses(definition.where);
   const types = resolveNodeTypes(definition);
-  const ids = definition.nodes?.ids;
-  const nodes = result.hits
-    .map((hit) => loaded.get(hit.nodeId))
-    .filter((node): node is GraphNode => node !== undefined)
-    .filter(
-      (node) =>
-        (types === undefined || types.includes(node.type)) &&
-        (ids === undefined || ids.includes(node.id)) &&
-        where.matches(node),
-    );
-  return { nodes, semantic: result };
+  const ids =
+    within === undefined
+      ? definition.nodes?.ids
+      : within.map((node) => node.id);
+  const allowed = ids === undefined ? undefined : new Set(ids);
+  const accepted = new Map<string, GraphNode>();
+  const semantic = await executeSemanticSearch(
+    requireSemanticDependencies(context.semantic),
+    semanticSearch,
+    async (nodeIds) => {
+      const loaded = await loadNodes(
+        source,
+        nodeIds.filter((id) => allowed?.has(id) !== false),
+      );
+      const matching = await filterCommunity(
+        source,
+        definition,
+        [...loaded.values()].filter(
+          (node) =>
+            (types === undefined || types.includes(node.type)) &&
+            where.matches(node) &&
+            nodeMatchesEvidence(node, definition.evidence),
+        ),
+      );
+      for (const node of matching) {
+        accepted.set(node.id, node);
+      }
+      return new Set(matching.map((node) => node.id));
+    },
+  );
+  const nodes = new Map(
+    semantic.hits.map((hit) => [hit.nodeId, accepted.get(hit.nodeId)!]),
+  );
+  return { nodes: [...nodes.values()], semantic };
 }
 
 async function selectPathNodes(
   source: GraphQuerySource,
   definition: GraphFluentQueryDefinition,
-): Promise<{ readonly nodes: GraphNode[]; readonly edges: readonly GraphEdge[] }> {
+): Promise<{
+  readonly nodes: GraphNode[];
+  readonly edges: readonly GraphEdge[];
+}> {
   const path = definition.path;
   if (path === undefined) {
     return { nodes: [], edges: [] };
@@ -214,9 +246,8 @@ async function selectPathNodes(
     fromNodeId: path.from,
     toNodeId: path.to,
     ...(path.maxLength === undefined ? {} : { maxDepth: path.maxLength }),
-    ...(path.relationshipTypes === undefined
-      ? {}
-      : { edgeTypes: path.relationshipTypes }),
+    edgeTypes: nonEmpty(path.relationshipTypes ?? definition.relationshipTypes),
+    edgeFilter: (edge) => acceptsEdge(edge, definition),
     ...(path.direction === undefined ? {} : { direction: path.direction }),
     signal: source.signal,
   });
@@ -316,16 +347,25 @@ export async function executeFluentQueryDefinition(
   let semanticResult: SemanticSearchResult | undefined;
   let nodes: GraphNode[];
   let edges: readonly GraphEdge[] = [];
-  if (definition.semantic !== undefined) {
-    const selected = await selectSemanticNodes(source, definition, context);
-    nodes = selected.nodes;
-    semanticResult = selected.semantic;
-  } else if (definition.path !== undefined) {
+  if (definition.path !== undefined) {
     const selected = await selectPathNodes(source, definition);
     nodes = selected.nodes;
     edges = selected.edges;
-  } else {
+  } else if (definition.semantic === undefined) {
     nodes = await selectNodes(source, definition);
+  } else {
+    nodes = [];
+  }
+  if (definition.semantic !== undefined) {
+    const selected = await selectSemanticNodes(
+      source,
+      definition,
+      definition.semantic,
+      context,
+      definition.path === undefined ? undefined : nodes,
+    );
+    nodes = selected.nodes;
+    semanticResult = selected.semantic;
   }
   nodes = await filterCommunity(source, definition, nodes);
   nodes = nodes.filter((node) =>
@@ -339,55 +379,27 @@ export async function executeFluentQueryDefinition(
       nodeIds: nodes.map((node) => node.id),
       depth: definition.neighbors?.depth ?? 1,
       direction: definition.neighbors?.direction ?? 'both',
-      edgeTypes:
-        definition.relationshipTypes?.length === 0
-          ? undefined
-          : definition.relationshipTypes,
-      // Se aplica al expandir: una relación descartada no debe alcanzar nodos.
-      edgeFilter: (edge) => passesThresholds(edge, definition),
+      edgeTypes: nonEmpty(definition.relationshipTypes),
+      edgeFilter: (edge) => acceptsEdge(edge, definition),
       signal: source.signal,
     });
     nodes = [...neighborhood.nodes].filter((node) =>
       nodeMatchesEvidence(node, definition.evidence),
     );
-    edges = neighborhood.edges.filter((edge) =>
-      edgeMatchesEvidence(edge, definition.evidence),
-    );
-  } else {
-    edges = edges.filter((edge) => edgeMatchesEvidence(edge, definition.evidence));
+    edges = neighborhood.edges;
   }
 
   const neededMetrics = metricsNeeded(
     definition.orderBy,
     definition.metricFilter,
   );
-  if (neededMetrics.length > 0 && nodes.length > 0) {
-    const nodeIds = new Set(nodes.map((node) => node.id));
-    if (edges.length === 0) {
-      const neighbors = await source.getNeighbors({
-        nodeIds: [...nodeIds],
-        direction: 'both',
-        includeNodes: false,
-      });
-      edges = neighbors.edges.filter(
-        (edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target),
-      );
-    } else {
-      edges = edges.filter(
-        (edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target),
-      );
-    }
-  }
-  const metricScores =
-    neededMetrics.length === 0
-      ? new Map()
-      : await resolveMetricScores(
-          nodes,
-          edges,
-          neededMetrics,
-          context.analytics,
-          context.analyticsCtx,
-        );
+  const metricScores = await resolveMetricScores(
+    source,
+    nodes,
+    neededMetrics,
+    context.analytics,
+    context.analyticsCtx,
+  );
   nodes = nodes.filter((node) =>
     nodePassesMetricFilter(node, definition.metricFilter, metricScores),
   );
@@ -414,8 +426,11 @@ export async function executeFluentQueryDefinition(
         };
 
   const order = createNodeOrder(definition.orderBy, metricScores);
+  // Relevancia, o recorrido en el caso de una ruta.
   const relevanceOrder =
-    (definition.search !== undefined || definition.semantic !== undefined) &&
+    (definition.search !== undefined ||
+      definition.semantic !== undefined ||
+      definition.path !== undefined) &&
     (definition.orderBy?.length ?? 0) === 0;
   const sorted = relevanceOrder ? nodes : order.sort(nodes);
   const start =

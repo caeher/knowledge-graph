@@ -156,6 +156,36 @@ function referenceModularity(
   return quality / twoM;
 }
 
+/** Club de kárate de Zachary; su modularidad máxima es 0,4198. */
+const KARATE: readonly (readonly number[])[] = [
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 17, 19, 21, 31],
+  [1, 2, 3, 7, 13, 17, 19, 21, 30],
+  [2, 3, 7, 8, 9, 13, 27, 28, 32],
+  [3, 7, 12, 13],
+  [4, 6, 10],
+  [5, 6, 10, 16],
+  [6, 16],
+  [8, 30, 32, 33],
+  [9, 33],
+  [13, 33],
+  [14, 32, 33],
+  [15, 32, 33],
+  [18, 32, 33],
+  [19, 33],
+  [20, 32, 33],
+  [22, 32, 33],
+  [23, 25, 27, 29, 32, 33],
+  [24, 25, 27, 31],
+  [25, 31],
+  [26, 29, 33],
+  [27, 33],
+  [28, 31, 33],
+  [29, 32, 33],
+  [30, 32, 33],
+  [31, 32, 33],
+  [32, 33],
+];
+
 describe('leiden and girvan-newman', () => {
   it('replaces Louvain by changing only the algorithm option', async () => {
     const shared = {
@@ -304,5 +334,75 @@ describe('leiden and girvan-newman', () => {
       ['a1', 'a2', 'a3', 'a4'],
       ['b1', 'b2', 'b3', 'b4'],
     ]);
+  });
+
+  it('rejects graphs above the Girvan-Newman size limit', async () => {
+    await expect(
+      provider.detect(
+        {
+          nodes: BARBELL_NODES,
+          edges: BARBELL_EDGES,
+          options: {
+            algorithm: 'girvan-newman',
+            maxCommunities: 2,
+            maxNodes: 5,
+          },
+        },
+        ctx,
+      ),
+    ).rejects.toThrow(/maxNodes/);
+  });
+
+  it('optimises CPM with original node sizes after aggregating', async () => {
+    const cliques = Array.from({ length: 6 }, (_, clique) =>
+      Array.from(
+        { length: 5 },
+        (_, node) => `c${String(clique)}-${String(node)}`,
+      ),
+    );
+    const edges = cliques.flatMap((members, index) => [
+      ...cliqueEdges(members, `k${String(index)}`),
+      {
+        id: `ring-${String(index)}`,
+        source: members[0]!,
+        target: cliques[(index + 1) % cliques.length]![1]!,
+        directed: false,
+      },
+    ]);
+    for (const seed of [1, 2, 3]) {
+      const result = await provider.detect(
+        {
+          nodes: cliques.flat().map((id) => ({ id })),
+          edges,
+          options: {
+            algorithm: 'leiden',
+            qualityFunction: 'cpm',
+            resolution: 0.5,
+            seed,
+          },
+        },
+        ctx,
+      );
+      expect(coarsest(result)).toEqual(cliques);
+    }
+  });
+
+  it('reaches the known modularity optimum of the karate club', async () => {
+    const result = await provider.detect(
+      {
+        nodes: Array.from({ length: 34 }, (_, id) => ({ id: String(id) })),
+        edges: KARATE.flatMap(([source, ...targets]) =>
+          targets.map((target) => ({
+            source: String(source),
+            target: String(target),
+            directed: false,
+          })),
+        ),
+        options: { algorithm: 'leiden' },
+      },
+      ctx,
+    );
+    expect(result.modularity).toBeGreaterThan(0.415);
+    expect(result.modularity).toBeLessThan(0.4199);
   });
 });

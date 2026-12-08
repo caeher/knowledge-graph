@@ -1,6 +1,7 @@
-import type {
-  EmbeddingProvider,
-  ProcessingContext,
+import {
+  assertNotCancelled,
+  type EmbeddingProvider,
+  type ProcessingContext,
 } from '@knowledge-graph/contracts';
 
 import { chunkDocument } from './chunk-document.js';
@@ -50,11 +51,12 @@ export function createChunkingProvider(
     kind: 'chunking',
     execution: 'local',
     capabilities,
-    chunk(
+    async chunk(
       input: ChunkDocumentInput,
       ctx: ProcessingContext,
       callOptions?: ChunkDocumentOptions | undefined,
     ): Promise<ChunkDocumentResult> {
+      assertNotCancelled(ctx);
       const strategy = callOptions?.strategy ?? defaults.strategy;
       return chunkDocument(input, {
         maxTokens: callOptions?.maxTokens ?? defaults.maxTokens,

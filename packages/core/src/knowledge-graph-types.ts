@@ -1,4 +1,5 @@
 import type {
+  AnalyticsRunResult,
   CommunityDetectionOptions,
   CommunityDetectionResult,
   GraphExportBody,
@@ -13,6 +14,9 @@ import type {
   Provider,
   ProviderKind,
   ProviderWorkspace,
+  RetrievalAccessControl,
+  RetrievalRequest,
+  RetrievalResult,
   SerializationFormat,
 } from '@knowledge-graph/contracts';
 import type { FluentGraphQuery } from '@knowledge-graph/query-engine';
@@ -32,7 +36,22 @@ import type {
   GraphBuildReport,
   GraphPipelinePreset,
 } from './graph-builder/graph-builder-types.js';
+import type {
+  GraphConsistencyOptions,
+  GraphRepairReport,
+  GraphVerifyReport,
+} from './consistency/repair-vectors.js';
+import type { GraphExtensions } from './extensions/graph-extensions.js';
+import type { GraphAnalysisOptions } from './analytics/run-graph-analysis.js';
+import type {
+  GraphBuildStreamOptions,
+  GraphBuildStreamReport,
+} from './graph-builder/run-graph-build-stream.js';
 import type { OrphanNodePolicy } from './graph-builder/orphan-node-policy.js';
+import type {
+  GraphPartition,
+  GraphPartitionOptions,
+} from './partitions/iterate-graph-partitions.js';
 import type {
   GraphSyncOptions,
   GraphSyncReport,
@@ -46,6 +65,7 @@ import type {
   EntityMergeReviewCandidateInput,
   EntitySplitResult,
 } from './entity-identity/entity-identity-types.js';
+import type { RelationshipEngineConfig } from './relationships/relationship-engine-types.js';
 import type { GraphBacklink } from './relationships/list-relationship-backlinks.js';
 
 export type { GraphBacklink } from './relationships/list-relationship-backlinks.js';
@@ -104,6 +124,8 @@ export interface KnowledgeGraphPipelineConfig {
   readonly minKeywordScore?: number | undefined;
   /** Confianza mínima para materializar un nodo de entidad. */
   readonly minEntityConfidence?: number | undefined;
+  /** Umbrales, pesos y poda de relaciones, aplicados sobre el grafo completo. */
+  readonly relationships?: RelationshipEngineConfig | undefined;
   /** Política para nodos que se quedan sin evidencia extraída. */
   readonly orphanNodes?: OrphanNodePolicy | undefined;
 }
@@ -226,6 +248,16 @@ export interface GraphImportResult {
   readonly mode: GraphImportMode;
 }
 
+/** Opciones de `graph.retrieve()`; el espacio de trabajo se aplica siempre. */
+export interface GraphRetrieveOptions extends Omit<
+  RetrievalRequest,
+  'query' | 'access' | 'sources'
+> {
+  /** Metadatos exigidos a todo lo recuperado, también al expandir el grafo. */
+  readonly metadata?: RetrievalAccessControl['metadata'] | undefined;
+  readonly signal?: AbortSignal | undefined;
+}
+
 export type KnowledgeGraphWorkspace = ProviderWorkspace &
   ((id: string) => KnowledgeGraph);
 
@@ -235,6 +267,8 @@ export interface KnowledgeGraph extends AsyncDisposable {
   readonly pipeline: KnowledgeGraphPipelineConfig | undefined;
   readonly providers: ProviderRegistry;
   readonly events: EventBus;
+  /** Tipos, validadores y etapas que se añaden o retiran con el grafo en uso. */
+  readonly extensions: GraphExtensions;
   readonly nodes: GraphNodesFacade;
   readonly edges: GraphEdgesFacade;
   readonly entities: GraphEntitiesFacade;
@@ -247,9 +281,15 @@ export interface KnowledgeGraph extends AsyncDisposable {
    * aparece cada una. No duplica aristas inversas.
    */
   backlinks(id: string): Promise<readonly GraphBacklink[]>;
-  /** Captura el grafo completo o el subgrafo definido por una consulta. */
+  /**
+   * Captura el grafo completo, hasta `limits.maxGraphElements`, o el subgrafo definido
+   * por una consulta.
+   */
   snapshot(options?: GraphSnapshotOptions): Promise<GraphSnapshot>;
-  /** Serializa el grafo o un subgrafo en JSON versionado o JSON Lines. */
+  /**
+   * Serializa el grafo o un subgrafo en JSON versionado o JSON Lines. Lo carga en memoria,
+   * hasta `limits.maxGraphElements`; `copyGraph()` traslada uno mayor por lotes.
+   */
   export(options?: GraphExportOptions): Promise<GraphExportResult>;
   /** Restaura un grafo desde un archivo serializado. */
   import(
@@ -275,12 +315,46 @@ export interface KnowledgeGraph extends AsyncDisposable {
    */
   build(options?: GraphBuildOptions): Promise<GraphBuildReport>;
   /**
+   * Construye el grafo por lotes, sin tener el corpus en memoria y al ritmo del
+   * almacenamiento. Una ejecución interrumpida continúa en la siguiente llamada.
+   */
+  buildStream(
+    options?: GraphBuildStreamOptions,
+  ): Promise<GraphBuildStreamReport>;
+  /**
+   * Recorre el grafo por componentes conexas o comunidades, con un máximo de nodos en
+   * cada parte, para procesar uno que no cabe entero en memoria.
+   */
+  partitions(options?: GraphPartitionOptions): AsyncIterable<GraphPartition>;
+  /**
    * Detecta comunidades sobre el grafo persistido, las guarda y emite
-   * `community:detected`. Requiere un provider `community` registrado.
+   * `community:detected`. Requiere un provider `community` registrado y carga el grafo
+   * completo, hasta `limits.maxGraphElements`.
    */
   detectCommunities(
     options?: CommunityDetectionOptions,
   ): Promise<CommunityDetectionResult>;
+  /**
+   * Calcula métricas de centralidad y las guarda como anotaciones en
+   * `metadata.analytics`. Requiere un provider `analytics` registrado y carga el grafo
+   * completo, hasta `limits.maxGraphElements`.
+   */
+  analyze(options: GraphAnalysisOptions): Promise<AnalyticsRunResult>;
+  /**
+   * Recupera chunks citables, entidades y relaciones para una pregunta dentro de un
+   * presupuesto de tokens. Requiere un provider `retrieval` registrado.
+   */
+  retrieve(
+    question: string,
+    options?: GraphRetrieveOptions,
+  ): Promise<RetrievalResult>;
+  /** Compara el grafo con el almacenamiento vectorial sin modificar ninguno. */
+  verify(options?: GraphConsistencyOptions): Promise<GraphVerifyReport>;
+  /**
+   * Genera los vectores que faltan y borra los que sobran a partir del grafo guardado,
+   * sin volver a leer ni procesar los documentos.
+   */
+  repair(options?: GraphConsistencyOptions): Promise<GraphRepairReport>;
   readonly lifecycle: KnowledgeGraphLifecycleState;
   initialize(): Promise<void>;
   healthCheck(): Promise<KnowledgeGraphHealthReport>;

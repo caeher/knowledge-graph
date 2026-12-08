@@ -8,10 +8,7 @@ export type {
   GraphQueryEngineContext,
   SemanticSearchDependencies,
 } from './query-engine-context.js';
-export {
-  createTextSearchIndex,
-  TextSearchIndex,
-} from './text-search-index.js';
+export { createTextSearchIndex, TextSearchIndex } from './text-search-index.js';
 export type {
   GraphFluentTextSearch,
   TextSearchField,
@@ -50,6 +47,7 @@ export type {
   GraphFluentQueryResult,
   GraphFluentWherePredicate,
 } from './fluent-query-types.js';
+export { isProvenanceConfirmed } from './fluent-evidence.js';
 export type {
   GraphFluentEvidenceFilter,
   GraphFluentEvidenceOptions,

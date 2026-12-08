@@ -5,14 +5,6 @@ export {
 } from './create-analytics-provider.js';
 export { computeAnalyticsGraphFingerprint } from './graph-fingerprint.js';
 export {
-  buildAnalyticsGraph,
-  freezeEdgeSnapshot,
-  freezeNodeSnapshot,
-  snapshotAnalyticsGraph,
-  type BuiltAnalyticsGraph,
-} from './analytics-graph.js';
-export { runAnalyticsMetric } from './run-analytics-metric.js';
-export {
   resolvePathCost,
   type PathCost,
   type PathCostFn,

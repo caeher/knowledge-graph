@@ -32,7 +32,7 @@ export function literal(
 }
 
 export function numberLiteral(value: number): RdfLiteral {
-  if (Number.isInteger(value)) {
+  if (Number.isSafeInteger(value)) {
     return literal(String(value), XSD_INTEGER);
   }
   return literal(String(value), XSD_DOUBLE);

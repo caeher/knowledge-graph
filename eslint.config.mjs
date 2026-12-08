@@ -9,6 +9,9 @@ export default tseslint.config(
       '**/dist/**',
       '**/coverage/**',
       '**/.turbo/**',
+      '**/.next/**',
+      '**/next-env.d.ts',
+      '**/test-results/**',
       '.tooling-fixtures/**',
     ],
   },
@@ -18,5 +21,10 @@ export default tseslint.config(
     files: ['**/*.{js,mjs,cjs,ts,mts,cts,tsx}'],
     plugins: { architecture: boundaries },
     rules: { 'architecture/core-boundaries': 'error' },
+  },
+  {
+    // Las aplicaciones y los ejemplos usan la librería como cualquier proyecto externo.
+    files: ['{apps,examples}/**/*.{js,mjs,ts,mts,tsx}'],
+    rules: { 'architecture/public-api': 'error' },
   },
 );

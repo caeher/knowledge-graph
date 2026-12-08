@@ -6,7 +6,7 @@ import {
   serializeForLog,
   type ProcessingContext,
 } from '@knowledge-graph/contracts';
-import { defineLlmConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createOpenAiCompatibleLlmProvider } from '../src/create-openai-llm-provider.js';
@@ -45,30 +45,23 @@ const testContext: ProcessingContext = {
   },
 };
 
-defineLlmConformanceSuite({
-  suiteName: 'OpenAI-compatible LlmProvider',
-  factory: {
-    async create() {
-      conformanceServer = await startOpenAiConformanceServer();
-      const apiKey = createSecretRef('openai-test', () => 'sk-recorded-only');
-      return {
-        provider: createOpenAiCompatibleLlmProvider({
-          apiKey,
-          baseUrl: `${conformanceServer.origin}/v1`,
-          defaultModel: 'default-model',
-        }),
-        observability: {
-          get observedModels(): readonly string[] {
-            return observedOpenAiModels;
-          },
-          reset() {
-            observedOpenAiModels.length = 0;
-          },
-        },
-      };
-    },
+testProvider(
+  'llm',
+  async () => {
+    observedOpenAiModels.length = 0;
+    conformanceServer = await startOpenAiConformanceServer();
+    const apiKey = createSecretRef('openai-test', () => 'sk-recorded-only');
+    return createOpenAiCompatibleLlmProvider({
+      apiKey,
+      baseUrl: `${conformanceServer.origin}/v1`,
+      defaultModel: 'default-model',
+    });
   },
-});
+  {
+    name: 'OpenAI-compatible LlmProvider',
+    observedModels: () => observedOpenAiModels,
+  },
+);
 
 describe('createOpenAiCompatibleLlmProvider', () => {
   it('no expone la API key en serialización de logs', async () => {

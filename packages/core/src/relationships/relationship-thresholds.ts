@@ -45,7 +45,10 @@ function passesRule(
   rule: RelationshipThresholdRule,
   context: RelationshipThresholdContext,
 ): boolean {
-  if (rule.minConfidence !== undefined && edge.confidence < rule.minConfidence) {
+  if (
+    rule.minConfidence !== undefined &&
+    edge.confidence < rule.minConfidence
+  ) {
     return false;
   }
   if (rule.minWeight !== undefined && edge.weight < rule.minWeight) {

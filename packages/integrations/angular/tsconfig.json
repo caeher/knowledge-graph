@@ -1,0 +1,18 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "baseUrl": ".",
+    "paths": {
+      "@knowledge-graph/interaction-controller": [
+        "../../interaction-controller/dist/index.d.ts"
+      ],
+      "@knowledge-graph/graph-view": ["../../graph-view/dist/index.d.ts"],
+      "@knowledge-graph/graph-model": ["../../graph-model/dist/index.d.ts"],
+      "@knowledge-graph/query-engine": ["../../query-engine/dist/index.d.ts"],
+      "@knowledge-graph/contracts": ["../../contracts/dist/index.d.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

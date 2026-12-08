@@ -1,0 +1,41 @@
+{
+  "name": "@knowledge-graph/benchmarks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint src tests",
+    "test": "vitest run -c vitest.config.ts",
+    "bench": "node dist/main.js",
+    "bench:ci": "node dist/main.js --sizes 1000 --local --check"
+  },
+  "dependencies": {
+    "@knowledge-graph/contracts": "workspace:*",
+    "@knowledge-graph/core": "workspace:*",
+    "@knowledge-graph/graph-model": "workspace:*",
+    "@knowledge-graph/layout-basic": "workspace:*",
+    "@knowledge-graph/layout-d3-force": "workspace:*",
+    "@knowledge-graph/layout-force-atlas2": "workspace:*",
+    "@knowledge-graph/layout-fruchterman-reingold": "workspace:*",
+    "@knowledge-graph/provider-analytics": "workspace:*",
+    "@knowledge-graph/provider-communities": "workspace:*",
+    "@knowledge-graph/provider-entities": "workspace:*",
+    "@knowledge-graph/storage-chroma": "workspace:*",
+    "@knowledge-graph/storage-memory": "workspace:*",
+    "@knowledge-graph/storage-neo4j": "workspace:*",
+    "@knowledge-graph/storage-pgvector": "workspace:*",
+    "@knowledge-graph/storage-postgres": "workspace:*",
+    "@knowledge-graph/storage-qdrant": "workspace:*",
+    "@knowledge-graph/storage-sqlite": "workspace:*",
+    "@testcontainers/neo4j": "^11.10.0",
+    "@testcontainers/postgresql": "^11.10.0",
+    "testcontainers": "^11.10.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.14"
+  }
+}

@@ -17,7 +17,15 @@ import {
 
 import { createExecutionId } from '../execution-id.js';
 import type { GraphEventBuffer } from '../manual-graph/graph-event-buffer.js';
-import { DEFAULT_NODE_VECTOR_COLLECTIONS } from '../manual-graph/vector-cleanup.js';
+import { updateGraphMetadata } from '../consistency/update-graph-metadata.js';
+import {
+  clearPendingVectors,
+  recordPendingVectors,
+} from '../consistency/vector-journal.js';
+import {
+  DEFAULT_NODE_VECTOR_COLLECTIONS,
+  deleteVectorsForNodeIds,
+} from '../manual-graph/vector-cleanup.js';
 import {
   emptyEntityIdentityState,
   parseEntityIdentityState,
@@ -29,16 +37,20 @@ import type {
   EntityIdentityState,
   EntityMergeInput,
   EntityMergeProposeResult,
+  EntityMergeRecord,
   EntityMergeResult,
   EntityMergeReviewCandidate,
   EntityMergeReviewCandidateInput,
   EntitySplitResult,
 } from './entity-identity-types.js';
-import { pairKeysForIds } from './entity-pair-key.js';
+import { entityPairKey, pairKeysForIds } from './entity-pair-key.js';
 import { mergeEntityNodes } from './merge-node-properties.js';
-import { buildMergedEdges } from './merge-relationships.js';
 import {
-  deleteVectorsForIds,
+  buildMergedEdges,
+  mergeEdgesGroup,
+  redirectEdge,
+} from './merge-relationships.js';
+import {
   redirectVectorsToCanonical,
   restoreVectorsByCollection,
   snapshotVectorsByCollection,
@@ -90,7 +102,8 @@ function normalizeMergeIds(sourceIds: readonly string[]): string[] {
     throw new KnowledgeGraphValidationError([
       {
         path: 'sourceIds',
-        reason: 'At least two distinct node ids are required to merge entities.',
+        reason:
+          'At least two distinct node ids are required to merge entities.',
       },
     ]);
   }
@@ -108,10 +121,8 @@ async function saveIdentityState(
   ctx: EntityIdentityServiceContext,
   state: EntityIdentityState,
 ): Promise<void> {
-  const metadata = await ctx.storage.getGraphMetadata(ctx.processingContext);
-  await ctx.storage.upsertGraphMetadata(
+  await updateGraphMetadata(ctx.storage, ctx.processingContext, (metadata) =>
     withEntityIdentityOnMetadata(metadata, state),
-    ctx.processingContext,
   );
 }
 
@@ -125,25 +136,33 @@ async function vectorCollections(
   ];
 }
 
-function assertNotRejected(
+/** Cada id resuelto con todos los ids que hoy redirigen a él. */
+function clusterOf(state: EntityIdentityState, id: string): string[] {
+  return [
+    id,
+    ...[...state.redirects.keys()].filter(
+      (key) => resolveRedirectChain(state.redirects, key) === id,
+    ),
+  ];
+}
+
+/** Pares entre grupos distintos: lo ya fusionado no se vuelve a comparar. */
+function crossPairKeys(
   state: EntityIdentityState,
-  ids: readonly string[],
-  automatic: boolean,
-): void {
-  if (!automatic) {
-    return;
-  }
-  for (const key of pairKeysForIds(ids)) {
-    if (state.rejectedPairKeys.has(key)) {
-      throw new KnowledgeGraphValidationError([
-        {
-          path: 'sourceIds',
-          reason:
-            'This merge was rejected manually and cannot be applied automatically.',
-        },
-      ]);
+  resolvedIds: readonly string[],
+): string[] {
+  const clusters = [...new Set(resolvedIds)].map((id) => clusterOf(state, id));
+  const keys: string[] = [];
+  for (const [index, left] of clusters.entries()) {
+    for (const right of clusters.slice(index + 1)) {
+      for (const leftId of left) {
+        for (const rightId of right) {
+          keys.push(entityPairKey(leftId, rightId));
+        }
+      }
     }
   }
+  return keys;
 }
 
 function appendEvidence(
@@ -179,10 +198,7 @@ export async function entityGetNode(
   id: string,
 ): Promise<GraphNode | undefined> {
   const resolved = await entityResolveId(ctx, id);
-  const [node] = await ctx.storage.getNodes(
-    [resolved],
-    ctx.processingContext,
-  );
+  const [node] = await ctx.storage.getNodes([resolved], ctx.processingContext);
   return node;
 }
 
@@ -191,19 +207,21 @@ export async function entityMerge(
   input: EntityMergeInput,
 ): Promise<EntityMergeResult> {
   const sourceIds = normalizeMergeIds(input.sourceIds);
-  const canonicalId = input.canonicalId ?? sourceIds[0]!;
-  if (!sourceIds.includes(canonicalId)) {
+  const requestedCanonicalId = input.canonicalId ?? sourceIds[0]!;
+  if (!sourceIds.includes(requestedCanonicalId)) {
     throw new KnowledgeGraphValidationError([
       {
         path: 'canonicalId',
-        reason: `Canonical id "${canonicalId}" must be included in sourceIds.`,
+        reason: `Canonical id "${requestedCanonicalId}" must be included in sourceIds.`,
       },
     ]);
   }
 
   const state = await loadIdentityState(ctx);
-  assertNotRejected(state, sourceIds, input.authorship.kind === 'automatic');
-
+  const canonicalId = resolveRedirectChain(
+    state.redirects,
+    requestedCanonicalId,
+  );
   const resolvedIds = sourceIds.map((id) =>
     resolveRedirectChain(state.redirects, id),
   );
@@ -217,11 +235,31 @@ export async function entityMerge(
     ]);
   }
 
+  const pairKeys = crossPairKeys(state, uniqueResolved);
+  if (input.authorship.kind === 'automatic') {
+    if (pairKeys.some((key) => state.rejectedPairKeys.has(key))) {
+      throw new KnowledgeGraphValidationError([
+        {
+          path: 'sourceIds',
+          reason:
+            'This merge was rejected manually and cannot be applied automatically.',
+        },
+      ]);
+    }
+  } else {
+    // Una decisión manual posterior anula el rechazo anterior.
+    for (const key of pairKeys) {
+      state.rejectedPairKeys.delete(key);
+    }
+  }
+
   const nodesRaw = await ctx.storage.getNodes(
     uniqueResolved,
     ctx.processingContext,
   );
-  const missing = uniqueResolved.filter((id, index) => nodesRaw[index] === undefined);
+  const missing = uniqueResolved.filter(
+    (id, index) => nodesRaw[index] === undefined,
+  );
   if (missing.length > 0) {
     throw new KnowledgeGraphValidationError(
       missing.map((id) => ({
@@ -230,7 +268,9 @@ export async function entityMerge(
       })),
     );
   }
-  const nodes = uniqueNodes(nodesRaw.filter((node): node is GraphNode => node !== undefined));
+  const nodes = uniqueNodes(
+    nodesRaw.filter((node): node is GraphNode => node !== undefined),
+  );
   const mergeSet = new Set(nodes.map((node) => node.id));
   const absorbedIds = nodes
     .map((node) => node.id)
@@ -271,6 +311,9 @@ export async function entityMerge(
   });
   mergedNode = appendEvidence(mergedNode, input.evidence);
 
+  if (ctx.vectorStorage !== undefined) {
+    await recordPendingVectors(ctx.storage, absorbedIds, ctx.processingContext);
+  }
   await ctx.storage.deleteEdges(removedEdgeIds, ctx.processingContext);
   for (const edge of incidentEdges) {
     emitEvent(ctx, 'relationship:removed', {
@@ -318,6 +361,7 @@ export async function entityMerge(
     score: input.score,
     authorship: input.authorship,
     mergedAt,
+    sequence: nextSequence(state),
     snapshot: {
       nodes: snapshotNodes,
       edges: snapshotEdges,
@@ -329,7 +373,7 @@ export async function entityMerge(
     state.redirects.set(id, canonicalId);
   }
   state.mergeRecords.set(recordId, record);
-  const mergedPairKeys = new Set(pairKeysForIds(sourceIds));
+  const mergedPairKeys = new Set([...pairKeys, ...pairKeysForIds(sourceIds)]);
   state.reviewCandidates = state.reviewCandidates.filter(
     (candidate) =>
       !pairKeysForIds(candidate.sourceIds).some((key) =>
@@ -345,6 +389,7 @@ export async function entityMerge(
     absorbedIds,
     ctx.processingContext,
   );
+  await clearPendingVectors(ctx.storage, absorbedIds, ctx.processingContext);
 
   emitEvent(ctx, 'node:merged', {
     mergedNode,
@@ -352,6 +397,87 @@ export async function entityMerge(
   });
 
   return { record, node: mergedNode };
+}
+
+function nextSequence(state: EntityIdentityState): number {
+  let last = 0;
+  for (const record of state.mergeRecords.values()) {
+    last = Math.max(last, record.sequence ?? 0);
+  }
+  return last + 1;
+}
+
+function isLaterMerge(
+  candidate: EntityMergeRecord,
+  record: EntityMergeRecord,
+): boolean {
+  const bySequence = (candidate.sequence ?? 0) - (record.sequence ?? 0);
+  return bySequence === 0
+    ? candidate.mergedAt > record.mergedAt
+    : bySequence > 0;
+}
+
+/**
+ * Relaciones tras deshacer la fusión: las originales que siguen vigentes más
+ * las añadidas después, que permanecen en el nodo canónico.
+ */
+async function edgesAfterSplit(
+  ctx: EntityIdentityServiceContext,
+  state: EntityIdentityState,
+  record: EntityMergeRecord,
+  currentIncident: readonly GraphEdge[],
+): Promise<readonly GraphEdge[]> {
+  const restoredIds = new Set(record.snapshot.nodes.map((node) => node.id));
+  const currentIds = new Set(currentIncident.map((edge) => edge.id));
+  const resolveNow = (id: string): string =>
+    resolveRedirectChain(state.redirects, id);
+  const resolveSplit = (id: string): string =>
+    restoredIds.has(id) ? id : resolveNow(id);
+
+  const derivedIds = new Set<string>();
+  const restored: GraphEdge[] = [];
+  for (const edge of record.snapshot.edges) {
+    const merged = await redirectEdge(edge, resolveNow);
+    if (merged !== undefined) {
+      derivedIds.add(merged.id);
+      // Eliminada después de la fusión: no debe reaparecer.
+      if (!currentIds.has(merged.id)) {
+        continue;
+      }
+    }
+    const moved =
+      resolveSplit(edge.source) !== edge.source ||
+      resolveSplit(edge.target) !== edge.target;
+    const next = moved ? await redirectEdge(edge, resolveSplit) : edge;
+    if (next !== undefined) {
+      restored.push(next);
+    }
+  }
+
+  const neighborIds = [
+    ...new Set(restored.flatMap((edge) => [edge.source, edge.target])),
+  ].filter((id) => !restoredIds.has(id));
+  const neighbors =
+    neighborIds.length === 0
+      ? []
+      : await ctx.storage.getNodes(neighborIds, ctx.processingContext);
+  const available = new Set(restoredIds);
+  for (const node of neighbors) {
+    if (node !== undefined) {
+      available.add(node.id);
+    }
+  }
+
+  const groups = new Map<string, GraphEdge[]>();
+  for (const edge of [
+    ...restored.filter(
+      (item) => available.has(item.source) && available.has(item.target),
+    ),
+    ...currentIncident.filter((item) => !derivedIds.has(item.id)),
+  ]) {
+    groups.set(edge.id, [...(groups.get(edge.id) ?? []), edge]);
+  }
+  return [...groups.values()].map(mergeEdgesGroup);
 }
 
 export async function entitySplit(
@@ -369,13 +495,29 @@ export async function entitySplit(
     ]);
   }
 
-  const collections = await vectorCollections(ctx);
   const { canonicalId, absorbedIds, snapshot } = record;
+  const later = [...state.mergeRecords.values()].find(
+    (candidate) =>
+      candidate.id !== record.id &&
+      isLaterMerge(candidate, record) &&
+      candidate.snapshot.nodes.some((node) => node.id === canonicalId),
+  );
+  if (later !== undefined) {
+    throw new KnowledgeGraphValidationError([
+      {
+        path: 'mergeRecordId',
+        reason: `Merge "${later.id}" was applied later to "${canonicalId}"; split it first.`,
+      },
+    ]);
+  }
+
+  const collections = await vectorCollections(ctx);
 
   const { edges: currentIncident } = await ctx.storage.getNeighbors(
     { nodeIds: [canonicalId], direction: 'both' },
     ctx.processingContext,
   );
+  const nextEdges = await edgesAfterSplit(ctx, state, record, currentIncident);
   await ctx.storage.deleteEdges(
     currentIncident.map((edge) => edge.id),
     ctx.processingContext,
@@ -391,7 +533,11 @@ export async function entitySplit(
     [canonicalId],
     ctx.processingContext,
   );
-  await ctx.storage.deleteNodes([canonicalId], { cascade: true }, ctx.processingContext);
+  await ctx.storage.deleteNodes(
+    [canonicalId],
+    { cascade: true },
+    ctx.processingContext,
+  );
   emitEvent(
     ctx,
     'node:removed',
@@ -404,12 +550,12 @@ export async function entitySplit(
   for (const node of snapshot.nodes) {
     emitEvent(ctx, 'node:created', { node });
   }
-  await ctx.storage.upsertEdges(snapshot.edges, ctx.processingContext);
-  for (const relationship of snapshot.edges) {
+  await ctx.storage.upsertEdges(nextEdges, ctx.processingContext);
+  for (const relationship of nextEdges) {
     emitEvent(ctx, 'relationship:created', { relationship });
   }
 
-  await deleteVectorsForIds(
+  await deleteVectorsForNodeIds(
     ctx.vectorStorage,
     collections,
     [canonicalId, ...absorbedIds],
@@ -425,6 +571,13 @@ export async function entitySplit(
 
   for (const id of absorbedIds) {
     state.redirects.delete(id);
+  }
+  // Separar es una decisión manual: una fusión automática no debe repetirla.
+  for (const key of crossPairKeys(
+    state,
+    snapshot.nodes.map((node) => node.id),
+  )) {
+    state.rejectedPairKeys.add(key);
   }
   state.mergeRecords.delete(mergeRecordId);
   await saveIdentityState(ctx, state);
@@ -454,20 +607,20 @@ export async function entityReviewPropose(
       reason: 'Sources resolve to fewer than two distinct entities.',
     };
   }
-  for (const key of pairKeysForIds(resolvedIds)) {
+  for (const key of crossPairKeys(state, resolvedIds)) {
     if (state.rejectedPairKeys.has(key)) {
       return {
         accepted: false,
-        reason: 'This pair was rejected manually and will not be proposed again.',
+        reason:
+          'This pair was rejected manually and will not be proposed again.',
       };
     }
   }
 
-  const candidateId = pairKeysForIds(resolvedIds)[0]!;
+  // Con tres o más ids, el primer par no identifica al candidato.
+  const candidateId = [...new Set(resolvedIds)].sort().join('\0');
   if (
-    state.reviewCandidates.some(
-      (candidate) => candidate.id === candidateId,
-    )
+    state.reviewCandidates.some((candidate) => candidate.id === candidateId)
   ) {
     return {
       accepted: false,
@@ -477,8 +630,11 @@ export async function entityReviewPropose(
 
   const candidate: EntityMergeReviewCandidate = {
     id: candidateId,
-    sourceIds: resolvedIds,
-    suggestedCanonicalId: input.suggestedCanonicalId,
+    sourceIds: [...new Set(resolvedIds)],
+    suggestedCanonicalId:
+      input.suggestedCanonicalId === undefined
+        ? undefined
+        : resolveRedirectChain(state.redirects, input.suggestedCanonicalId),
     evidence: input.evidence ?? [],
     score: input.score,
     status: 'pending',
@@ -496,7 +652,9 @@ export async function entityReviewConfirm(
   merge?: Partial<EntityMergeInput>,
 ): Promise<EntityMergeResult> {
   const state = await loadIdentityState(ctx);
-  const candidate = state.reviewCandidates.find((item) => item.id === candidateId);
+  const candidate = state.reviewCandidates.find(
+    (item) => item.id === candidateId,
+  );
   if (candidate === undefined) {
     throw new KnowledgeGraphValidationError([
       {
@@ -505,11 +663,7 @@ export async function entityReviewConfirm(
       },
     ]);
   }
-  state.reviewCandidates = state.reviewCandidates.filter(
-    (item) => item.id !== candidateId,
-  );
-  await saveIdentityState(ctx, state);
-
+  // `entityMerge` retira el candidato; si falla, sigue pendiente de revisión.
   return entityMerge(ctx, {
     sourceIds: candidate.sourceIds,
     canonicalId:
@@ -529,7 +683,9 @@ export async function entityReviewReject(
   candidateId: string,
 ): Promise<void> {
   const state = await loadIdentityState(ctx);
-  const candidate = state.reviewCandidates.find((item) => item.id === candidateId);
+  const candidate = state.reviewCandidates.find(
+    (item) => item.id === candidateId,
+  );
   if (candidate === undefined) {
     throw new KnowledgeGraphValidationError([
       {
@@ -547,7 +703,9 @@ export async function entityReviewReject(
   await saveIdentityState(ctx, state);
 }
 
-export function parseEntityIdentityMetadata(value: unknown): EntityIdentityState {
+export function parseEntityIdentityMetadata(
+  value: unknown,
+): EntityIdentityState {
   return parseEntityIdentityState(value);
 }
 

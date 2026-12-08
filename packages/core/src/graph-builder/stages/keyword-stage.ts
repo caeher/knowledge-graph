@@ -6,6 +6,8 @@ import {
 import { defineStage, flattenStageInput } from '@knowledge-graph/pipeline';
 import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
 
+import { providerCacheIdentity } from '../provider-cache-identity.js';
+
 export interface GraphBuildKeywordStageInput extends StageInputBag {
   readonly documentId?: string | undefined;
   readonly source?: string | undefined;
@@ -26,7 +28,7 @@ export function createGraphBuildKeywordStage(
     scope: 'document',
     ...(dependsOn.length === 0 ? {} : { dependsOn }),
     cacheConfig: {
-      provider: { name: provider.name, version: provider.version },
+      provider: providerCacheIdentity(provider),
       minScore,
     },
     run: async (ctx, bag, item) => {
@@ -38,11 +40,9 @@ export function createGraphBuildKeywordStage(
           'Keyword stage requires a document id.',
         );
       }
-      const keywords = await provider.extract(
-        { documentId, source },
-        ctx,
-        { minScore },
-      );
+      const keywords = await provider.extract({ documentId, source }, ctx, {
+        minScore,
+      });
       return { keywords };
     },
   });

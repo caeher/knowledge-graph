@@ -17,6 +17,8 @@ import type {
   GraphsonVersion,
 } from './types.js';
 
+type TypedVersion = Exclude<GraphsonVersion, '1.0'>;
+
 function vertexProperties(node: GraphNode): JsonObject {
   const properties: { [key: string]: JsonValue } = {
     displayLabel: node.label,
@@ -81,11 +83,28 @@ function labelsById(snapshot: GraphSnapshot): ReadonlyMap<string, string> {
   return labels;
 }
 
-function exportVertex1(node: GraphNode): Graphson1Vertex {
+/** Los ids de propiedad de vértice son únicos en todo el documento. */
+type NextId = () => number;
+
+function createIds(): NextId {
+  let last = 0;
+  return () => {
+    last += 1;
+    return last;
+  };
+}
+
+function exportVertex1(node: GraphNode, nextId: NextId): Graphson1Vertex {
   return {
     id: node.id,
     label: node.type,
-    properties: vertexProperties(node),
+    type: 'vertex',
+    properties: Object.fromEntries(
+      Object.entries(vertexProperties(node)).map(([key, value]) => [
+        key,
+        [{ id: nextId(), value }],
+      ]),
+    ),
   };
 }
 
@@ -96,6 +115,7 @@ function exportEdge1(
   return {
     id: edge.id,
     label: edge.type,
+    type: 'edge',
     outV: edge.source,
     inV: edge.target,
     outVLabel: labels.get(edge.source) ?? 'vertex',
@@ -104,44 +124,54 @@ function exportEdge1(
   };
 }
 
-function vertexPropertyEntries(properties: JsonObject): unknown {
+function vertexPropertyEntries(
+  properties: JsonObject,
+  version: TypedVersion,
+  nextId: NextId,
+): unknown {
   const wrapped: { [key: string]: unknown } = {};
-  let nextId = 1;
   for (const [key, value] of Object.entries(properties)) {
     wrapped[key] = [
       typed('g:VertexProperty', {
-        id: typed('g:Int64', nextId),
+        id: typed('g:Int64', nextId()),
         label: key,
-        value: wrapJsonValue(value),
+        value: wrapJsonValue(value, version),
       }),
     ];
-    nextId += 1;
   }
   return wrapped;
 }
 
-function edgePropertyEntries(properties: JsonObject): unknown {
+function edgePropertyEntries(
+  properties: JsonObject,
+  version: TypedVersion,
+): unknown {
   const wrapped: { [key: string]: unknown } = {};
   for (const [key, value] of Object.entries(properties)) {
     wrapped[key] = typed('g:Property', {
       key,
-      value: wrapJsonValue(value),
+      value: wrapJsonValue(value, version),
     });
   }
   return wrapped;
 }
 
-function exportVertexTyped(node: GraphNode): unknown {
+function exportVertexTyped(
+  node: GraphNode,
+  version: TypedVersion,
+  nextId: NextId,
+): unknown {
   return typed('g:Vertex', {
     id: node.id,
     label: node.type,
-    properties: vertexPropertyEntries(vertexProperties(node)),
+    properties: vertexPropertyEntries(vertexProperties(node), version, nextId),
   });
 }
 
 function exportEdgeTyped(
   edge: GraphEdge,
   labels: ReadonlyMap<string, string>,
+  version: TypedVersion,
 ): unknown {
   return typed('g:Edge', {
     id: edge.id,
@@ -150,7 +180,7 @@ function exportEdgeTyped(
     inV: edge.target,
     outVLabel: labels.get(edge.source) ?? 'vertex',
     inVLabel: labels.get(edge.target) ?? 'vertex',
-    properties: edgePropertyEntries(edgeProperties(edge)),
+    properties: edgePropertyEntries(edgeProperties(edge), version),
   });
 }
 
@@ -159,17 +189,22 @@ function exportForVersion(
   version: GraphsonVersion,
 ): Pick<GraphsonDocument, 'vertices' | 'edges'> {
   const labels = labelsById(snapshot);
+  const nextId = createIds();
   switch (version) {
     case '1.0':
       return {
-        vertices: snapshot.nodes.map((node) => exportVertex1(node)),
+        vertices: snapshot.nodes.map((node) => exportVertex1(node, nextId)),
         edges: snapshot.edges.map((edge) => exportEdge1(edge, labels)),
       };
     case '2.0':
     case '3.0':
       return {
-        vertices: snapshot.nodes.map((node) => exportVertexTyped(node)),
-        edges: snapshot.edges.map((edge) => exportEdgeTyped(edge, labels)),
+        vertices: snapshot.nodes.map((node) =>
+          exportVertexTyped(node, version, nextId),
+        ),
+        edges: snapshot.edges.map((edge) =>
+          exportEdgeTyped(edge, labels, version),
+        ),
       };
     default: {
       const _exhaustive: never = version;

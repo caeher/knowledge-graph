@@ -1,4 +1,7 @@
-import type { Community } from '@knowledge-graph/graph-model';
+import {
+  normalizeCommunityInput,
+  type Community,
+} from '@knowledge-graph/graph-model';
 import { describe, expect, it } from 'vitest';
 
 import { matchCommunityIdentities } from '../src/index.js';
@@ -66,5 +69,39 @@ describe('matchCommunityIdentities', () => {
         kind: 'union',
       }),
     ]);
+  });
+
+  it('does not match communities of different levels', () => {
+    const previous = [
+      normalizeCommunityInput({
+        id: 'fine',
+        label: 'Fine',
+        memberNodeIds: ['a', 'b'],
+        properties: { level: 0 },
+      }),
+    ];
+    const [assignment] = matchCommunityIdentities(
+      [{ id: 'coarse', memberNodeIds: ['a', 'b'], level: 1 }],
+      previous,
+    );
+    expect(assignment).toMatchObject({ stableId: 'coarse', kind: 'new' });
+  });
+
+  it('never gives a new community an id that another one keeps', () => {
+    const previous = [
+      normalizeCommunityInput({
+        id: 'x',
+        label: 'X',
+        memberNodeIds: ['a', 'b', 'c', 'd'],
+      }),
+    ];
+    const ids = matchCommunityIdentities(
+      [
+        { id: 'y', memberNodeIds: ['a', 'b', 'c'] },
+        { id: 'x', memberNodeIds: ['d'] },
+      ],
+      previous,
+    ).map((item) => item.stableId);
+    expect(ids).toEqual(['x', 'x~2']);
   });
 });

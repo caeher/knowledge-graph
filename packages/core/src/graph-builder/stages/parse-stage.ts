@@ -8,6 +8,7 @@ import { defineStage } from '@knowledge-graph/pipeline';
 import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
 
 import { parseDocumentFallback } from '../fallback-parse.js';
+import { providerCacheIdentity } from '../provider-cache-identity.js';
 
 export interface GraphBuildParseStageInput extends StageInputBag {
   readonly source?: string | undefined;
@@ -26,7 +27,7 @@ export function createGraphBuildParseStage(
     version: '1',
     scope: 'document',
     cacheConfig: {
-      parsers: parsers.map(({ name, version }) => ({ name, version })),
+      parsers: parsers.map(providerCacheIdentity),
     },
     run: async (ctx, input) => {
       const source = typeof input.source === 'string' ? input.source : '';

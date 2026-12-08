@@ -3,6 +3,7 @@ import { isUsablePathCost, type PathCostFn } from '../path-cost.js';
 import type { WeightedPath } from '../structural-types.js';
 
 import { edgePairKey } from './adjacency.js';
+import { MinHeap } from './min-heap.js';
 
 interface PathSearchLimits {
   readonly forbiddenNodes: ReadonlySet<string>;
@@ -70,32 +71,19 @@ export function dijkstraPath(
     return { nodeIds: [source], cost: 0 };
   }
 
-  const distances = new Map<string, number>();
+  const distances = new Map<string, number>([[source, 0]]);
   const previous = new Map<string, string>();
-  for (const id of graph.nodeIds) {
-    distances.set(id, Number.POSITIVE_INFINITY);
-  }
-  distances.set(source, 0);
-
   const visited = new Set<string>();
-  while (visited.size < graph.nodeIds.length) {
-    let current: string | undefined;
-    let best = Number.POSITIVE_INFINITY;
-    for (const id of graph.nodeIds) {
-      if (visited.has(id) || limits.forbiddenNodes.has(id)) {
-        continue;
-      }
-      const distance = distances.get(id) ?? Number.POSITIVE_INFINITY;
-      if (distance < best) {
-        best = distance;
-        current = id;
-      }
-    }
-    if (current === undefined || !Number.isFinite(best)) {
-      break;
-    }
+  const heap = new MinHeap<string>();
+  heap.push(0, source);
+  for (let entry = heap.pop(); entry !== undefined; entry = heap.pop()) {
+    const current = entry.value;
+    const best = entry.priority;
     if (current === target) {
       break;
+    }
+    if (visited.has(current)) {
+      continue;
     }
     visited.add(current);
 
@@ -116,6 +104,7 @@ export function dijkstraPath(
       if (next < existing) {
         distances.set(edge.target, next);
         previous.set(edge.target, current);
+        heap.push(next, edge.target);
       }
     }
   }
@@ -138,14 +127,14 @@ function pathCost(
   for (let index = 0; index < nodeIds.length - 1; index += 1) {
     const from = nodeIds[index]!;
     const to = nodeIds[index + 1]!;
-    const edge = (graph.outNeighbors.get(from) ?? []).find(
-      (candidate) => candidate.target === to,
+    // Entre relaciones paralelas cuenta la más barata, como en la búsqueda.
+    const step = Math.min(
+      ...(graph.outNeighbors.get(from) ?? [])
+        .filter((edge) => edge.target === to)
+        .map((edge) => costOf(edge.weight))
+        .filter(isUsablePathCost),
     );
-    if (edge === undefined) {
-      return undefined;
-    }
-    const step = costOf(edge.weight);
-    if (!isUsablePathCost(step)) {
+    if (!Number.isFinite(step)) {
       return undefined;
     }
     total += step;
@@ -181,7 +170,11 @@ export function yenKShortestPaths(
 
   for (let pathIndex = 1; pathIndex < k; pathIndex += 1) {
     const previous = accepted[pathIndex - 1]!;
-    for (let spurIndex = 0; spurIndex < previous.nodeIds.length - 1; spurIndex += 1) {
+    for (
+      let spurIndex = 0;
+      spurIndex < previous.nodeIds.length - 1;
+      spurIndex += 1
+    ) {
       const spurNode = previous.nodeIds[spurIndex]!;
       const root = previous.nodeIds.slice(0, spurIndex + 1);
       const forbiddenEdges = new Set<string>();

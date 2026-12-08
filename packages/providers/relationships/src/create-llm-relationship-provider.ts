@@ -1,12 +1,13 @@
-import type {
-  DelimitedDocumentPromptTemplate,
-  ExtractRelationshipsInput,
-  ExtractRelationshipsOptions,
-  ExtractRelationshipsResult,
-  LlmInvocationBudgetTracker,
-  LlmProvider,
-  ProcessingContext,
-  RelationshipProvider,
+import {
+  assertNotCancelled,
+  type DelimitedDocumentPromptTemplate,
+  type ExtractRelationshipsInput,
+  type ExtractRelationshipsOptions,
+  type ExtractRelationshipsResult,
+  type LlmInvocationBudgetTracker,
+  type LlmProvider,
+  type ProcessingContext,
+  type RelationshipProvider,
 } from '@knowledge-graph/contracts';
 import type { ProviderExecutor } from '@knowledge-graph/core';
 
@@ -36,19 +37,31 @@ export function createLlmRelationshipProvider(
     kind: 'relationship',
     execution: 'remote',
     capabilities: ['llm'],
+    configFingerprint: JSON.stringify([
+      options.llm.name,
+      options.llm.version,
+      options.llm.defaultModel,
+      options.promptTemplate ?? null,
+      options.allowedTypes ?? null,
+      options.openTypes ?? false,
+      options.confidence ?? null,
+    ]),
 
-    extract(
+    async extract(
       input: ExtractRelationshipsInput,
       ctx: ProcessingContext,
       callOptions?: ExtractRelationshipsOptions | undefined,
     ): Promise<ExtractRelationshipsResult> {
+      assertNotCancelled(ctx);
       return extractLlmRelationships({
         input,
         llm: options.llm,
         ctx,
         providerName: name,
         allowedTypes: callOptions?.allowedTypes ?? options.allowedTypes,
-        ...(options.executor !== undefined ? { executor: options.executor } : {}),
+        ...(options.executor !== undefined
+          ? { executor: options.executor }
+          : {}),
         ...(options.promptTemplate !== undefined
           ? { promptTemplate: options.promptTemplate }
           : {}),

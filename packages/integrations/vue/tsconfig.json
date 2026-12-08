@@ -14,5 +14,5 @@
       "@knowledge-graph/contracts": ["../../contracts/dist/index.d.ts"]
     }
   },
-  "include": ["src/**/*.ts", "types/**/*.d.ts"]
+  "include": ["src/**/*.ts"]
 }

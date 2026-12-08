@@ -206,6 +206,25 @@ export function createProviderRegistry(
     }
   }
 
+  async function disposeAllRetired(errors: Error[]): Promise<void> {
+    for (const provider of retired.splice(0).reverse()) {
+      await disposeProvider(provider, errors);
+    }
+  }
+
+  /** Un fallo no impide liberar el resto, pero tampoco se oculta. */
+  function throwDisposeErrors(errors: readonly Error[]): void {
+    if (errors.length === 1) {
+      throw errors[0]!;
+    }
+    if (errors.length > 1) {
+      throw new KnowledgeGraphProviderError(
+        `${String(errors.length)} providers failed to dispose.`,
+        { cause: new AggregateError(errors) },
+      );
+    }
+  }
+
   function createEntry<K extends ProviderKind>(
     registration: ProviderRegistration<K>,
   ): RegistryEntry<K> {
@@ -633,30 +652,25 @@ export function createProviderRegistry(
       return initializing;
     },
 
+    async disposeRetired(): Promise<void> {
+      const errors: Error[] = [];
+      await disposeAllRetired(errors);
+      throwDisposeErrors(errors);
+    },
+
     async dispose(): Promise<void> {
       const ready = [...entries.values()]
         .filter((entry) => entry.state === 'ready')
         .reverse();
       const errors: Error[] = [];
-      for (const provider of retired.splice(0).reverse()) {
-        await disposeProvider(provider, errors);
-      }
+      await disposeAllRetired(errors);
       for (const entry of ready) {
         if (entry.provider !== undefined) {
           await disposeProvider(entry.provider, errors);
         }
         entry.state = 'disposed';
       }
-      // Un fallo no impide liberar el resto, pero tampoco se oculta.
-      if (errors.length === 1) {
-        throw errors[0]!;
-      }
-      if (errors.length > 1) {
-        throw new KnowledgeGraphProviderError(
-          `${String(errors.length)} providers failed to dispose.`,
-          { cause: new AggregateError(errors) },
-        );
-      }
+      throwDisposeErrors(errors);
     },
 
     async healthCheck(): Promise<ProviderRegistryHealthReport> {

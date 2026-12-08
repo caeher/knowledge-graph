@@ -20,9 +20,10 @@ export function labelPropagation(
 
   for (let iteration = 0; iteration < maxIterations; iteration += 1) {
     let changed = false;
-    const previous = new Map(labels);
     const order = shuffledCopy(graph.nodeIds, rng);
 
+    // Cada nodo ve los cambios de esta misma pasada; si no, dos vecinos se
+    // intercambiarían la etiqueta indefinidamente.
     for (const nodeId of order) {
       const neighborLabels = new Map<number, number>();
       const neighbors = graph.neighbors.get(nodeId) ?? new Map();
@@ -30,7 +31,7 @@ export function labelPropagation(
         if (neighbor === nodeId) {
           continue;
         }
-        const label = previous.get(neighbor);
+        const label = labels.get(neighbor);
         if (label === undefined) {
           continue;
         }

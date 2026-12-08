@@ -4,3 +4,14 @@ coverage/
 .turbo/
 *.tsbuildinfo
 .tooling-fixtures/
+.next/
+next-env.d.ts
+.env.local
+*.sqlite
+*.sqlite-*
+test-results/
+playwright-report/
+.postgres-url
+.neo4j-url
+.pgvector-url
+benchmarks/results/partial.json

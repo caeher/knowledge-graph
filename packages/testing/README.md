@@ -1,47 +1,85 @@
 # @knowledge-graph/testing
 
-Utilidades de prueba compartidas por implementaciones de providers. No forma parte del
-grapo núcleo de ADR 0001: puede depender de `@knowledge-graph/contracts` y
+Comprueba que un provider propio cumple el contrato de su categoría, con el mismo kit que usan
+los providers de este repositorio. Solo depende de `@knowledge-graph/contracts` y
 `@knowledge-graph/graph-model`.
 
-## Suite de conformidad de almacenamiento de grafo
+```ts
+import { testProvider } from '@knowledge-graph/testing/vitest';
 
-La función `defineGraphStorageConformanceSuite` registra pruebas de Vitest reutilizables.
-Cada implementación (por ejemplo `packages/storage/memory`) importa la suite en su propio
-`tests/**/*.test.ts` y provee una fábrica de `GraphStorageProvider`.
+testProvider('vector-storage', () => createMyVectorStorage());
+```
 
-Las pruebas obligatorias cubren multigrafos, aristas no dirigidas, eliminación en cascada,
-upsert idempotente, paginación estable y aislamiento entre espacios de trabajo. Las pruebas
-condicionales se activan solo cuando la capacidad está declarada en `provider.capabilities`;
-si está declarada y el comportamiento no coincide, la suite falla.
+Registra una prueba por regla. La fábrica se llama una vez por regla y el kit inicializa y
+libera cada instancia. Si una falla, el error (`ContractViolationError`) dice cuál:
 
-Este paquete incluye un doble mínimo **solo en pruebas** (`tests/helpers/`) para verificar
-la suite; no es el producto de `storage-memory` (issue #13).
+```text
+[vector-storage/workspace-isolation] aisla colecciones entre espacios de trabajo: expected 0, received 1.
+```
 
-## Suite de conformidad de almacenamiento vectorial
+[`examples/custom-vector-storage`](../../examples/custom-vector-storage/README.md) es un
+almacenamiento externo completo.
 
-La función `defineVectorStorageConformanceSuite` registra pruebas de Vitest reutilizables.
-Cada implementación futura de `CacheProvider` importa `defineCacheConformanceSuite` en su
-propio paquete de pruebas, igual que el grafo y los vectores.
+## Otros ejecutores
 
-Cada implementación futura de `VectorStorageProvider` importa la suite en su propio
-`tests/**/*.test.ts` y provee una fábrica del provider.
+`testProvider` de la entrada principal usa `describe` e `it` globales (Jest, Mocha) o los que
+reciba:
 
-Las pruebas obligatorias cubren aislamiento entre espacios de trabajo, rechazo de dimensiones
-incorrectas, conflicto al reabrir colecciones con otro espacio vectorial, orden y umbrales de
-`score`, filtros portables, paginación estable y equivalencia de puntuación según la métrica.
-No exigen recuperar el vector idéntico bit a bit tras normalización del motor.
+```ts
+import { describe, it } from 'node:test';
+import { testProvider } from '@knowledge-graph/testing';
 
-Este paquete incluye un doble mínimo **solo en pruebas** para validar la suite; no sustituye
-el producto de almacenamiento vectorial en memoria (issue #15).
+testProvider('cache', createMyCache, { runner: { describe, it } });
+```
 
-## Suite de conformidad de modelos de lenguaje
+`checkProvider(kind, factory, options?)` no necesita ejecutor: devuelve
+`{ ok, results: [{ id, title, status, reason?, error? }] }`.
 
-La función `defineLlmConformanceSuite` registra pruebas de Vitest reutilizables.
-Cada implementación (`packages/providers/openai`, `packages/providers/ollama`, etc.)
-importa la suite en su propio `tests/**/*.test.ts` y provee una fábrica de `LlmProvider`
-con respuestas grabadas o `fetch` inyectable.
+## Qué se comprueba
 
-Las pruebas obligatorias cubren generación, uso de tokens, modelo configurable,
-streaming y salida estructurada. Las pruebas condicionales se omiten si la capacidad no
-está declarada en `provider.capabilities`.
+En todas las categorías: identidad y capacidades conocidas, ciclo de vida (incluido liberar dos
+veces), señal ya abortada, señal que se aborta a mitad y operaciones simultáneas. Las
+categorías síncronas (`similarity` y `entity-resolution`) no reciben señal y omiten esas tres.
+
+Cada categoría añade sus reglas; `listContractRules(kind)` las enumera. Las de una capacidad
+solo se aplican si el provider la declara, y si no, constan como omitidas en `checkProvider`.
+
+## Opciones
+
+| Opción          | Uso                                                                       |
+| --------------- | ------------------------------------------------------------------------- |
+| `name`          | Título del grupo de pruebas                                               |
+| `cleanup`       | Limpieza después de cada regla                                            |
+| `createContext` | Contexto propio para cada espacio de trabajo                              |
+| `skip`          | `{ regla: motivo }`. Con alguna omitida no se cumple el contrato completo |
+
+Algunas categorías admiten o exigen datos:
+
+| Categoría      | Opciones                                                            |
+| -------------- | ------------------------------------------------------------------- |
+| `similarity`   | `values` (obligatoria): una consulta, algo parecido y algo distinto |
+| `retrieval`    | `sources` (obligatoria): crea las fuentes vacías que llenará el kit |
+| `parser`       | `input`, obligatoria en formatos binarios, y `expectedText`         |
+| `code-parser`  | `file`, si no admite TypeScript                                     |
+| `entity`       | `text` con alguna entidad que deba encontrar                        |
+| `keyword`      | `text`                                                              |
+| `relationship` | `input` con alguna relación que deba encontrar                      |
+| `layout`       | `input` para adaptar la entrada, `incrementalOptions` y `maxDrift`  |
+| `embedding`    | `observedKinds`: tipos de texto que recibió el motor                |
+| `llm`          | `observedModels`: modelos que recibió el servidor                   |
+
+Los providers de modelos de lenguaje se prueban contra un servidor simulado que responda
+`{"answer": número}` y `{"city": texto}` a las peticiones estructuradas.
+
+## Datos y dobles
+
+- `createSampleGraph({ nodes, edges, seed })`, `createClusteredLayoutInput`,
+  `createParsedDocument`, `createRandom(seed)` y `SAMPLE_TEXT` son reproducibles.
+- `@knowledge-graph/testing/arbitraries` tiene generadores de fast-check: `graphArbitrary`,
+  `vectorArbitrary`, `jsonObjectArbitrary` y `documentTextArbitrary`.
+- `createMockLlmProvider({ reply, structured })` y `createMockEmbeddingProvider(dimensions)`
+  funcionan sin red.
+- `withFaults(provider, { latencyMs, fail })` añade esperas y errores a un provider real.
+- `createTestProcessingContext` y `createTestProviderContext` crean los contextos.
+
+Vitest y fast-check son opcionales: solo hacen falta para las entradas que los usan.

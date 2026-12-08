@@ -4,7 +4,13 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
-    exclude: ['**/node_modules/**', '**/dist/**', '**/.tooling-fixtures/**'],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/.tooling-fixtures/**',
+      'tests/e2e/**',
+      'tests/acceptance/**',
+    ],
     typecheck: { include: ['tests/**/*.test-d.ts'] },
     testTimeout: 60_000,
   },

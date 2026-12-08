@@ -1,10 +1,5 @@
-import { defineCacheConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 
 import { createInMemoryCache } from '../src/index.js';
 
-defineCacheConformanceSuite({
-  suiteName: 'in-memory cache',
-  factory: {
-    create: () => createInMemoryCache(),
-  },
-});
+testProvider('cache', () => createInMemoryCache(), { name: 'in-memory cache' });

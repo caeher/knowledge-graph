@@ -1,4 +1,5 @@
 import {
+  assertNotCancelled,
   assertCapability,
   isCommunityDetectionAlgorithm,
   type CommunityDetectInput,
@@ -34,9 +35,9 @@ export function createCommunityProvider(
     execution: 'local',
     async detect(
       input: CommunityDetectInput,
-      _ctx: ProcessingContext,
+      ctx: ProcessingContext,
     ): Promise<CommunityDetectionResult> {
-      void _ctx;
+      assertNotCancelled(ctx);
       const algorithm = input.options?.algorithm ?? 'louvain';
       if (isCommunityDetectionAlgorithm(algorithm)) {
         assertCapability(provider, algorithm);

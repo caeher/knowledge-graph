@@ -1,4 +1,5 @@
 import {
+  assertNotCancelled,
   createRateLimitProviderError,
   decodeDocumentBytes,
   KnowledgeGraphConfigurationError,
@@ -110,7 +111,7 @@ async function readBody(
   return bytes;
 }
 
-/** Los errores de red son reintentables; la cancelación se propaga tal cual. */
+/** Los errores de red son reintentables; la cancelación, no. */
 async function withNetworkErrors<T>(
   url: string,
   signal: AbortSignal | undefined,
@@ -119,10 +120,10 @@ async function withNetworkErrors<T>(
   try {
     return await run();
   } catch (cause) {
-    if (
-      signal?.aborted === true ||
-      cause instanceof KnowledgeGraphValidationError
-    ) {
+    if (signal !== undefined) {
+      assertNotCancelled({ signal });
+    }
+    if (cause instanceof KnowledgeGraphValidationError) {
       throw cause;
     }
     throw new KnowledgeGraphProviderError(
@@ -155,7 +156,9 @@ export async function safeFetch(
   }
 
   for (let redirects = 0; ; redirects += 1) {
-    options.signal?.throwIfAborted();
+    if (options.signal !== undefined) {
+      assertNotCancelled({ signal: options.signal });
+    }
     if (options.fetch === undefined) {
       // Un `fetch` inyectado puede usar su propia resolución o un proxy.
       await assertHostResolvesPublicly(url, options);

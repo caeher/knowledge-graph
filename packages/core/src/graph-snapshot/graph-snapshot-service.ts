@@ -1,5 +1,7 @@
+import { assertGraphSizeWithinLimit } from '@knowledge-graph/contracts';
 import type {
   GraphStorageProvider,
+  KnowledgeGraphLimits,
   ProcessingContext,
   SerializationProvider,
   VectorStorageProvider,
@@ -7,6 +9,7 @@ import type {
 import type { GraphSnapshot } from '@knowledge-graph/graph-model';
 import type { EventBus } from '@knowledge-graph/event-system';
 
+import type { GraphExtensionState } from '../extensions/graph-extensions.js';
 import type {
   GraphExportOptions,
   GraphExportResult,
@@ -26,7 +29,9 @@ export interface GraphSnapshotServiceDeps {
   readonly vectorStorage: VectorStorageProvider | undefined;
   readonly serialization: SerializationProvider;
   readonly events: EventBus;
+  readonly limits: KnowledgeGraphLimits;
   readonly createContext: () => ProcessingContext;
+  readonly validate: GraphExtensionState['validate'];
   /** Colecciones que contienen vectores de nodos del grafo. */
   readonly vectorCollections: (
     ctx: ProcessingContext,
@@ -45,6 +50,7 @@ export async function runGraphSnapshot(
       ctx,
       {
         query: options.query,
+        maxGraphElements: deps.limits.maxGraphElements,
         // El snapshot en memoria no lleva métricas ni vectores.
         include: { communities: options.include?.communities },
       },
@@ -65,6 +71,7 @@ export async function runGraphExport(
     {
       query: options.query,
       include: options.include,
+      maxGraphElements: deps.limits.maxGraphElements,
       vectorCollections: await deps.vectorCollections(ctx),
     },
   );
@@ -99,6 +106,23 @@ export async function runGraphImport(
   const imported = await deps.serialization.import(
     { source, format: options.format },
     ctx,
+  );
+
+  deps.validate(imported.snapshot.nodes, imported.snapshot.edges);
+
+  // Se comprueba antes de escribir: el resultado incluye el grafo completo.
+  const stored =
+    mode === 'merge'
+      ? (await deps.storage.countNodes(undefined, ctx)) +
+        (await deps.storage.countEdges(undefined, ctx))
+      : 0;
+  assertGraphSizeWithinLimit(
+    'graph.import()',
+    Math.max(
+      stored,
+      imported.snapshot.nodes.length + imported.snapshot.edges.length,
+    ),
+    deps.limits.maxGraphElements,
   );
 
   await applyGraphSnapshotImport(

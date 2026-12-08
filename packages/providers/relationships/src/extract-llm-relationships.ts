@@ -19,6 +19,7 @@ import {
 import {
   createProviderExecutor,
   invokeStructuredLlm,
+  toDocumentRange,
   type ProviderExecutor,
 } from '@knowledge-graph/core';
 
@@ -62,9 +63,9 @@ function llmRelationshipPayloadSchema(): StandardSchema<
         }
         const issues = relationships.flatMap((item: unknown, index) => {
           const record = item as LlmRelationshipCandidate | null;
-          const missing = (['source', 'target', 'type', 'quote'] as const).filter(
-            (key) => typeof record?.[key] !== 'string',
-          );
+          const missing = (
+            ['source', 'target', 'type', 'quote'] as const
+          ).filter((key) => typeof record?.[key] !== 'string');
           const assertedOk = typeof record?.asserted === 'boolean';
           return [
             ...missing.map((key) => ({
@@ -160,7 +161,8 @@ export async function extractLlmRelationships(
     openTypes = false,
   } = params;
   const executor = params.executor ?? createProviderExecutor();
-  const promptTemplate = params.promptTemplate ?? DEFAULT_LLM_RELATIONSHIP_PROMPT;
+  const promptTemplate =
+    params.promptTemplate ?? DEFAULT_LLM_RELATIONSHIP_PROMPT;
   const allowed = params.allowedTypes ?? DEFAULT_LLM_RELATIONSHIP_TYPES;
   const discarded = {
     missingEntity: 0,
@@ -169,7 +171,11 @@ export async function extractLlmRelationships(
     total: 0,
   };
   const warnings: RelationshipWarning[] = [];
-  const entities = input.entities ?? [];
+  const entities = [
+    ...new Map(
+      (input.entities ?? []).map((entity) => [entity.id, entity]),
+    ).values(),
+  ];
 
   if (entities.length < 2 || input.text.trim() === '') {
     return {
@@ -286,6 +292,9 @@ function acceptCandidate(input: {
     });
     return undefined;
   }
+  if (source.id === target.id) {
+    return undefined;
+  }
   const missingQuote = findQuotesMissingFromSource(input.input.text, [
     { quote: candidate.quote },
   ]);
@@ -327,7 +336,13 @@ function acceptCandidate(input: {
     method: 'llm',
     documentId: input.input.documentId,
     chunkId: input.input.chunkId,
-    ...(range !== undefined ? { textRange: range } : {}),
+    textRange:
+      range === undefined
+        ? input.input.chunkRange
+        : toDocumentRange(
+            { text: input.input.text, range: input.input.chunkRange },
+            range,
+          ),
   };
 }
 
@@ -337,7 +352,9 @@ function resolveEntity(
 ): RelationshipEntityRef | undefined {
   const needle = token.trim();
   return (
-    entities.find((entity) => entity.id === needle || entity.label === needle) ??
+    entities.find(
+      (entity) => entity.id === needle || entity.label === needle,
+    ) ??
     entities.find(
       (entity) =>
         entity.id.toLowerCase() === needle.toLowerCase() ||
@@ -346,7 +363,10 @@ function resolveEntity(
   );
 }
 
-function findQuoteRange(text: string, quote: string): SourceTextRange | undefined {
+function findQuoteRange(
+  text: string,
+  quote: string,
+): SourceTextRange | undefined {
   const words = quote.trim().split(/\s+/u).filter(Boolean);
   if (words.length === 0) {
     return undefined;

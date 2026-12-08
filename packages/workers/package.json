@@ -1,0 +1,46 @@
+{
+  "name": "@knowledge-graph/workers",
+  "version": "0.0.0",
+  "private": false,
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./worker": {
+      "types": "./dist/worker.d.ts",
+      "import": "./dist/worker.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint src tests",
+    "test": "vitest run --typecheck -c vitest.config.ts"
+  },
+  "dependencies": {
+    "@knowledge-graph/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@knowledge-graph/layout-d3-force": "workspace:*",
+    "@knowledge-graph/layout-force-atlas2": "workspace:*",
+    "@knowledge-graph/provider-analytics": "workspace:*",
+    "@knowledge-graph/provider-communities": "workspace:*",
+    "@knowledge-graph/testing": "workspace:*",
+    "@types/node": "^22.19.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^4.0.14",
+    "webpack": "^5.0.0"
+  }
+}

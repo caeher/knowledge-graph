@@ -1,3 +1,4 @@
+import type { EmbeddingNormalization } from '../embedding-vector-space.js';
 import type { VectorDistanceMetric } from './vector-storage-types.js';
 
 export function dotProduct(
@@ -70,4 +71,23 @@ export function vectorSimilarityScore(
       return _exhaustive;
     }
   }
+}
+
+/**
+ * Copia del vector según la normalización de la colección, en precisión simple: la que
+ * conservan los motores y con la que se calculan los `score`.
+ */
+export function normalizeVector(
+  normalization: EmbeddingNormalization,
+  vector: readonly number[],
+): number[] {
+  let norm = 0;
+  if (normalization !== 'none') {
+    for (const value of vector) {
+      norm += value * value;
+    }
+    norm = Math.sqrt(norm);
+  }
+  const divisor = norm === 0 ? 1 : norm;
+  return vector.map((value) => Math.fround(value / divisor));
 }

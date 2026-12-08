@@ -1,12 +1,13 @@
-import type {
-  ExtractRelationshipsInput,
-  ExtractRelationshipsOptions,
-  ExtractRelationshipsResult,
-  ProcessingContext,
-  RelationshipCapability,
-  RelationshipDiscardCounts,
-  RelationshipProvider,
-  RelationshipWarning,
+import {
+  assertNotCancelled,
+  type ExtractRelationshipsInput,
+  type ExtractRelationshipsOptions,
+  type ExtractRelationshipsResult,
+  type ProcessingContext,
+  type RelationshipCapability,
+  type RelationshipDiscardCounts,
+  type RelationshipProvider,
+  type RelationshipWarning,
 } from '@knowledge-graph/contracts';
 
 export interface CompositeRelationshipProviderOptions {
@@ -31,16 +32,32 @@ export function createCompositeRelationshipProvider(
       ? 'remote'
       : 'local',
     capabilities,
+    members,
+    scope: members.some((member) => member.scope === 'corpus')
+      ? 'corpus'
+      : 'chunk',
+
+    async prepare(
+      corpus: readonly ExtractRelationshipsInput[],
+      ctx: ProcessingContext,
+    ): Promise<void> {
+      assertNotCancelled(ctx);
+      for (const member of members) {
+        await member.prepare?.(corpus, ctx);
+      }
+    },
 
     async extract(
       input: ExtractRelationshipsInput,
       ctx: ProcessingContext,
       callOptions?: ExtractRelationshipsOptions | undefined,
     ): Promise<ExtractRelationshipsResult> {
+      assertNotCancelled(ctx);
       const batches = await Promise.all(
         members.map((member) => member.extract(input, ctx, callOptions)),
       );
       const mentions = batches.flatMap((batch) => batch.mentions);
+      const nodes = batches.flatMap((batch) => batch.nodes ?? []);
       const warnings: RelationshipWarning[] = batches.flatMap(
         (batch) => batch.warnings ?? [],
       );
@@ -49,6 +66,7 @@ export function createCompositeRelationshipProvider(
         documentId: input.documentId,
         chunkId: input.chunkId,
         mentions,
+        ...(nodes.length > 0 ? { nodes } : {}),
         ...(warnings.length > 0 ? { warnings } : {}),
         ...(discarded.total > 0 ? { discarded } : {}),
       };

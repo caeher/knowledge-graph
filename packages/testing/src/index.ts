@@ -1,30 +1,36 @@
 export {
-  defineGraphStorageConformanceSuite,
-  type DefineGraphStorageConformanceSuiteOptions,
-  type GraphStorageConformanceFactory,
-} from './graph-storage/conformance.js';
+  checkProvider,
+  ContractViolationError,
+  listContractRules,
+  testProvider,
+  type ContractRuleInfo,
+  type ContractRuleResult,
+  type ProviderReport,
+  type TestRunner,
+} from './provider-kit.js';
+export type {
+  CommonTestOptions,
+  EntityResolutionProviderLike,
+  KindOptions,
+  ProviderFactory,
+  ProviderOfKind,
+  ProviderTestOptions,
+  SimilarityProviderLike,
+} from './types.js';
 export {
-  defineVectorStorageConformanceSuite,
-  type DefineVectorStorageConformanceSuiteOptions,
-  type VectorStorageConformanceFactory,
-} from './vector-storage/conformance.js';
+  createClusteredLayoutInput,
+  createParsedDocument,
+  createRandom,
+  createSampleGraph,
+  SAMPLE_TEXT,
+} from './fixtures.js';
 export {
-  defineCacheConformanceSuite,
-  type CacheConformanceFactory,
-  type DefineCacheConformanceSuiteOptions,
-} from './cache/conformance.js';
-export {
-  defineLlmConformanceSuite,
-  type DefineLlmConformanceSuiteOptions,
-  type LlmConformanceFactory,
-  type LlmConformanceFactoryResult,
-  type LlmConformanceObservability,
-} from './llm/conformance.js';
-export {
-  defineEmbeddingConformanceSuite,
-  type DefineEmbeddingConformanceSuiteOptions,
-  type EmbeddingConformanceFactory,
-  type EmbeddingConformanceFactoryResult,
-  type EmbeddingConformanceObservability,
-} from './embedding/conformance.js';
+  createMockEmbeddingProvider,
+  createMockLlmProvider,
+  withFaults,
+  type MockLlmOptions,
+  type MockLlmProvider,
+  type ProviderFaults,
+} from './mocks.js';
+export { createTestProviderContext } from './common-rules.js';
 export { createTestProcessingContext } from './processing-context.js';

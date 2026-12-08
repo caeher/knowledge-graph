@@ -8,11 +8,18 @@ import type {
 import type { EventBus } from '@knowledge-graph/event-system';
 import { runPipeline } from '@knowledge-graph/pipeline';
 
+import { trySettlePendingVectors } from '../consistency/repair-vectors.js';
+import type { GraphExtensionState } from '../extensions/graph-extensions.js';
 import { createExecutionId } from '../execution-id.js';
 import type { KnowledgeGraphPipelineConfig } from '../knowledge-graph-types.js';
+import { optionalProvider } from '../optional-provider.js';
 import type { ProviderRegistry } from '../provider-registry-types.js';
 import type { VectorIndexServiceDeps } from '../vectors/vector-index-service.js';
-import { createBuildStages } from './create-build-stages.js';
+import {
+  createBuildStages,
+  type BuildPipelinePlan,
+  type CreateBuildStagesOptions,
+} from './create-build-stages.js';
 import {
   DEFAULT_GRAPH_PIPELINE_PRESET,
   DEFAULT_MIN_ENTITY_CONFIDENCE,
@@ -28,7 +35,10 @@ import {
   toPipelineDocuments,
 } from './load-ingested-documents.js';
 import { resolveOrphanNodePolicy } from './orphan-node-policy.js';
-import { retireDocumentEvidence } from './retire-document-evidence.js';
+import {
+  deleteDocumentVectors,
+  type RetireDocumentEvidenceDeps,
+} from './retire-document-evidence.js';
 import type { GraphBuildPersistResultRef } from './stages/persist-stage.js';
 
 export interface GraphBuildServiceDeps {
@@ -37,6 +47,7 @@ export interface GraphBuildServiceDeps {
   readonly events: EventBus;
   readonly limits: KnowledgeGraphLimits;
   readonly pipeline: KnowledgeGraphPipelineConfig | undefined;
+  readonly extensions: GraphExtensionState;
   readonly vectorIndexDeps: VectorIndexServiceDeps;
   readonly workspace: { readonly root: string };
   readonly createContext: (partial?: {
@@ -45,16 +56,14 @@ export interface GraphBuildServiceDeps {
   }) => ProcessingContext;
 }
 
-function resolvePreset(
+export function resolvePreset(
   pipeline: KnowledgeGraphPipelineConfig | undefined,
   options: GraphBuildOptions | undefined,
 ): GraphPipelinePreset {
-  return (
-    options?.preset ?? pipeline?.preset ?? DEFAULT_GRAPH_PIPELINE_PRESET
-  );
+  return options?.preset ?? pipeline?.preset ?? DEFAULT_GRAPH_PIPELINE_PRESET;
 }
 
-function pipelineIdFor(preset: GraphPipelinePreset): string {
+export function pipelineIdFor(preset: GraphPipelinePreset): string {
   switch (preset) {
     case 'notes':
       return 'graph-builder-notes';
@@ -83,6 +92,56 @@ function persistCounts(ref: GraphBuildPersistResultRef): {
   };
 }
 
+/** Etapas de la construcción con la configuración del grafo. */
+export function planGraphBuild(
+  deps: GraphBuildServiceDeps,
+  options: Pick<
+    CreateBuildStagesOptions,
+    | 'preset'
+    | 'documents'
+    | 'persistResultRef'
+    | 'removedDocumentIds'
+    | 'orphanNodes'
+    | 'forceExecution'
+    | 'commit'
+  >,
+): BuildPipelinePlan {
+  return createBuildStages({
+    ...options,
+    registry: deps.registry,
+    storage: deps.storage,
+    events: deps.events,
+    limits: deps.limits,
+    workspaceId: deps.workspace.root,
+    minKeywordScore:
+      deps.pipeline?.minKeywordScore ?? DEFAULT_MIN_KEYWORD_SCORE,
+    minEntityConfidence:
+      deps.pipeline?.minEntityConfidence ?? DEFAULT_MIN_ENTITY_CONFIDENCE,
+    vectorIndexDeps: deps.vectorIndexDeps,
+    extensions: deps.extensions,
+    relationshipEngine: deps.pipeline?.relationships,
+  });
+}
+
+export function createRetireDeps(
+  deps: GraphBuildServiceDeps,
+  ctx: ProcessingContext,
+): RetireDocumentEvidenceDeps {
+  return {
+    storage: deps.storage,
+    events: deps.events,
+    limits: deps.limits,
+    ctx,
+    cache: optionalProvider<CacheProvider>(deps.registry, 'cache'),
+    vectorStorage: optionalProvider<VectorStorageProvider>(
+      deps.registry,
+      'vector-storage',
+    ),
+    vectorIndexDeps: deps.vectorIndexDeps,
+    extraVectorCollections: deps.pipeline?.vectorCollections ?? [],
+  };
+}
+
 export async function runGraphBuild(
   deps: GraphBuildServiceDeps,
   options?: GraphBuildOptions,
@@ -98,54 +157,19 @@ export async function runGraphBuild(
   const orphanNodes = resolveOrphanNodePolicy(
     options?.orphanNodes ?? deps.pipeline?.orphanNodes,
   );
-  const cache =
-    deps.registry.list('cache').length === 0
-      ? undefined
-      : (deps.registry.get('cache') as CacheProvider);
-  const vectorStorage =
-    deps.registry.list('vector-storage').length === 0
-      ? undefined
-      : (deps.registry.get('vector-storage') as VectorStorageProvider);
-  const retireDeps = {
-    storage: deps.storage,
-    events: deps.events,
-    limits: deps.limits,
-    ctx,
-    ...(cache === undefined ? {} : { cache }),
-    ...(vectorStorage === undefined ? {} : { vectorStorage }),
-    vectorIndexDeps: deps.vectorIndexDeps,
-    extraVectorCollections: deps.pipeline?.vectorCollections ?? [],
-  };
+  const retireDeps = createRetireDeps(deps, ctx);
   const removedIds = await listRemovedDocumentIds(deps.storage, ctx);
-  await retireDocumentEvidence(retireDeps, removedIds, {
-    orphanNodes,
-    deleteVectors: true,
-  });
-  const changedIds = documents
-    .filter(
-      (document) =>
-        document.checksum !== undefined &&
-        document.checksum !== document.lastBuiltChecksum,
-    )
-    .map((document) => document.documentId);
-  await retireDocumentEvidence(retireDeps, changedIds, {
-    orphanNodes,
-    deleteVectors: false,
-  });
+  // Los extractores por similitud no deben ver documentos dados de baja. Su
+  // evidencia se retira al persistir, junto con la sustitución del resto.
+  await deleteDocumentVectors(retireDeps, removedIds);
   const persistResultRef: GraphBuildPersistResultRef = { current: undefined };
-  const plan = createBuildStages({
-    registry: deps.registry,
-    storage: deps.storage,
-    events: deps.events,
-    limits: deps.limits,
-    workspaceId: deps.workspace.root,
+  const plan = planGraphBuild(deps, {
     preset,
-    minKeywordScore: deps.pipeline?.minKeywordScore ?? DEFAULT_MIN_KEYWORD_SCORE,
-    minEntityConfidence:
-      deps.pipeline?.minEntityConfidence ?? DEFAULT_MIN_ENTITY_CONFIDENCE,
     documents,
-    vectorIndexDeps: deps.vectorIndexDeps,
     persistResultRef,
+    removedDocumentIds: removedIds,
+    orphanNodes,
+    forceExecution: options?.forceExecution,
   });
 
   const pipeline = await runPipeline({
@@ -158,9 +182,7 @@ export async function runGraphBuild(
     logger: ctx.logger,
     signal: ctx.signal,
     executionId,
-    ...(plan.cache === undefined
-      ? {}
-      : { cache: plan.cache as CacheProvider }),
+    ...(plan.cache === undefined ? {} : { cache: plan.cache as CacheProvider }),
     ...(options?.forceExecution === undefined
       ? {}
       : { forceExecution: options.forceExecution }),
@@ -178,6 +200,15 @@ export async function runGraphBuild(
           },
         }),
   });
+
+  await trySettlePendingVectors(
+    {
+      storage: deps.storage,
+      index: deps.vectorIndexDeps,
+      vectorCollections: deps.pipeline?.vectorCollections ?? [],
+    },
+    ctx,
+  );
 
   const persistStageOutput = persistCounts(persistResultRef);
   if (pipeline.status === 'completed') {

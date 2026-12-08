@@ -1,10 +1,10 @@
 import { KnowledgeGraphConfigurationError } from '@knowledge-graph/contracts';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createSpacyEntityProvider } from '../src/create-spacy-entity-provider.js';
 import { startKgeReferenceServer } from '../src/reference-server.js';
 import type { KgeReferenceServer } from '../src/reference-server.js';
-import { defineEntityConformanceSuite } from './entity-conformance.js';
 import { createTestContext } from './helpers.js';
 
 let server: KgeReferenceServer | undefined;
@@ -16,31 +16,16 @@ afterEach(async () => {
   }
 });
 
-async function createInitializedProvider(origin: string) {
-  const provider = createSpacyEntityProvider({
-    baseUrl: origin,
-    allowPrivateAddresses: true,
-  });
-  await provider.initialize?.({
-    logger: createTestContext('init').logger,
-    events: { emit: () => undefined },
-    providers: {
-      resolve: () => {
-        throw new Error('not used');
-      },
-    },
-  });
-  return provider;
-}
-
-defineEntityConformanceSuite(
-  {
-    async create() {
-      server = await startKgeReferenceServer();
-      return createInitializedProvider(server.origin);
-    },
+testProvider(
+  'entity',
+  async () => {
+    server = await startKgeReferenceServer();
+    return createSpacyEntityProvider({
+      baseUrl: server.origin,
+      allowPrivateAddresses: true,
+    });
   },
-  () => createTestContext('spacy-conformance'),
+  { text: 'Microsoft builds knowledge graph systems in Madrid.' },
 );
 
 describe('createSpacyEntityProvider', () => {

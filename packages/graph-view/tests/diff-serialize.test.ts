@@ -79,4 +79,25 @@ describe('incremental diffs and serialization', () => {
       style: { theme: 'dark' },
     });
   });
+
+  it('reports elements whose data changed under the same id', () => {
+    const snapshot = sampleSnapshot();
+    const previous = createGraphView({ snapshot });
+    const next = createGraphView({
+      snapshot: {
+        ...snapshot,
+        edges: snapshot.edges.map((edge) =>
+          edge.id === 'e-ab' ? { ...edge, target: 'n-c' } : edge,
+        ),
+        nodes: snapshot.nodes.map((node) =>
+          node.id === 'n-b' ? { ...node, type: 'robot' } : node,
+        ),
+      },
+    });
+    const diff = diffGraphViews(previous, next);
+    expect(diff.edgesUpdated).toEqual(['e-ab']);
+    expect(diff.edgesRestyled).toEqual([]);
+    expect(diff.nodesUpdated).toEqual(['n-b']);
+    expect(diff.communitiesUpdated).toEqual([]);
+  });
 });

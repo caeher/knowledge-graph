@@ -17,6 +17,7 @@ export type EntityCapability = 'dictionary' | 'rules' | 'llm' | 'composite';
 export type KeywordCapability = 'tf-idf' | 'yake' | 'incremental-corpus';
 export type EmbeddingCapability = 'batch';
 export type RelationshipCapability =
+<<<<<<< HEAD
   | 'dictionary'
   | 'rules'
   | 'llm'
@@ -26,6 +27,11 @@ export type RelationshipCapability =
 export type CodeParserCapability =
   | 'tree-sitter'
   | 'on-demand-grammars';
+=======
+  'dictionary' | 'rules' | 'llm' | 'structural' | 'pattern' | 'composite';
+export type CodeParserCapability =
+  'partial-parse' | 'import-resolution' | 'call-resolution' | 'multi-language';
+>>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
 export type SimilarityCapability = never;
 export type CommunityCapability =
   | 'louvain'
@@ -54,7 +60,7 @@ export type VectorStorageCapability =
   | 'pre-filter'
   | 'post-filter'
   | 'strong-consistency';
-export type LayoutCapability = never;
+export type LayoutCapability = '2d' | '3d' | 'fixed-nodes' | 'incremental';
 export type SerializationCapability = 'json' | 'jsonl' | 'streaming';
 export type LlmCapability = 'batch' | 'streaming' | 'structured_output';
 export type RetrievalCapability = never;

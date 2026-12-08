@@ -32,7 +32,12 @@ export async function listRelationshipBacklinks(
     if (edge.target !== targetId) {
       continue;
     }
-    const content = await loadSourceContent(storage, edge.source, ctx, sourceCache);
+    const content = await loadSourceContent(
+      storage,
+      edge.source,
+      ctx,
+      sourceCache,
+    );
     const provenances =
       edge.provenance.length > 0
         ? edge.provenance

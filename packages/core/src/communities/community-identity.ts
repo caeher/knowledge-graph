@@ -7,6 +7,8 @@ export type CommunityIdentityKind = 'match' | 'split' | 'union' | 'new';
 export interface IncomingCommunity {
   readonly id: string;
   readonly memberNodeIds: readonly string[];
+  /** Nivel jerárquico; solo se emparejan comunidades del mismo. */
+  readonly level?: number | undefined;
 }
 
 export interface CommunityIdentityAssignment {
@@ -14,6 +16,11 @@ export interface CommunityIdentityAssignment {
   readonly stableId: string;
   readonly previous: Community | undefined;
   readonly kind: CommunityIdentityKind;
+}
+
+function levelOf(community: Community): number {
+  const level = community.properties['level'];
+  return typeof level === 'number' ? level : 0;
 }
 
 function memberSet(ids: readonly string[]): Set<string> {
@@ -62,6 +69,12 @@ export function matchCommunityIdentities(
   const pairs: PairScore[] = [];
   for (const [previousIndex, previousMembers] of previousSets.entries()) {
     for (const [incomingIndex, incomingMembers] of incomingSets.entries()) {
+      if (
+        levelOf(previous[previousIndex]!) !==
+        (incoming[incomingIndex]!.level ?? 0)
+      ) {
+        continue;
+      }
       const overlap = intersectionSize(previousMembers, incomingMembers);
       if (overlap === 0) {
         continue;
@@ -110,30 +123,41 @@ export function matchCommunityIdentities(
     assigned.set(pair.incomingIndex, pair.previousIndex);
   }
 
+  // El id de una comunidad nueva deriva de sus miembros y puede coincidir con el
+  // que ya conserva otra cuyos miembros cambiaron.
+  const takenIds = new Set(previous.map((item) => item.id));
+  const freshId = (id: string): string => {
+    let candidate = id;
+    for (let suffix = 2; takenIds.has(candidate); suffix += 1) {
+      candidate = `${id}~${String(suffix)}`;
+    }
+    takenIds.add(candidate);
+    return candidate;
+  };
+  const overlapsOther = (incomingIndex: number, except?: number) =>
+    previousSets.some(
+      (members, index) =>
+        index !== except &&
+        levelOf(previous[index]!) === (incoming[incomingIndex]!.level ?? 0) &&
+        intersectionSize(members, incomingSets[incomingIndex]!) > 0,
+    );
+
   return incoming.map((item, incomingIndex) => {
     const previousIndex = assigned.get(incomingIndex);
     if (previousIndex !== undefined) {
       const matched = previous[previousIndex]!;
-      const union = previousSets.some(
-        (members, index) =>
-          index !== previousIndex &&
-          intersectionSize(members, incomingSets[incomingIndex]!) > 0,
-      );
       return {
         incomingId: item.id,
         stableId: matched.id,
         previous: matched,
-        kind: union ? 'union' : 'match',
+        kind: overlapsOther(incomingIndex, previousIndex) ? 'union' : 'match',
       };
     }
-    const split = previousSets.some(
-      (members) => intersectionSize(members, incomingSets[incomingIndex]!) > 0,
-    );
     return {
       incomingId: item.id,
-      stableId: item.id,
+      stableId: freshId(item.id),
       previous: undefined,
-      kind: split ? 'split' : 'new',
+      kind: overlapsOther(incomingIndex) ? 'split' : 'new',
     };
   });
 }

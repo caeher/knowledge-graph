@@ -41,9 +41,7 @@ export function exportCsv(
       }
     }
   }
-  const metricHeaders = [...metricNames]
-    .sort((left, right) => left.localeCompare(right))
-    .map((name) => `metric:${name}`);
+  const metricHeaders = [...metricNames].sort().map((name) => `metric:${name}`);
 
   const nodeHeader = [
     columnName(nodeMap, 'id', DEFAULT_NODE_COLUMNS.id),
@@ -78,7 +76,9 @@ export function exportCsv(
         ...metricHeaders.map((header) => {
           const name = header.slice('metric:'.length);
           const value = metrics?.[name];
-          return value === undefined ? '' : String(value);
+          return value === undefined || !Number.isFinite(value)
+            ? ''
+            : String(value);
         }),
       ];
     }),
@@ -105,7 +105,7 @@ export function exportCsv(
       edge.source,
       edge.target,
       edge.type,
-      edge.directed ? 'true' : 'false',
+      edge.directed ? 'Directed' : 'Undirected',
       String(edge.weight),
       String(edge.confidence),
       jsonCell(edge.properties),
@@ -142,11 +142,22 @@ export function exportCsv(
     ]),
   ];
 
+  const losses = [...filtered.report.losses];
+  if (
+    graph.nodes.some((node) => node.content === '' || node.label === '') ||
+    graph.communities.some((community) => community.label === '')
+  ) {
+    losses.push({
+      code: 'empty-text',
+      message: 'CSV cannot tell an empty text from a missing one.',
+    });
+  }
+
   return {
     nodesCsv: stringifyCsv(nodeRows),
     edgesCsv: stringifyCsv(edgeRows),
     communitiesCsv: stringifyCsv(communityRows),
     metadataJson: JSON.stringify(graph.metadata),
-    report: filtered.report,
+    report: { losses },
   };
 }

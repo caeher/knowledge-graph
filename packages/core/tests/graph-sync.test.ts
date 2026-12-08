@@ -161,7 +161,10 @@ describe('graph.sync', () => {
     await graph.sync('notes');
     expect(reads).toEqual(['mem://a.md']);
 
-    files.set('mem://a.md', { content: 'changed-body', listingChecksum: 'etag-1' });
+    files.set('mem://a.md', {
+      content: 'changed-body',
+      listingChecksum: 'etag-1',
+    });
     const skipped = await graph.sync('notes');
     expect(reads).toEqual(['mem://a.md']);
     expect(skipped.unchanged).toBe(1);
@@ -226,6 +229,42 @@ describe('graph.sync', () => {
     expect(moved.entries[0]?.origin.uri).toBe('mem://new.md');
   });
 
+  it('no asigna el mismo original a dos copias movidas', async () => {
+    const files = new Map<string, MemoryFile>([
+      ['mem://old.md', { content: 'same', listingChecksum: '1' }],
+    ]);
+    const graph = createKnowledgeGraph({
+      workspace: 'sync-moved-twice',
+      providers: { source: createMemorySource('notes', files) },
+    });
+    await graph.sync('notes');
+    files.delete('mem://old.md');
+    files.set('mem://x.md', { content: 'same', listingChecksum: '2' });
+    files.set('mem://y.md', { content: 'same', listingChecksum: '3' });
+    const report = await graph.sync('notes');
+    expect(report).toMatchObject({ moved: 1, added: 1 });
+    expect(new Set(report.entries.map((item) => item.documentId)).size).toBe(2);
+  });
+
+  it('un archivo nuevo en la ruta de uno movido recibe otro id', async () => {
+    const files = new Map<string, MemoryFile>([
+      ['mem://a.md', { content: 'first', listingChecksum: '1' }],
+    ]);
+    const graph = createKnowledgeGraph({
+      workspace: 'sync-reused-path',
+      providers: { source: createMemorySource('notes', files) },
+    });
+    await graph.sync('notes');
+    files.delete('mem://a.md');
+    files.set('mem://b.md', { content: 'first', listingChecksum: '2' });
+    await graph.sync('notes');
+    files.set('mem://a.md', { content: 'second', listingChecksum: '3' });
+    const report = await graph.sync('notes');
+    expect(report).toMatchObject({ added: 1, unchanged: 1 });
+    expect(new Set(report.entries.map((item) => item.documentId)).size).toBe(2);
+    expect(await graph.sync('notes')).toMatchObject({ unchanged: 2 });
+  });
+
   it('no interpreta un listado parcial como bajas', async () => {
     const files = new Map<string, MemoryFile>([
       ['mem://a.md', { content: 'keep-a', listingChecksum: 'a1' }],
@@ -275,7 +314,9 @@ describe('graph.sync', () => {
       },
     });
     await graph.initialize();
-    const interrupted = await graph.sync('notes', { signal: controller.signal });
+    const interrupted = await graph.sync('notes', {
+      signal: controller.signal,
+    });
     expect(interrupted.added + interrupted.failed).toBeGreaterThan(0);
 
     const storage = graph.requireProvider(

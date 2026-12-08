@@ -20,6 +20,9 @@ import {
 } from '@knowledge-graph/graph-model';
 import type { FluentGraphQuery } from '@knowledge-graph/query-engine';
 
+import { loadWholeGraph } from '../load-whole-graph.js';
+import { withoutVectorJournal } from '../consistency/vector-journal.js';
+
 const LIST_PAGE_SIZE = 512;
 
 async function listAll<T>(
@@ -97,6 +100,8 @@ async function loadCollectionVectors(
 export interface CollectGraphSnapshotOptions {
   readonly query?: FluentGraphQuery | undefined;
   readonly include?: GraphSnapshotIncludeOptions | undefined;
+  /** Tope de nodos más aristas al cargar el grafo completo; sin él no se comprueba. */
+  readonly maxGraphElements?: number | undefined;
   /** Colecciones cuyos vectores se exportan con `include.vectors`. */
   readonly vectorCollections?: readonly string[] | undefined;
 }
@@ -116,16 +121,19 @@ export async function collectGraphSnapshotExportPayload(
     nodes = result.nodes;
     edges = result.edges;
   } else {
-    nodes = await listAll((cursor) =>
-      storage.listNodes({ limit: LIST_PAGE_SIZE, cursor }, ctx),
-    );
-    edges = await listAll((cursor) =>
-      storage.listEdges({ limit: LIST_PAGE_SIZE, cursor }, ctx),
-    );
+    ({ nodes, edges } = await loadWholeGraph(
+      storage,
+      ctx,
+      'graph.snapshot()',
+      options.maxGraphElements ?? Number.POSITIVE_INFINITY,
+    ));
   }
 
+  const stored = await storage.getGraphMetadata(ctx);
   const metadata =
-    (await storage.getGraphMetadata(ctx)) ?? normalizeGraphMetadataInput({});
+    stored === null
+      ? normalizeGraphMetadataInput({})
+      : withoutVectorJournal(stored);
 
   let communities: readonly Community[] =
     include?.communities === false

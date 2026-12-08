@@ -1,10 +1,7 @@
-import { defineVectorStorageConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 
 import { createInMemoryVectorStorage } from '../src/index.js';
 
-defineVectorStorageConformanceSuite({
-  suiteName: 'in-memory vector storage',
-  factory: {
-    create: () => createInMemoryVectorStorage(),
-  },
+testProvider('vector-storage', () => createInMemoryVectorStorage(), {
+  name: 'in-memory vector storage',
 });

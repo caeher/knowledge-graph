@@ -75,49 +75,50 @@ function strongComponents(graph: WeightedCommunityGraph): Map<string, number> {
   let index = 0;
   let nextLabel = 0;
 
-  const neighbors = (nodeId: string): readonly string[] => [
-    ...(graph.neighbors.get(nodeId)?.keys() ?? []),
-  ];
-
-  function strongConnect(nodeId: string): void {
+  // Pila explícita: una cadena larga desbordaría la recursión.
+  const open = (nodeId: string) => {
     indices.set(nodeId, index);
     lowlinks.set(nodeId, index);
     index += 1;
     stack.push(nodeId);
     onStack.add(nodeId);
+    const pending = [...(graph.neighbors.get(nodeId)?.keys() ?? [])].values();
+    return { nodeId, pending };
+  };
+  const lower = (nodeId: string, value: number) => {
+    lowlinks.set(nodeId, Math.min(lowlinks.get(nodeId)!, value));
+  };
 
-    for (const neighbor of neighbors(nodeId)) {
-      if (!indices.has(neighbor)) {
-        strongConnect(neighbor);
-        lowlinks.set(
-          nodeId,
-          Math.min(lowlinks.get(nodeId)!, lowlinks.get(neighbor)!),
-        );
-      } else if (onStack.has(neighbor)) {
-        lowlinks.set(
-          nodeId,
-          Math.min(lowlinks.get(nodeId)!, indices.get(neighbor)!),
-        );
-      }
+  for (const root of graph.nodeIds) {
+    if (indices.has(root)) {
+      continue;
     }
-
-    if (lowlinks.get(nodeId) === indices.get(nodeId)) {
-      let member: string | undefined;
-      do {
-        member = stack.pop();
-        if (member === undefined) {
-          break;
+    const frames = [open(root)];
+    while (frames.length > 0) {
+      const { nodeId, pending } = frames.at(-1)!;
+      const step = pending.next();
+      if (step.done !== true) {
+        if (!indices.has(step.value)) {
+          frames.push(open(step.value));
+        } else if (onStack.has(step.value)) {
+          lower(nodeId, indices.get(step.value)!);
         }
-        onStack.delete(member);
-        labels.set(member, nextLabel);
-      } while (member !== nodeId);
-      nextLabel += 1;
-    }
-  }
-
-  for (const nodeId of graph.nodeIds) {
-    if (!indices.has(nodeId)) {
-      strongConnect(nodeId);
+        continue;
+      }
+      frames.pop();
+      const parent = frames.at(-1)?.nodeId;
+      if (parent !== undefined) {
+        lower(parent, lowlinks.get(nodeId)!);
+      }
+      if (lowlinks.get(nodeId) === indices.get(nodeId)) {
+        let member: string;
+        do {
+          member = stack.pop()!;
+          onStack.delete(member);
+          labels.set(member, nextLabel);
+        } while (member !== nodeId);
+        nextLabel += 1;
+      }
     }
   }
 

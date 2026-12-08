@@ -19,7 +19,11 @@ import {
   type GraphIngestServiceDeps,
 } from '../ingest/run-graph-ingest.js';
 import type { ProviderRegistry } from '../provider-registry-types.js';
-import { REMOVED_DOCUMENT_STATUS } from './ingest-document-keys.js';
+import { omitKeys } from './element-evidence.js';
+import {
+  INGEST_BODY_METADATA_KEY,
+  REMOVED_DOCUMENT_STATUS,
+} from './ingest-document-keys.js';
 import { resolveOrphanNodePolicy } from './orphan-node-policy.js';
 import { retireDocumentEvidence } from './retire-document-evidence.js';
 import type { VectorIndexServiceDeps } from '../vectors/vector-index-service.js';
@@ -125,7 +129,11 @@ async function listStoredDocuments(
     for (const item of page.items) {
       const provider = item.properties['sourceProvider'];
       if (provider === sourceName) {
-        records.push(item);
+        // Basta la ficha: los textos de todo el corpus no caben en memoria.
+        records.push({
+          ...item,
+          metadata: omitKeys(item.metadata, [INGEST_BODY_METADATA_KEY]),
+        });
       }
     }
     cursor = page.nextCursor;
@@ -191,19 +199,27 @@ async function markRemoved(
       : {}),
   };
   if (!dryRun && !isRemoved(record)) {
+    const [full] = await deps.storage.getDocumentMetadata(
+      [record.documentId],
+      ctx,
+    );
     await deps.storage.upsertDocumentMetadata(
       [
         {
           documentId: record.documentId,
           ...(record.title === undefined ? {} : { title: record.title }),
-          ...(record.mimeType === undefined ? {} : { mimeType: record.mimeType }),
+          ...(record.mimeType === undefined
+            ? {}
+            : { mimeType: record.mimeType }),
           ...(record.byteLength === undefined
             ? {}
             : { byteLength: record.byteLength }),
-          ...(record.checksum === undefined ? {} : { checksum: record.checksum }),
+          ...(record.checksum === undefined
+            ? {}
+            : { checksum: record.checksum }),
           properties: record.properties,
           metadata: {
-            ...record.metadata,
+            ...(full ?? record).metadata,
             status: REMOVED_DOCUMENT_STATUS,
           },
           updatedAt: new Date().toISOString(),
@@ -231,6 +247,36 @@ async function markRemoved(
     change: 'removed',
     ...(record.checksum === undefined ? {} : { checksum: record.checksum }),
   };
+}
+
+/**
+ * Un documento movido conserva su id, derivado de la ruta antigua. Si después
+ * aparece otro archivo en esa ruta necesita un id distinto.
+ */
+async function availableDocumentId(
+  listedId: string,
+  uri: string,
+  ctx: ProcessingContext,
+  stored: readonly GraphDocumentMetadata[],
+  claimed: ReadonlySet<string>,
+): Promise<string> {
+  const taken = new Set([
+    ...claimed,
+    ...stored
+      .filter(
+        (record) =>
+          !isRemoved(record) && record.properties['originUri'] !== uri,
+      )
+      .map((record) => record.documentId),
+  ]);
+  let candidate = listedId;
+  for (let attempt = 2; taken.has(candidate); attempt += 1) {
+    candidate = await deriveIngestDocumentId(
+      ctx.workspace.root,
+      `${uri}#${String(attempt)}`,
+    );
+  }
+  return candidate;
 }
 
 export async function runGraphSync(
@@ -263,7 +309,7 @@ export async function runGraphSync(
 
   const listedUris = new Set(listing.map((entry) => entry.uri));
   const storedByUri = new Map<string, GraphDocumentMetadata>();
-  const storedByChecksum = new Map<string, GraphDocumentMetadata>();
+  const storedByChecksum = new Map<string, GraphDocumentMetadata[]>();
   for (const record of activeStored) {
     const uri =
       typeof record.properties['originUri'] === 'string'
@@ -273,7 +319,9 @@ export async function runGraphSync(
       storedByUri.set(uri, record);
     }
     if (record.checksum !== undefined) {
-      storedByChecksum.set(record.checksum, record);
+      const sameContent = storedByChecksum.get(record.checksum) ?? [];
+      sameContent.push(record);
+      storedByChecksum.set(record.checksum, sameContent);
     }
   }
 
@@ -300,25 +348,23 @@ export async function runGraphSync(
           documentId: byUri.documentId,
           origin,
           change: 'unchanged',
-          ...(byUri.checksum === undefined
-            ? {}
-            : { checksum: byUri.checksum }),
+          ...(byUri.checksum === undefined ? {} : { checksum: byUri.checksum }),
         });
         continue;
       }
 
       const payload = await provider.read(entry, ctx);
       const checksum = payload.checksum;
-      const existingByChecksum = storedByChecksum.get(checksum);
+      // Con el listado a medias no se sabe si el original sigue en su sitio.
       const movedFrom =
-        byUri === undefined &&
-        existingByChecksum !== undefined &&
-        !listedUris.has(
-          typeof existingByChecksum.properties['originUri'] === 'string'
-            ? existingByChecksum.properties['originUri']
-            : '',
-        )
-          ? existingByChecksum
+        byUri === undefined && listingComplete
+          ? storedByChecksum.get(checksum)?.find((record) => {
+              const uri = record.properties['originUri'];
+              return (
+                !claimed.has(record.documentId) &&
+                !(typeof uri === 'string' && listedUris.has(uri))
+              );
+            })
           : undefined;
 
       let change: GraphSyncChangeKind;
@@ -328,6 +374,13 @@ export async function runGraphSync(
         documentId = movedFrom.documentId;
       } else if (byUri === undefined) {
         change = 'added';
+        documentId = await availableDocumentId(
+          listedId,
+          entry.uri,
+          ctx,
+          stored,
+          claimed,
+        );
       } else if (byUri.checksum === checksum) {
         change = 'unchanged';
         documentId = byUri.documentId;
@@ -436,7 +489,7 @@ export async function runGraphSync(
         orphanNodes: resolveOrphanNodePolicy(
           options?.orphanNodes ?? deps.pipeline?.orphanNodes,
         ),
-        deleteVectors: true,
+        engine: deps.pipeline?.relationships,
       },
     );
   }

@@ -1,13 +1,13 @@
 import { KnowledgeGraphValidationError } from '@knowledge-graph/contracts';
 import { normalizeNodeInput } from '@knowledge-graph/graph-model';
+import { createStorageGraphQuerySource } from '@knowledge-graph/query-engine';
+import { createInMemoryGraphStorage } from '@knowledge-graph/storage-memory';
 import { createTestProcessingContext } from '@knowledge-graph/testing';
 import { describe, expect, it } from 'vitest';
 
 import {
   assertWorkspaceAccess,
-  metadataToGraphFilter,
-  metadataToVectorFilter,
-  nodePassesAccess,
+  createAccessPolicy,
 } from '../src/access-filter.js';
 
 describe('access filters', () => {
@@ -21,37 +21,46 @@ describe('access filters', () => {
     ).not.toThrow();
   });
 
-  it('traduce metadatos a filtros de vector y de grafo', () => {
-    const metadata = { tenant: 'acme', classified: true };
-    expect(metadataToVectorFilter(metadata)).toEqual({
-      op: 'and',
-      filters: [
-        { op: 'eq', field: { path: 'tenant' }, value: 'acme' },
-        { op: 'eq', field: { path: 'classified' }, value: true },
-      ],
-    });
-    expect(metadataToGraphFilter({ tenant: 'acme' })).toEqual({
-      op: 'eq',
-      field: { scope: 'metadata', path: 'tenant' },
-      value: 'acme',
-    });
-  });
-
-  it('rechaza nodos de otro tenant durante la expansion', () => {
-    const filter = metadataToGraphFilter({ tenant: 'acme' });
-    const allowed = normalizeNodeInput({
-      id: 'keep',
-      type: 'concept',
-      label: 'keep',
-      metadata: { tenant: 'acme' },
-    });
-    const leaked = normalizeNodeInput({
-      id: 'leak',
-      type: 'concept',
-      label: 'leak',
-      metadata: { tenant: 'other' },
-    });
-    expect(nodePassesAccess(allowed, filter)).toBe(true);
-    expect(nodePassesAccess(leaked, filter)).toBe(false);
+  it('decide por metadatos propios o, si faltan, por el documento', async () => {
+    const storage = createInMemoryGraphStorage();
+    const ctx = createTestProcessingContext(`ws-${crypto.randomUUID()}`);
+    await storage.upsertNodes(
+      [
+        { id: 'mine', tenant: 'acme' },
+        { id: 'theirs', tenant: 'other' },
+      ].map(({ id, tenant }) =>
+        normalizeNodeInput({
+          id,
+          type: 'document',
+          label: id,
+          metadata: { tenant },
+        }),
+      ),
+      ctx,
+    );
+    const policy = await createAccessPolicy(
+      createStorageGraphQuerySource({ storage, ctx }),
+      { tenant: 'acme' },
+    );
+    const entity = (documentIds: string[], tenant?: string) =>
+      normalizeNodeInput({
+        id: 'e',
+        type: 'concept',
+        label: 'e',
+        provenance: documentIds.map((documentId) => ({
+          origin: 'extracted',
+          documentId,
+        })),
+        ...(tenant === undefined ? {} : { metadata: { tenant } }),
+      });
+    expect(policy.allows(entity(['mine']))).toBe(true);
+    expect(policy.allows(entity(['theirs']))).toBe(false);
+    expect(policy.allows(entity([]))).toBe(false);
+    expect(policy.allows(entity(['mine'], 'other'))).toBe(false);
+    const shared = entity(['theirs', 'mine']);
+    expect(policy.allows(shared)).toBe(true);
+    expect(
+      policy.visibleProvenance(shared).map((item) => item.documentId),
+    ).toEqual(['mine']);
   });
 });

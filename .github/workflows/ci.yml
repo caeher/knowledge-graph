@@ -15,6 +15,35 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    env:
+      # Cada paquete ya reparte sus pruebas entre varios procesos.
+      TURBO_CONCURRENCY: '3'
+      # En Windows no hay contenedores Linux: allÃ­ se omiten las bases de datos.
+      KG_REQUIRE_CONTAINERS: ${{ matrix.os == 'ubuntu-latest' && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      # Referencia independiente para los algoritmos y los formatos de grafo.
+      - run: python -m pip install networkx==3.7 numpy scipy
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+      - if: matrix.os == 'ubuntu-latest'
+        run: pnpm --filter @knowledge-graph/playground exec playwright install --with-deps chromium
+      - if: matrix.os == 'ubuntu-latest'
+        run: pnpm turbo run test:e2e
+
+  benchmarks:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -23,7 +52,6 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm test
-      - run: pnpm build
+      - run: pnpm turbo run build --filter=@knowledge-graph/benchmarks
+      # Solo el tamaño menor, frente a benchmarks/results/baseline.json.
+      - run: pnpm --filter @knowledge-graph/benchmarks bench:ci

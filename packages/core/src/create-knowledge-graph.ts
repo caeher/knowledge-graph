@@ -1,7 +1,10 @@
 import {
   KnowledgeGraphConfigurationError,
   normalizeKnowledgeGraphLimits,
+  type AnalyticsProvider,
   type CommunityDetectionOptions,
+  type EmbeddingProvider,
+  type RetrievalProvider,
   type CommunityProvider,
   type GraphStorageProvider,
   type Logger,
@@ -13,12 +16,36 @@ import {
   type VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 import { createEventBus, type EventBus } from '@knowledge-graph/event-system';
+import { createTextSearchIndex } from '@knowledge-graph/query-engine';
 import {
   createGraphTypeRegistry,
   type GraphTypeRegistry,
 } from '@knowledge-graph/graph-model';
 
+import {
+  createGraphExtensionState,
+  type GraphExtensionState,
+} from './extensions/graph-extensions.js';
 import { runDetectCommunities } from './communities/detect-communities.js';
+import {
+  runGraphAnalysis,
+  type GraphAnalysisOptions,
+} from './analytics/run-graph-analysis.js';
+import {
+  repairVectors,
+  verifyVectors,
+  type GraphConsistencyOptions,
+  type VectorConsistencyDeps,
+} from './consistency/repair-vectors.js';
+import { optionalProvider } from './optional-provider.js';
+import {
+  runGraphBuildStream,
+  type GraphBuildStreamOptions,
+} from './graph-builder/run-graph-build-stream.js';
+import {
+  iterateGraphPartitions,
+  type GraphPartitionOptions,
+} from './partitions/iterate-graph-partitions.js';
 import { createGraphQueryFacade } from './create-graph-query-facade.js';
 import type { GraphBuildOptions } from './graph-builder/graph-builder-types.js';
 import { runGraphBuild } from './graph-builder/run-graph-build.js';
@@ -43,6 +70,7 @@ import type {
   GraphImportSource,
   GraphIngestInput,
   GraphIngestOptions,
+  GraphRetrieveOptions,
   GraphSnapshotOptions,
   KnowledgeGraph,
   KnowledgeGraphHealthReport,
@@ -75,7 +103,7 @@ interface KnowledgeGraphSharedState {
   readonly logger: Logger;
   readonly limits: ReturnType<typeof normalizeKnowledgeGraphLimits>;
   readonly pipeline: CreateKnowledgeGraphOptions['pipeline'];
-  readonly types: GraphTypeRegistry;
+  readonly extensions: GraphExtensionState;
   readonly vectorIndexDeps: VectorIndexServiceDeps;
   lifecycle: KnowledgeGraphLifecycleState;
 }
@@ -183,7 +211,9 @@ function createKnowledgeGraphView(
       return tryVectorStorage(shared.registry) as
         VectorStorageProvider | undefined;
     },
-    types: shared.types,
+    get types(): GraphTypeRegistry {
+      return shared.extensions.types;
+    },
     limits: shared.limits,
     events: shared.events,
     eventBuffer,
@@ -191,6 +221,9 @@ function createKnowledgeGraphView(
     indexedCollections: (ctx: ProcessingContext) =>
       listIndexedVectorCollections(shared.vectorIndexDeps, ctx),
   };
+
+  // Se reutiliza entre consultas: cada búsqueda solo reindexa lo que cambió.
+  const textIndex = createTextSearchIndex();
 
   const nodes = createManualGraphNodesFacade(manualFacadeDeps);
   const edges = createManualGraphEdgesFacade(manualFacadeDeps);
@@ -223,6 +256,8 @@ function createKnowledgeGraphView(
       'serialization',
     ) as SerializationProvider,
     events: shared.events,
+    limits: shared.limits,
+    validate: shared.extensions.validate,
     vectorCollections: async (ctx) => [
       ...DEFAULT_NODE_VECTOR_COLLECTIONS,
       ...(shared.pipeline?.vectorCollections ?? []),
@@ -236,6 +271,12 @@ function createKnowledgeGraphView(
       }
       return graphRef.current.createProcessingContext();
     },
+  });
+
+  const consistencyDeps = (): VectorConsistencyDeps => ({
+    storage: shared.registry.get('graph-storage') as GraphStorageProvider,
+    index: shared.vectorIndexDeps,
+    vectorCollections: shared.pipeline?.vectorCollections ?? [],
   });
 
   const graph: KnowledgeGraph = {
@@ -253,6 +294,9 @@ function createKnowledgeGraphView(
     },
     get events() {
       return shared.events;
+    },
+    get extensions() {
+      return shared.extensions.extensions;
     },
     get lifecycle() {
       return shared.lifecycle;
@@ -272,7 +316,7 @@ function createKnowledgeGraphView(
 
     query() {
       assertNotDisposed(shared);
-      return createGraphQueryFacade(graph);
+      return createGraphQueryFacade(graph, textIndex);
     },
 
     async backlinks(id: string) {
@@ -346,10 +390,41 @@ function createKnowledgeGraphView(
           events: shared.events,
           limits: shared.limits,
           pipeline: shared.pipeline,
+          extensions: shared.extensions,
           vectorIndexDeps: shared.vectorIndexDeps,
           workspace,
           createContext: (partial) => graph.createProcessingContext(partial),
         },
+        options,
+      );
+    },
+
+    async buildStream(options?: GraphBuildStreamOptions) {
+      assertNotDisposed(shared);
+      if (shared.lifecycle === 'created') {
+        await graph.initialize();
+      }
+      return runGraphBuildStream(
+        {
+          storage: shared.registry.get('graph-storage') as GraphStorageProvider,
+          registry: shared.registry,
+          events: shared.events,
+          limits: shared.limits,
+          pipeline: shared.pipeline,
+          extensions: shared.extensions,
+          vectorIndexDeps: shared.vectorIndexDeps,
+          workspace,
+          createContext: (partial) => graph.createProcessingContext(partial),
+        },
+        options,
+      );
+    },
+
+    partitions(options?: GraphPartitionOptions) {
+      assertNotDisposed(shared);
+      return iterateGraphPartitions(
+        graph.requireProvider('graph-storage') as GraphStorageProvider,
+        graph.createProcessingContext({ signal: options?.signal }),
         options,
       );
     },
@@ -360,12 +435,72 @@ function createKnowledgeGraphView(
         {
           storage: shared.registry.get('graph-storage') as GraphStorageProvider,
           community: graph.requireProvider('community') as CommunityProvider,
+          limits: shared.limits,
           events: shared.events,
           eventBuffer,
           registry: shared.registry,
           createContext: () => graph.createProcessingContext(),
         },
         options,
+      );
+    },
+
+    async analyze(options: GraphAnalysisOptions) {
+      assertNotDisposed(shared);
+      return runGraphAnalysis(
+        {
+          storage: graph.requireProvider(
+            'graph-storage',
+          ) as GraphStorageProvider,
+          analytics: graph.requireProvider('analytics') as AnalyticsProvider,
+          limits: shared.limits,
+          ctx: graph.createProcessingContext(),
+        },
+        options,
+      );
+    },
+
+    async retrieve(question: string, options: GraphRetrieveOptions = {}) {
+      assertNotDisposed(shared);
+      const { metadata, signal, ...request } = options;
+      const ctx = graph.createProcessingContext({ signal });
+      const retrieval = graph.requireProvider('retrieval') as RetrievalProvider;
+      return retrieval.retrieve(
+        {
+          ...request,
+          query: question,
+          access: { workspace: ctx.workspace.root, metadata: metadata ?? {} },
+          sources: {
+            storage: graph.requireProvider(
+              'graph-storage',
+            ) as GraphStorageProvider,
+            vectorStorage: optionalProvider<VectorStorageProvider>(
+              shared.registry,
+              'vector-storage',
+            ),
+            embedding: optionalProvider<EmbeddingProvider>(
+              shared.registry,
+              'embedding',
+            ),
+          },
+        },
+        ctx,
+      );
+    },
+
+    async verify(options: GraphConsistencyOptions = {}) {
+      assertNotDisposed(shared);
+      return verifyVectors(
+        consistencyDeps(),
+        graph.createProcessingContext(options),
+      );
+    },
+
+    async repair(options: GraphConsistencyOptions = {}) {
+      assertNotDisposed(shared);
+      return repairVectors(
+        consistencyDeps(),
+        graph.createProcessingContext(options),
       );
     },
 
@@ -471,7 +606,7 @@ export function createKnowledgeGraph(
     logger,
     limits,
     pipeline: options.pipeline,
-    types: resolveTypeRegistry(options.types),
+    extensions: createGraphExtensionState(resolveTypeRegistry(options.types)),
     vectorIndexDeps: { registry, executor, limits },
     lifecycle: 'created',
   };

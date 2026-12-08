@@ -82,6 +82,11 @@ export interface ProviderRegistry extends ProviderResolver {
     run: (provider: Provider<K>) => Promise<T> | T,
     merge: (results: readonly T[]) => T,
   ): Promise<T>;
+  /**
+   * Libera los providers inicializados que ya se retiraron con `unregister()` o
+   * `replace()`, sin esperar a `dispose()`.
+   */
+  disposeRetired(): Promise<void>;
   initialize(): Promise<void>;
   dispose(): Promise<void>;
   healthCheck(): Promise<ProviderRegistryHealthReport>;

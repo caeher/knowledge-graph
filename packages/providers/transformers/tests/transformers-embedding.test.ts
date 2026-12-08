@@ -3,7 +3,7 @@ import {
   KnowledgeGraphValidationError,
   type ProcessingContext,
 } from '@knowledge-graph/contracts';
-import { defineEmbeddingConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 import { describe, expect, it } from 'vitest';
 
 import { createTransformersEmbeddingProvider } from '../src/create-transformers-embedding-provider.js';
@@ -52,35 +52,27 @@ const testContext: ProcessingContext = {
   },
 };
 
-defineEmbeddingConformanceSuite({
-  suiteName: 'Transformers.js EmbeddingProvider',
-  factory: {
-    create() {
-      observedTransformersEmbeddingKinds.length = 0;
-      return {
-        provider: createTransformersEmbeddingProvider({
-          embeddingVectorSpace: {
-            model: 'stub-minilm',
-            dimensions: TEST_DIMENSIONS,
-            normalization: 'none',
-          },
-          documentPrefix: 'd:',
-          queryPrefix: 'q:',
-          runtime: createStubRuntime(),
-          allowModelDownload: false,
-        }),
-        observability: {
-          get observedKinds(): readonly ('document' | 'query')[] {
-            return observedTransformersEmbeddingKinds;
-          },
-          reset() {
-            observedTransformersEmbeddingKinds.length = 0;
-          },
-        },
-      };
-    },
+testProvider(
+  'embedding',
+  () => {
+    observedTransformersEmbeddingKinds.length = 0;
+    return createTransformersEmbeddingProvider({
+      embeddingVectorSpace: {
+        model: 'stub-minilm',
+        dimensions: TEST_DIMENSIONS,
+        normalization: 'none',
+      },
+      documentPrefix: 'd:',
+      queryPrefix: 'q:',
+      runtime: createStubRuntime(),
+      allowModelDownload: false,
+    });
   },
-});
+  {
+    name: 'Transformers.js EmbeddingProvider',
+    observedKinds: () => observedTransformersEmbeddingKinds,
+  },
+);
 
 describe('createTransformersEmbeddingProvider', () => {
   it('rechaza embed sin runtime cuando allowModelDownload es false', async () => {

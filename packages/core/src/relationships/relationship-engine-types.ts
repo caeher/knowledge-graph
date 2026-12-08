@@ -5,9 +5,7 @@ export type ConfidenceAggregationStrategy = 'max' | 'mean' | 'sum-capped';
 
 /** Modo para calcular el peso sin reutilizar directamente la confianza agregada. */
 export type RelationshipWeightMode =
-  | 'unique-evidence-count'
-  | 'max-mention-weight'
-  | 'sum-mention-weight-capped';
+  'unique-evidence-count' | 'max-mention-weight' | 'sum-mention-weight-capped';
 
 export interface RelationshipThresholdRule {
   readonly relationshipTypes?: readonly string[] | undefined;
@@ -57,6 +55,10 @@ export const DEFAULT_RELATIONSHIP_ENGINE_CONFIG: {
 
 export const RELATIONSHIP_VERIFICATION_METADATA_KEY =
   'relationshipVerificationStatus' as const;
+
+/** Chunks comparados y modelo de cada evidencia semántica. */
+export const RELATIONSHIP_EVIDENCE_METADATA_KEY =
+  'relationshipEvidence' as const;
 
 export const RELATIONSHIP_SIMILARITY_METADATA_KEY =
   'relationshipMaxSimilarity' as const;

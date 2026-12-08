@@ -3,7 +3,7 @@ import {
   KnowledgeGraphValidationError,
   type ProcessingContext,
 } from '@knowledge-graph/contracts';
-import { defineEmbeddingConformanceSuite } from '@knowledge-graph/testing';
+import { testProvider } from '@knowledge-graph/testing/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createGeminiEmbeddingProvider } from '../src/create-gemini-embedding-provider.js';
@@ -35,37 +35,27 @@ const testContext: ProcessingContext = {
   },
 };
 
-defineEmbeddingConformanceSuite({
-  suiteName: 'Gemini EmbeddingProvider',
-  factory: {
-    async create() {
-      conformanceServer = await startGeminiEmbeddingConformanceServer();
-      return {
-        provider: createGeminiEmbeddingProvider({
-          apiKey: createSecretRef(
-            'gemini-embedding-test',
-            () => 'gemini-recorded',
-          ),
-          baseUrl: `${conformanceServer.origin}`,
-          defaultModel: 'text-embedding-004',
-          embeddingVectorSpace: {
-            model: 'text-embedding-004',
-            dimensions: GEMINI_EMBEDDING_TEST_DIMENSIONS,
-            normalization: 'none',
-          },
-        }),
-        observability: {
-          get observedKinds(): readonly ('document' | 'query')[] {
-            return observedGeminiEmbeddingKinds;
-          },
-          reset() {
-            observedGeminiEmbeddingKinds.length = 0;
-          },
-        },
-      };
-    },
+testProvider(
+  'embedding',
+  async () => {
+    observedGeminiEmbeddingKinds.length = 0;
+    conformanceServer = await startGeminiEmbeddingConformanceServer();
+    return createGeminiEmbeddingProvider({
+      apiKey: createSecretRef('gemini-embedding-test', () => 'gemini-recorded'),
+      baseUrl: `${conformanceServer.origin}`,
+      defaultModel: 'text-embedding-004',
+      embeddingVectorSpace: {
+        model: 'text-embedding-004',
+        dimensions: GEMINI_EMBEDDING_TEST_DIMENSIONS,
+        normalization: 'none',
+      },
+    });
   },
-});
+  {
+    name: 'Gemini EmbeddingProvider',
+    observedKinds: () => observedGeminiEmbeddingKinds,
+  },
+);
 
 describe('createGeminiEmbeddingProvider', () => {
   it('falla si el texto supera maxCharacters y la política es fail', async () => {

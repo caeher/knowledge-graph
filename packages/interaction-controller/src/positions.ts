@@ -1,12 +1,7 @@
 import { DEFAULT_POSITIONS } from './defaults.js';
-import type {
-  InteractionNodePosition,
-  InteractionPositions,
-} from './types.js';
+import type { InteractionNodePosition, InteractionPositions } from './types.js';
 
-function isFinitePosition(
-  position: InteractionNodePosition,
-): boolean {
+function isFinitePosition(position: InteractionNodePosition): boolean {
   return (
     Number.isFinite(position.x) &&
     Number.isFinite(position.y) &&

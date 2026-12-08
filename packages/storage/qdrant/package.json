@@ -1,0 +1,39 @@
+{
+  "name": "@knowledge-graph/storage-qdrant",
+  "version": "0.0.0",
+  "private": false,
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint src tests",
+    "test": "vitest run --typecheck -c vitest.config.ts"
+  },
+  "dependencies": {
+    "@knowledge-graph/contracts": "workspace:*",
+    "@knowledge-graph/graph-model": "workspace:*"
+  },
+  "devDependencies": {
+    "@knowledge-graph/storage-memory": "workspace:*",
+    "@knowledge-graph/testing": "workspace:*",
+    "testcontainers": "^11.10.0",
+    "@types/node": "^22.19.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.14"
+  }
+}

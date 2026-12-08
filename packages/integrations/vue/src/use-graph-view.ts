@@ -1,26 +1,24 @@
-import { computed, onUnmounted, shallowRef } from 'vue';
+import { computed, shallowRef } from 'vue';
 import type { ComputedRef } from 'vue';
 import { createGraphView, type GraphView } from '@knowledge-graph/graph-view';
 
 import { useInteractionController } from './use-controller.js';
+import { whileMounted } from './while-mounted.js';
 
 export function useGraphView(): ComputedRef<GraphView> {
   const controller = useInteractionController();
-  const initial = controller.project();
-  const view = shallowRef(
+  const projection = shallowRef(controller.project());
+  const update = (): void => {
+    projection.value = controller.project();
+  };
+  whileMounted(() => {
+    update();
+    return controller.subscribe(update);
+  });
+  return computed(() =>
     createGraphView({
-      snapshot: initial.snapshot,
-      positions: initial.positions,
+      snapshot: projection.value.snapshot,
+      positions: projection.value.positions,
     }),
   );
-  const stop = controller.subscribe((state) => {
-    void state;
-    const projection = controller.project();
-    view.value = createGraphView({
-      snapshot: projection.snapshot,
-      positions: projection.positions,
-    });
-  });
-  onUnmounted(stop);
-  return computed(() => view.value);
 }

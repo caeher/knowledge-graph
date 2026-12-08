@@ -1,8 +1,9 @@
-import type {
-  DocumentParserProvider,
-  ParseDocumentInput,
-  ParseDocumentOptions,
-  ProcessingContext,
+import {
+  assertNotCancelled,
+  type DocumentParserProvider,
+  type ParseDocumentInput,
+  type ParseDocumentOptions,
+  type ProcessingContext,
 } from '@knowledge-graph/contracts';
 
 import { parseHtmlDocument } from './parse-html-document.js';
@@ -70,7 +71,7 @@ export function createHtmlDocumentParserProvider(
       ctx: ProcessingContext,
       _options?: ParseDocumentOptions | undefined,
     ) {
-      void ctx;
+      assertNotCancelled(ctx);
       void _options;
       return parseHtmlDocument(input, { extractMainContent });
     },

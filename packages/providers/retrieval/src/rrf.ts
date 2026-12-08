@@ -1,8 +1,10 @@
-import type {
-  RetrievalSourceKind,
-  RetrievalWeights,
-  SourceList,
-} from './retrieval-types.js';
+import {
+  compareIds,
+  type RetrievalSourceKind,
+  type RetrievalWeights,
+} from '@knowledge-graph/contracts';
+
+import type { SourceList } from './retrieval-types.js';
 
 export const DEFAULT_RRF_K = 60;
 
@@ -74,6 +76,6 @@ export function fuseByReciprocalRank(
       if (right.fusedScore !== left.fusedScore) {
         return right.fusedScore - left.fusedScore;
       }
-      return left.nodeId.localeCompare(right.nodeId);
+      return compareIds(left.nodeId, right.nodeId);
     });
 }

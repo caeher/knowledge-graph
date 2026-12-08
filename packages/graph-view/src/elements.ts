@@ -3,6 +3,8 @@ import type {
   GraphNode,
   GraphEdge,
   Community,
+  JsonObject,
+  JsonValue,
 } from '@knowledge-graph/graph-model';
 
 import type {
@@ -16,12 +18,26 @@ export type NodeMetricsMap = Readonly<
   Record<string, Readonly<Record<string, number>>>
 >;
 
-function firstCommunityByNode(
+function compareIds(left: string, right: string): number {
+  return left < right ? -1 : Number(left > right);
+}
+
+function levelOf(community: Community): number {
+  const level = community.properties['level'];
+  return typeof level === 'number' ? level : 0;
+}
+
+/**
+ * Una jerarquía incluye a cada nodo en una comunidad por nivel: se usa la más
+ * amplia para que todos se coloreen con el mismo criterio.
+ */
+function communityByNodeId(
   communities: readonly Community[],
 ): Map<string, string> {
   const assigned = new Map<string, string>();
-  const ordered = [...communities].sort((left, right) =>
-    left.id.localeCompare(right.id),
+  const ordered = [...communities].sort(
+    (left, right) =>
+      levelOf(right) - levelOf(left) || compareIds(left.id, right.id),
   );
   for (const community of ordered) {
     for (const nodeId of community.memberNodeIds) {
@@ -33,17 +49,32 @@ function firstCommunityByNode(
   return assigned;
 }
 
+function isRecord(value: JsonValue | undefined): value is JsonObject {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/** Métricas que `graph.analyze()` deja en `metadata.analytics`. */
+function storedMetrics(node: GraphNode): [string, JsonValue | undefined][] {
+  const analytics = node.metadata['analytics'];
+  return isRecord(analytics)
+    ? Object.entries(analytics).map(([metric, annotation]) => [
+        metric,
+        isRecord(annotation) ? annotation['value'] : annotation,
+      ])
+    : [];
+}
+
 function copyMetrics(
   node: GraphNode,
   extra: NodeMetricsMap | undefined,
 ): { readonly [key: string]: number } {
   const metrics: { [key: string]: number } = { weight: node.weight };
-  const extraForNode = extra?.[node.id];
-  if (extraForNode !== undefined) {
-    for (const [key, value] of Object.entries(extraForNode)) {
-      if (Number.isFinite(value)) {
-        metrics[key] = value;
-      }
+  for (const [key, value] of [
+    ...storedMetrics(node),
+    ...Object.entries(extra?.[node.id] ?? {}),
+  ]) {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      metrics[key] = value;
     }
   }
   return metrics;
@@ -94,7 +125,7 @@ export function copyElements(
   snapshot: GraphSnapshot,
   nodeMetrics?: NodeMetricsMap,
 ): GraphViewElements {
-  const communityByNode = firstCommunityByNode(snapshot.communities);
+  const communityByNode = communityByNodeId(snapshot.communities);
   return {
     nodes: snapshot.nodes.map((node) =>
       copyNode(node, communityByNode, nodeMetrics),

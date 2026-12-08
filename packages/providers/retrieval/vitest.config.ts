@@ -5,6 +5,7 @@ export default mergeConfig(
   base,
   defineConfig({
     test: {
+      testTimeout: 30_000,
       include: ['tests/**/*.test.ts'],
       typecheck: { include: ['tests/**/*.test-d.ts'] },
     },

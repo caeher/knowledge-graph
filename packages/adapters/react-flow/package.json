@@ -1,0 +1,45 @@
+{
+  "name": "@knowledge-graph/adapter-react-flow",
+  "version": "0.0.0",
+  "private": false,
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint src tests",
+    "test": "vitest run --typecheck -c vitest.config.ts"
+  },
+  "dependencies": {
+    "@knowledge-graph/adapter-core": "workspace:*",
+    "@knowledge-graph/graph-view": "workspace:*"
+  },
+  "peerDependencies": {
+    "@xyflow/react": "^13.0.0",
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@xyflow/react": "^13.0.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "jsdom": "31.0.1",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.14"
+  }
+}

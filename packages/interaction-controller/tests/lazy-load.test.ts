@@ -37,7 +37,10 @@ describe('on-demand neighborhood loading', () => {
     expect(controller.project().snapshot.nodes).toHaveLength(2);
     await controller.loadNeighbors(['n-1']);
     expect(
-      controller.project().snapshot.nodes.map((node) => node.id).sort(),
+      controller
+        .project()
+        .snapshot.nodes.map((node) => node.id)
+        .sort(),
     ).toEqual(['n-0', 'n-1', 'n-2']);
     const visible = new Set(
       controller.project().snapshot.nodes.map((node) => node.id),

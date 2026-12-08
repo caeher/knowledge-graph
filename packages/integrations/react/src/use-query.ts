@@ -18,7 +18,10 @@ export function useInteractionQuery<T>(
   useEffect(() => {
     const abort = new AbortController();
     setResult({ data: undefined, error: undefined, status: 'loading' });
-    query(controller, abort.signal).then(
+    // Dentro de la promesa, un error síncrono también llega a `error`.
+    new Promise<T>((resolve) => {
+      resolve(query(controller, abort.signal));
+    }).then(
       (data) => {
         if (!abort.signal.aborted) {
           setResult({ data, error: undefined, status: 'success' });
@@ -33,7 +36,7 @@ export function useInteractionQuery<T>(
     return () => {
       abort.abort();
     };
-  }, deps);
+  }, [controller, ...deps]);
 
   return result;
 }

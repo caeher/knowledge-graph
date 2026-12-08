@@ -1,4 +1,5 @@
 import {
+  assertNotCancelled,
   JSON_SNAPSHOT_FORMAT_DESCRIPTOR,
   JSONL_SNAPSHOT_FORMAT_DESCRIPTOR,
   importSnapshotFromSource,
@@ -26,14 +27,14 @@ export function createBuiltinJsonSerializationProvider(): SerializationProvider 
     ],
 
     async export(request: SerializationExportRequest, ctx: ProcessingContext) {
-      void ctx;
+      assertNotCancelled(ctx);
       return resolveSerializationExport(request.snapshot, request.format, {
         include: request.include,
       });
     },
 
     async import(request: SerializationImportRequest, ctx: ProcessingContext) {
-      void ctx;
+      assertNotCancelled(ctx);
       return importSnapshotFromSource(request.source, request.format);
     },
   };

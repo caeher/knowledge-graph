@@ -1,3 +1,4 @@
+import { compareIds } from '@knowledge-graph/contracts';
 import type {
   CommunityGraphEdge,
   CommunityGraphNode,
@@ -15,7 +16,7 @@ export async function computeCommunityGraphFingerprint(
   const payload = canonicalizeJsonValue({
     nodes: [...nodes]
       .map((node) => ({ id: node.id }))
-      .sort((a, b) => a.id.localeCompare(b.id)),
+      .sort((a, b) => compareIds(a.id, b.id)),
     edges: [...edges]
       .map((edge) => ({
         source: edge.source,
@@ -24,7 +25,7 @@ export async function computeCommunityGraphFingerprint(
         directed: edge.directed ?? true,
         weight: edge.weight ?? 1,
       }))
-      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+      .sort((a, b) => compareIds(JSON.stringify(a), JSON.stringify(b))),
   });
   return sha256Hex(serializeCanonicalJson(payload));
 }

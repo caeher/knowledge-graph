@@ -1,6 +1,7 @@
 import type { JsonObject } from '@knowledge-graph/graph-model';
 
 import { computeBounds } from './bounds.js';
+import { createFreeSpots, minimumGap } from './free-spots.js';
 import type {
   GraphLayout,
   LayoutAlgorithm,
@@ -25,6 +26,7 @@ export function assembleLayout(
 ): GraphLayout {
   const planeZ = input.options?.z;
   const positions: { [nodeId: string]: LayoutPosition } = {};
+  const pending: string[] = [];
   for (const nodeId of sortedNodeIds(input)) {
     const fixed = input.fixedPositions?.[nodeId];
     if (fixed !== undefined && isFixed(input, nodeId)) {
@@ -36,8 +38,16 @@ export function assembleLayout(
       positions[nodeId] = applyZ(reused, planeZ);
       continue;
     }
+    pending.push(nodeId);
+  }
+  // Lo nuevo no puede caer encima de un nodo fijo o reutilizado.
+  const spots = createFreeSpots(Object.values(positions), minimumGap(input));
+  for (const nodeId of pending) {
     const placed = computed[nodeId];
-    positions[nodeId] = applyZ(placed ?? { x: 0, y: 0 }, planeZ);
+    positions[nodeId] = applyZ(
+      placed === undefined ? { x: 0, y: 0 } : spots.take(placed),
+      planeZ,
+    );
   }
   const layout: GraphLayout = {
     algorithm,

@@ -1,12 +1,13 @@
-import type {
-  AnalyticsAlgorithmOptions,
-  AnalyticsGraphEdge,
-  AnalyticsGraphNode,
-  AnalyticsProvider,
-  AnalyticsRunInput,
-  AnalyticsRunOptions,
-  AnalyticsRunResult,
-  ProcessingContext,
+import {
+  assertNotCancelled,
+  type AnalyticsAlgorithmOptions,
+  type AnalyticsGraphEdge,
+  type AnalyticsGraphNode,
+  type AnalyticsProvider,
+  type AnalyticsRunInput,
+  type AnalyticsRunOptions,
+  type AnalyticsRunResult,
+  type ProcessingContext,
 } from '@knowledge-graph/contracts';
 
 import {
@@ -81,18 +82,15 @@ export function createAnalyticsProvider(
     execution: 'local',
     async run(
       input: AnalyticsRunInput,
-      _ctx: ProcessingContext,
+      ctx: ProcessingContext,
       runOptions?: AnalyticsRunOptions | undefined,
     ): Promise<AnalyticsRunResult> {
-      void _ctx;
+      assertNotCancelled(ctx);
       const nodeSnapshot = freezeNodeSnapshot(input.nodes);
       const edgeSnapshot = freezeEdgeSnapshot(input.edges);
       const graphFingerprint =
         input.graphFingerprint ??
-        (await computeAnalyticsGraphFingerprint(
-          nodeSnapshot,
-          edgeSnapshot,
-        ));
+        (await computeAnalyticsGraphFingerprint(nodeSnapshot, edgeSnapshot));
 
       const nodeAnnotations = [];
       for (const metric of input.metrics) {

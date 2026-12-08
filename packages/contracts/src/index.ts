@@ -22,6 +22,7 @@ export {
   assertBatchSizeWithinLimit,
   assertDocumentSizeWithinLimit,
   assertEntityWithinLimits,
+  assertGraphSizeWithinLimit,
   assertPropertyLengthWithinLimit,
   DEFAULT_KNOWLEDGE_GRAPH_LIMITS,
   normalizeKnowledgeGraphLimits,
@@ -215,20 +216,41 @@ export type {
   KeywordProvider,
 } from './keyword/index.js';
 export {
+<<<<<<< HEAD
   isCodeRelationType,
   isCodeSymbolKind,
   type CodeParserProvider,
   type CodeParserWarning,
   type CodeParserWarningCode,
   type CodePathAliasMap,
+=======
+  CODE_PARSE_WARNING_CODES,
+  CODE_RELATION_TYPES,
+  CODE_SYMBOL_KINDS,
+  isCodeParseWarningCode,
+  isCodeRelationType,
+  isCodeSymbolKind,
+  type CodeParseWarning,
+  type CodeParseWarningCode,
+  type CodeParserProvider,
+  type CodePathMapping,
+>>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
   type CodeReference,
   type CodeRelationType,
   type CodeSymbol,
   type CodeSymbolKind,
   type ParseCodeFileInput,
+<<<<<<< HEAD
   type ParseCodeFileResult,
   type ParseCodeProjectInput,
   type ParseCodeProjectResult,
+=======
+  type ParseCodeFileOptions,
+  type ParseCodeFileResult,
+  type ParseCodeRepositoryInput,
+  type ParseCodeRepositoryOptions,
+  type ParseCodeRepositoryResult,
+>>>>>>> 5c508b6aa92cc5999f0bc76fc8053c4067124e85
 } from './code-parser/index.js';
 export {
   selectDocumentParser,
@@ -356,6 +378,7 @@ export {
   cosineSimilarity,
   dotProduct,
   euclideanDistance,
+  normalizeVector,
   isVectorFilterScalar,
   matchesVectorStorageFilter,
   readVectorMetadataField,
@@ -495,3 +518,34 @@ export {
   spanOf,
   type ExtractedRun,
 } from './parse/extracted-document-builder.js';
+export type {
+  RetrievalAccessControl,
+  RetrievalCitation,
+  RetrievalEntity,
+  RetrievalFusionReport,
+  RetrievalHit,
+  RetrievalMode,
+  RetrievalProvider,
+  RetrievalRelation,
+  RetrievalRequest,
+  RetrievalReranker,
+  RetrievalResult,
+  RetrievalSourceKind,
+  RetrievalSources,
+  RetrievalWeights,
+} from './retrieval/index.js';
+export {
+  startLayoutSimulation,
+  type GraphLayout,
+  type LayoutBounds,
+  type LayoutGraphEdge,
+  type LayoutGraphNode,
+  type LayoutInput,
+  type LayoutPosition,
+  type LayoutProgress,
+  type LayoutProvider,
+  type LayoutSimulation,
+  type LayoutSimulationOptions,
+  type LayoutSimulationStatus,
+} from './layout/index.js';
+export { assertNotCancelled } from './assert-not-cancelled.js';

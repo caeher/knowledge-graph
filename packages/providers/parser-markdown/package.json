@@ -1,7 +1,12 @@
 {
   "name": "@knowledge-graph/provider-parser-markdown",
   "version": "0.0.0",
-  "private": true,
+  "private": false,
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "type": "module",
   "exports": {
     ".": {
@@ -9,6 +14,10 @@
       "import": "./dist/index.js"
     }
   },
+  "files": [
+    "dist",
+    "src"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
@@ -25,6 +34,7 @@
     "unist-util-visit": "^5.0.0"
   },
   "devDependencies": {
+    "@knowledge-graph/testing": "workspace:*",
     "@types/js-yaml": "^4.0.9",
     "@types/mdast": "^4.0.4",
     "@types/unist": "^3.0.3",

@@ -1,7 +1,12 @@
 {
   "name": "@knowledge-graph/provider-parser-html",
   "version": "0.0.0",
-  "private": true,
+  "private": false,
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "type": "module",
   "exports": {
     ".": {
@@ -9,6 +14,10 @@
       "import": "./dist/index.js"
     }
   },
+  "files": [
+    "dist",
+    "src"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
@@ -22,6 +31,7 @@
     "linkedom": "^0.18.12"
   },
   "devDependencies": {
+    "@knowledge-graph/testing": "workspace:*",
     "typescript": "~5.9.3",
     "vitest": "^4.0.14"
   }

@@ -20,16 +20,15 @@ export function eigenvectorCentrality(
   }
 
   const { maxIterations, tolerance } = resolveIterativeOptions(options);
-  const vector = new Map(
-    nodeIds.map((id) => [id, 1 / Math.sqrt(n)] as const),
-  );
+  const vector = new Map(nodeIds.map((id) => [id, 1 / Math.sqrt(n)] as const));
   let converged = false;
 
   for (let iteration = 0; iteration < maxIterations; iteration += 1) {
     const next = new Map<string, number>();
     let normSquared = 0;
     for (const id of nodeIds) {
-      let sum = 0;
+      // Se itera con A + I: con A sola un grafo bipartito oscila sin converger.
+      let sum = vector.get(id) ?? 0;
       for (const edge of graph.inNeighbors.get(id) ?? []) {
         sum += (vector.get(edge.target) ?? 0) * edge.weight;
       }

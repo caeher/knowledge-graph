@@ -1,13 +1,21 @@
-import type { RelationshipMention } from '@knowledge-graph/contracts';
+import {
+  compareIds,
+  type RelationshipMention,
+} from '@knowledge-graph/contracts';
 import {
   deriveEdgeId,
   normalizeEdgeInput,
   normalizeProvenance,
+  serializeCanonicalJson,
   type GraphEdge,
+  type JsonValue,
   type Provenance,
 } from '@knowledge-graph/graph-model';
 
-import { aggregateRelationshipMetrics } from './aggregate-relationship-metrics.js';
+import {
+  aggregateEvidenceMetrics,
+  evidenceFromProvenance,
+} from './aggregate-relationship-metrics.js';
 import { mentionToProvenance } from './mention-to-provenance.js';
 import {
   provenanceFingerprint,
@@ -16,6 +24,7 @@ import {
 import { passesRelationshipThresholds } from './relationship-thresholds.js';
 import { pruneRelationships } from './relationship-pruning.js';
 import {
+  RELATIONSHIP_EVIDENCE_METADATA_KEY,
   RELATIONSHIP_SIMILARITY_METADATA_KEY,
   RELATIONSHIP_VERIFICATION_METADATA_KEY,
   type RelationshipEngineConfig,
@@ -27,14 +36,55 @@ export interface SynthesizeRelationshipsResult {
   readonly prunedIds: readonly string[];
 }
 
+/** Sin dirección, `A–B` y `B–A` son la misma relación. */
+function withStableEndpoints(
+  mention: RelationshipMention,
+): RelationshipMention {
+  return mention.directed === false && mention.source > mention.target
+    ? { ...mention, source: mention.target, target: mention.source }
+    : mention;
+}
+
 function groupKey(mention: RelationshipMention): string {
-  const directed = mention.directed ?? true;
-  return JSON.stringify({
-    source: mention.source,
-    target: mention.target,
-    type: mention.type,
-    directed,
-  });
+  return JSON.stringify([
+    mention.source,
+    mention.target,
+    mention.type,
+    mention.directed ?? true,
+  ]);
+}
+
+/** `Provenance` no admite el chunk vecino ni el modelo: se guardan como metadatos. */
+function semanticEvidence(
+  mentions: readonly RelationshipMention[],
+  existing: GraphEdge | undefined,
+): JsonValue[] {
+  const previous = existing?.metadata[RELATIONSHIP_EVIDENCE_METADATA_KEY];
+  const items = new Map<string, JsonValue>();
+  for (const item of Array.isArray(previous) ? previous : []) {
+    items.set(serializeCanonicalJson(item), item);
+  }
+  for (const mention of mentions) {
+    if (mention.relatedChunkId === undefined && mention.model === undefined) {
+      continue;
+    }
+    const item = {
+      documentId: mention.documentId,
+      chunkId: mention.chunkId,
+      provider: mention.provider,
+      ...(mention.relatedChunkId === undefined
+        ? {}
+        : { relatedChunkId: mention.relatedChunkId }),
+      ...(mention.model === undefined ? {} : { model: mention.model }),
+      ...(mention.similarity === undefined
+        ? {}
+        : { similarity: mention.similarity }),
+    };
+    items.set(serializeCanonicalJson(item), item);
+  }
+  return [...items.entries()]
+    .sort(([left], [right]) => compareIds(left, right))
+    .map(([, item]) => item);
 }
 
 function mergeProvenanceLists(
@@ -68,19 +118,37 @@ async function buildEdgeFromMentions(
     directed,
   });
 
-  const provenance = mergeProvenanceLists(
-    existing?.provenance ?? [],
-    mentions,
+  const provenance = mergeProvenanceLists(existing?.provenance ?? [], mentions);
+  const previousSimilarity =
+    existing?.metadata[RELATIONSHIP_SIMILARITY_METADATA_KEY];
+  const metrics = aggregateEvidenceMetrics(
+    [
+      ...(existing?.provenance ?? []).map(evidenceFromProvenance),
+      ...mentions.map((mention) => ({
+        fingerprint: provenanceFingerprintFromMention(mention),
+        confidence: mention.confidence,
+        weight: mention.weight,
+        similarity: mention.similarity,
+      })),
+    ],
+    config,
   );
-  const metrics = aggregateRelationshipMetrics(mentions, config);
+  const similarity =
+    typeof previousSimilarity === 'number'
+      ? Math.max(previousSimilarity, metrics.similarity ?? 0)
+      : metrics.similarity;
+  const evidence = semanticEvidence(mentions, existing);
   const verificationStatus = deriveRelationshipVerificationStatus(provenance);
   const createdAt = existing?.createdAt ?? new Date().toISOString();
   const metadata = {
     ...(existing?.metadata ?? {}),
     [RELATIONSHIP_VERIFICATION_METADATA_KEY]: verificationStatus,
-    ...(metrics.similarity === undefined
+    ...(similarity === undefined
       ? {}
-      : { [RELATIONSHIP_SIMILARITY_METADATA_KEY]: metrics.similarity }),
+      : { [RELATIONSHIP_SIMILARITY_METADATA_KEY]: similarity }),
+    ...(evidence.length === 0
+      ? {}
+      : { [RELATIONSHIP_EVIDENCE_METADATA_KEY]: evidence }),
   };
 
   return normalizeEdgeInput({
@@ -104,7 +172,8 @@ export async function synthesizeRelationships(
   config: RelationshipEngineConfig = {},
 ): Promise<SynthesizeRelationshipsResult> {
   const groups = new Map<string, RelationshipMention[]>();
-  for (const mention of mentions) {
+  for (const raw of mentions) {
+    const mention = withStableEndpoints(raw);
     const key = groupKey(mention);
     const bucket = groups.get(key) ?? [];
     bucket.push(mention);
@@ -125,8 +194,7 @@ export async function synthesizeRelationships(
       {
         similarity:
           (edge.metadata[RELATIONSHIP_SIMILARITY_METADATA_KEY] as
-            | number
-            | undefined) ?? undefined,
+            number | undefined) ?? undefined,
       },
     ),
   );
@@ -146,5 +214,9 @@ export async function mergeRelationshipEdge(
   if (mentions.length === 0) {
     return existing;
   }
-  return buildEdgeFromMentions(mentions, config, existing);
+  return buildEdgeFromMentions(
+    mentions.map(withStableEndpoints),
+    config,
+    existing,
+  );
 }

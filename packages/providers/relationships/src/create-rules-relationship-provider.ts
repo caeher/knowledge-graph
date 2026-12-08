@@ -1,12 +1,16 @@
-import type {
-  ExtractRelationshipsInput,
-  ExtractRelationshipsOptions,
-  ExtractRelationshipsResult,
-  ProcessingContext,
-  RelationshipProvider,
+import {
+  assertNotCancelled,
+  type ExtractRelationshipsInput,
+  type ExtractRelationshipsOptions,
+  type ExtractRelationshipsResult,
+  type ProcessingContext,
+  type RelationshipProvider,
 } from '@knowledge-graph/contracts';
 
-import { compileDeclarativeRule, extractRuleRelationships } from './extract-rule-relationships.js';
+import {
+  compileDeclarativeRule,
+  extractRuleRelationships,
+} from './extract-rule-relationships.js';
 import type { RelationshipRuleSource } from './relationship-rule-types.js';
 
 export interface RulesRelationshipProviderOptions {
@@ -33,12 +37,20 @@ export function createRulesRelationshipProvider(
     kind: 'relationship',
     execution: 'local',
     capabilities: ['rules'],
+    configFingerprint: JSON.stringify(
+      rules.map((rule) =>
+        rule.kind === 'declarative'
+          ? rule.definition
+          : [rule.id, rule.apply.toString()],
+      ),
+    ),
 
     async extract(
       input: ExtractRelationshipsInput,
       ctx: ProcessingContext,
       callOptions?: ExtractRelationshipsOptions | undefined,
     ): Promise<ExtractRelationshipsResult> {
+      assertNotCancelled(ctx);
       const mentions = await extractRuleRelationships({
         input,
         ctx,

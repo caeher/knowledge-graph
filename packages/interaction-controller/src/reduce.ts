@@ -1,4 +1,6 @@
+import { communityAggregateNodeId } from './collapse.js';
 import { DEFAULT_INTERACTION_STATE } from './defaults.js';
+import { shallowEqual } from './equals.js';
 import { addIds, removeIds, reuseIds, toggleId, uniqueSorted } from './ids.js';
 import { positionsEqual } from './positions.js';
 import {
@@ -41,7 +43,6 @@ function withIds(
     | 'expandedNodeIds'
     | 'hiddenNodeIds'
     | 'searchResults'
-    | 'highlightedPath'
     | 'highlightedNeighbors',
   next: readonly string[],
 ): InteractionState {
@@ -68,7 +69,17 @@ function omitCommunityView(
   return next;
 }
 
+/** Devuelve el mismo estado cuando la acción no cambia nada. */
 export function reduceInteractionState(
+  state: InteractionState,
+  action: InteractionAction,
+  catalog: InteractionGraphCatalog | undefined,
+): InteractionState {
+  const next = reduceAction(state, action, catalog);
+  return shallowEqual(state, next) ? state : next;
+}
+
+function reduceAction(
   state: InteractionState,
   action: InteractionAction,
   catalog: InteractionGraphCatalog | undefined,
@@ -172,7 +183,13 @@ export function reduceInteractionState(
     }
     case 'highlight-path':
       return pruneInteractionState(
-        withIds(state, 'highlightedPath', action.nodeIds),
+        {
+          ...state,
+          // Una ruta es una secuencia: su orden es parte del dato.
+          highlightedPath: reuseIds(state.highlightedPath, [
+            ...new Set(action.nodeIds),
+          ]),
+        },
         catalog,
       );
     case 'highlight-neighbors':
@@ -193,10 +210,7 @@ export function reduceInteractionState(
       if (state.collapsedCommunityIds.includes(communityId)) {
         return state;
       }
-      if (
-        catalog !== undefined &&
-        !catalog.communityIds.has(communityId)
-      ) {
+      if (catalog !== undefined && !catalog.communityIds.has(communityId)) {
         return state;
       }
       return {
@@ -229,9 +243,15 @@ export function reduceInteractionState(
       if (saved === undefined) {
         return next;
       }
-      const positions = positionsEqual(next.positions, saved.positions)
+      // Lo colocado mientras estaba contraída y que la vista guardada no
+      // conocía (nodos cargados, otras comunidades contraídas) se conserva.
+      const merged = {
+        nodes: { ...next.positions.nodes, ...saved.positions.nodes },
+      };
+      delete merged.nodes[communityAggregateNodeId(communityId)];
+      const positions = positionsEqual(next.positions, merged)
         ? next.positions
-        : saved.positions;
+        : merged;
       const viewport =
         next.viewport.x === saved.viewport.x &&
         next.viewport.y === saved.viewport.y &&

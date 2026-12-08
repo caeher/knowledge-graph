@@ -3,10 +3,11 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**"]
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "typecheck": { "dependsOn": ["^typecheck", "^build"], "outputs": [] },
     "lint": { "dependsOn": ["^lint"], "outputs": [] },
+    "test:e2e": { "dependsOn": ["build"], "outputs": [] },
     "test": { "dependsOn": ["^test", "^build"], "outputs": ["coverage/**"] }
   },
   "globalDependencies": [

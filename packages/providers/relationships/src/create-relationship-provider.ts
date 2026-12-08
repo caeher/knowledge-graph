@@ -21,7 +21,8 @@ export interface CreateRelationshipProviderOptions {
   readonly structural?: StructuralRelationshipProviderOptions | undefined;
   readonly cooccurrence?: CooccurrenceRelationshipProviderOptions | undefined;
   readonly rules?: RulesRelationshipProviderOptions | undefined;
-  readonly similarity?: SemanticSimilarityRelationshipProviderOptions | undefined;
+  readonly similarity?:
+    SemanticSimilarityRelationshipProviderOptions | undefined;
   readonly llm?: LlmRelationshipProviderOptions | undefined;
 }
 

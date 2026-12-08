@@ -22,8 +22,9 @@ describe('entity identity merge, split and review', () => {
   async function setupGraph() {
     const graph = createKnowledgeGraph();
     await graph.initialize();
-    const vectors =
-      graph.requireProvider('vector-storage') as VectorStorageProvider;
+    const vectors = graph.requireProvider(
+      'vector-storage',
+    ) as VectorStorageProvider;
     const ctx = graph.createProcessingContext();
     await vectors.ensureCollection(TEST_VECTOR_COLLECTION, ctx);
     return graph;
@@ -38,7 +39,11 @@ describe('entity identity merge, split and review', () => {
       type: 'technology',
     });
     await graph.nodes.add({ id: 'js-alias', label: 'JS', type: 'technology' });
-    await graph.nodes.add({ id: 'ecma', label: 'ECMAScript', type: 'technology' });
+    await graph.nodes.add({
+      id: 'ecma',
+      label: 'ECMAScript',
+      type: 'technology',
+    });
     await graph.nodes.add({ id: 'web', label: 'Web', type: 'concept' });
 
     await graph.edges.add({
@@ -92,9 +97,11 @@ describe('entity identity merge, split and review', () => {
       type: 'RELATED_TO',
     });
     const restoredAliasEdge = await graph.edges.get(aliasEdgeId);
-    expect(restoredAliasEdge?.provenance.some((item) => item.method === 'from-js-alias')).toBe(
-      true,
-    );
+    expect(
+      restoredAliasEdge?.provenance.some(
+        (item) => item.method === 'from-js-alias',
+      ),
+    ).toBe(true);
   });
 
   it('does not re-propose or auto-merge rejected pairs', async () => {
@@ -209,5 +216,69 @@ describe('entity identity merge, split and review', () => {
     expect(result.record.evidence).toEqual([
       { origin: 'inferred', method: 'fuzzy' },
     ]);
+  });
+
+  async function addTechnologies(
+    graph: Awaited<ReturnType<typeof setupGraph>>,
+    ...ids: string[]
+  ) {
+    for (const id of ids) {
+      await graph.nodes.add({ id, label: id, type: 'technology' });
+    }
+  }
+
+  it('rejects an automatic merge that joins a rejected pair transitively', async () => {
+    const graph = await setupGraph();
+    await addTechnologies(graph, 'a', 'b', 'c');
+    const { candidate } = await graph.entities.review.propose({
+      sourceIds: ['a', 'c'],
+    });
+    await graph.entities.review.reject(candidate!.id);
+    await graph.entities.merge({
+      sourceIds: ['a', 'b'],
+      canonicalId: 'b',
+      authorship: { kind: 'automatic' },
+    });
+    await expect(
+      graph.entities.merge({
+        sourceIds: ['b', 'c'],
+        authorship: { kind: 'automatic' },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('keeps relationships added after the merge when splitting', async () => {
+    const graph = await setupGraph();
+    await addTechnologies(graph, 'a', 'b', 'c');
+    const { record } = await graph.entities.merge({
+      sourceIds: ['a', 'b'],
+      canonicalId: 'a',
+      authorship: { kind: 'manual' },
+    });
+    const later = await graph.edges.add({
+      source: 'a',
+      target: 'c',
+      type: 'RELATED_TO',
+    });
+    await graph.entities.split(record.id);
+    expect(await graph.nodes.has('b')).toBe(true);
+    expect(await graph.edges.has(later.id)).toBe(true);
+  });
+
+  it('refuses to split a merge that a later one builds on', async () => {
+    const graph = await setupGraph();
+    await addTechnologies(graph, 'a', 'b', 'c');
+    const merge = (other: string) =>
+      graph.entities.merge({
+        sourceIds: ['a', other],
+        canonicalId: 'a',
+        authorship: { kind: 'manual' },
+      });
+    const first = await merge('b');
+    const second = await merge('c');
+    await expect(graph.entities.split(first.record.id)).rejects.toThrow();
+    await graph.entities.split(second.record.id);
+    await graph.entities.split(first.record.id);
+    expect(await graph.nodes.has('b')).toBe(true);
   });
 });

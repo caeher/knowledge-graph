@@ -1,8 +1,7 @@
 # @knowledge-graph/layout-basic
 
-Cálculo de posiciones 2D/3D independiente del renderer. El contrato
-`LayoutProvider` vive en este paquete (`LayoutCapability` en `contracts` es
-`never` y no se toca desde este carril).
+Cálculo de posiciones 2D/3D independiente del renderer. Implementa el contrato
+`LayoutProvider` de `@knowledge-graph/contracts`.
 
 ## Capacidades
 

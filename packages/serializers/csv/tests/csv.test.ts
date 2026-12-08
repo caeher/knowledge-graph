@@ -5,7 +5,9 @@ import {
   encodeCsvField,
   exportCsv,
   importCsv,
+  importCsvWithMetrics,
   isFormulaLike,
+  parseCsv,
 } from '../src/index.js';
 import { sampleSnapshot } from './fixtures.js';
 
@@ -85,5 +87,46 @@ describe('CSV serializer', () => {
       'communities-omitted',
       'provenance-omitted',
     ]);
+  });
+
+  it('restores texts that already started with a quote', () => {
+    for (const text of ["'=x", "''=x", "'x", ' =1', '-5', '=1', "'-5", '\n']) {
+      expect(parseCsv(encodeCsvField(text))).toEqual([[text]]);
+    }
+    expect(encodeCsvField('-0.5')).toBe('-0.5');
+    expect(encodeCsvField(' =1')).toBe("' =1");
+  });
+
+  it('reads metrics and reports empty texts', () => {
+    const metrics = { 'person-1': { degree: -2 } };
+    const snapshot = sampleSnapshot();
+    const exported = exportCsv(snapshot, { metrics });
+    expect(importCsvWithMetrics(exported).metrics).toEqual(metrics);
+    const nodes = snapshot.nodes.map((node) => ({ ...node, content: '' }));
+    expect(
+      exportCsv({ ...snapshot, nodes }).report.losses.map((loss) => loss.code),
+    ).toEqual(['empty-text']);
+  });
+
+  it('reads spreadsheets and Gephi tables', () => {
+    const snapshot = importCsv({
+      nodesCsv:
+        '\ufeffId,Label,City,Aliases\r\na,A,Lima,plain\r\nb,B,,\r\n,,,\r\n',
+      edgesCsv: 'Source,Target,Type\na,b,Undirected\na,b,Directed',
+    });
+    expect(snapshot.nodes.map((node) => node.properties)).toEqual([
+      { City: 'Lima', aliases: 'plain' },
+      {},
+    ]);
+    expect(snapshot.edges.map((edge) => edge.directed).sort()).toEqual([
+      false,
+      true,
+    ]);
+    const legacy = importCsv({
+      nodesCsv: 'Id\na\nb',
+      edgesCsv: 'Id,Source,Target,Type,Directed\n1,a,b,KNOWS,FALSE',
+    });
+    expect(legacy.edges[0]).toMatchObject({ type: 'KNOWS', directed: false });
+    expect(legacy.edges[0]?.properties).toEqual({});
   });
 });

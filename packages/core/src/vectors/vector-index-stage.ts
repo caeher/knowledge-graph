@@ -3,7 +3,10 @@ import { defineStage, flattenStageInput } from '@knowledge-graph/pipeline';
 import type { StageDefinition, StageInputBag } from '@knowledge-graph/pipeline';
 
 import type { VectorIndexServiceDeps } from './vector-index-service.js';
-import { indexVectorItems } from './vector-index-service.js';
+import {
+  deleteStaleChunkVectors,
+  indexVectorItems,
+} from './vector-index-service.js';
 import type {
   VectorIndexItem,
   VectorIndexReport,
@@ -87,6 +90,13 @@ export function createVectorIndexStage(
       }
       const items = toItems(input, documentId);
       const report = await indexVectorItems(deps, items, ctx, undefined);
+      await deleteStaleChunkVectors(
+        deps,
+        report.collection,
+        documentId,
+        new Set(items.map((entry) => entry.id)),
+        ctx,
+      );
       return { vectorIndex: report };
     },
   });

@@ -56,6 +56,10 @@ export interface VectorCountQuery {
   readonly filter?: VectorFilter | undefined;
 }
 
+/**
+ * El orden es estable pero propio de cada motor, y el cursor es opaco. Borrar registros
+ * entre dos páginas puede hacer que se omitan otros: conviene reunirlos y borrar al final.
+ */
 export interface VectorListQuery {
   readonly filter?: VectorFilter | undefined;
   readonly cursor?: string | undefined;

@@ -54,6 +54,7 @@ export async function findShortestPath(
       nodeIds: frontier,
       direction: options.direction,
       edgeTypes: options.edgeTypes,
+      edgeFilter: options.edgeFilter,
       signal,
     });
     const next: string[] = [];

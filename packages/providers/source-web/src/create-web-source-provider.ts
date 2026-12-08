@@ -1,4 +1,5 @@
 import {
+  assertNotCancelled,
   KnowledgeGraphValidationError,
   mimeTypeFromPath,
   type ProcessingContext,
@@ -67,6 +68,7 @@ export function createWebSourceProvider(
     capabilities: ['batch', 'incremental', 'remote'],
 
     async *list(ctx: ProcessingContext): AsyncIterable<SourceListingEntry> {
+      assertNotCancelled(ctx);
       for await (const url of discoverUrls(options.discovery, {
         fetcher,
         signal: ctx.signal,
@@ -86,6 +88,7 @@ export function createWebSourceProvider(
       entry: SourceListingEntry,
       ctx: ProcessingContext,
     ): Promise<SourceDocumentPayload> {
+      assertNotCancelled(ctx);
       const { url } = decodeWebLocator(entry.locator);
       const response = await fetcher.fetch(
         { url, headers: WEB_REQUEST_HEADERS },

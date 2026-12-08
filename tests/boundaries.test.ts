@@ -116,3 +116,50 @@ describe('core and contracts import boundaries', () => {
     );
   });
 });
+
+describe('applications use the public API', () => {
+  const directory = path.join(root, 'packages', 'published');
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(
+    path.join(directory, 'package.json'),
+    JSON.stringify({
+      name: '@knowledge-graph/published',
+      exports: { '.': './dist/index.js', './testing': './dist/testing.js' },
+    }),
+  );
+  const internal = async (code: string, folder: string) =>
+    (
+      await eslint.lintText(code, {
+        filePath: path.join(root, folder, 'demo', 'index.ts'),
+      })
+    ).flatMap((result) =>
+      result.messages.filter(
+        (message) => message.ruleId === 'architecture/public-api',
+      ),
+    );
+
+  it.each(['apps', 'examples'])(
+    'rejects internal paths in %s',
+    async (folder) => {
+      for (const source of [
+        '@knowledge-graph/published/dist/index.js',
+        '@knowledge-graph/published/src/secret.js',
+        '@knowledge-graph/missing',
+        '../../packages/published/src/index.js',
+      ]) {
+        expect(await internal(`import '${source}';`, folder)).toHaveLength(1);
+        expect(
+          await internal(`void import('${source}');`, folder),
+        ).toHaveLength(1);
+      }
+      for (const source of [
+        '@knowledge-graph/published',
+        '@knowledge-graph/published/testing',
+        './local.js',
+        'react',
+      ]) {
+        expect(await internal(`import '${source}';`, folder)).toEqual([]);
+      }
+    },
+  );
+});

@@ -4,11 +4,7 @@ import type {
   LinkSuggestion,
 } from '../structural-types.js';
 
-import {
-  areAdjacent,
-  neighborSet,
-  undirectedAdjacency,
-} from './adjacency.js';
+import { areAdjacent, neighborSet, undirectedAdjacency } from './adjacency.js';
 
 const ALL_METHODS: readonly LinkPredictionMethod[] = [
   'common-neighbors',

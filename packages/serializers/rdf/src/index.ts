@@ -16,6 +16,7 @@ export {
   DEFAULT_GRAPH_IRI,
 } from './vocab.js';
 export { snapshotToQuads } from './graph-quads.js';
-export { turtleToQuads, quadsToTurtle } from './turtle.js';
-export { nquadsToQuads, quadsToNQuads } from './nquads.js';
+export { quadsToTurtle } from './turtle.js';
+export { quadsToNQuads } from './nquads.js';
+export { nquadsToQuads, turtleToQuads } from './parser.js';
 export type { RdfQuad } from './terms.js';

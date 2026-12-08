@@ -1,4 +1,5 @@
 import {
+  assertNotCancelled,
   decodeDocumentBytes,
   mimeTypeFromPath,
   type ProcessingContext,
@@ -65,6 +66,7 @@ export function createGithubSourceProvider(
     capabilities: ['batch', 'incremental', 'remote'],
 
     async *list(ctx: ProcessingContext): AsyncIterable<SourceListingEntry> {
+      assertNotCancelled(ctx);
       threads.clear();
       for await (const { path, sha, size } of api.listFiles(ctx)) {
         if (
@@ -94,6 +96,7 @@ export function createGithubSourceProvider(
       entry: SourceListingEntry,
       ctx: ProcessingContext,
     ): Promise<SourceDocumentPayload> {
+      assertNotCancelled(ctx);
       const locator = decodeGithubLocator(entry.locator);
       if (locator.kind === 'file') {
         const { path } = locator;

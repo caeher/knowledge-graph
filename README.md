@@ -25,8 +25,8 @@ en el repositorio.
 ## Organización
 
 `pnpm-workspace.yaml` descubre `packages/*`, los paquetes anidados en
-`packages/{providers,storage,layouts,adapters,integrations}/*`, `apps/*` y
-`examples/*`. Cada paquete debe tener un nombre único y declarar sus dependencias
+`packages/{providers,storage,layouts,adapters,integrations}/*`, `apps/*`,
+`examples/*`, `tests/*` y `benchmarks`. Cada paquete debe tener un nombre único y declarar sus dependencias
 internas con `workspace:*` en su propio `package.json`.
 
 Turborepo ejecuta `build`, `typecheck`, `lint` y `test` después de la misma tarea
@@ -121,4 +121,46 @@ hace fallar `pnpm lint`. Los alias personalizados de TypeScript y los nombres de
 módulo calculados no se resuelven: usar imports de workspace explícitos para las
 dependencias entre paquetes.
 
-La publicación en npm, las releases y el changelog quedan fuera de esta base.
+La regla `architecture/public-api` se aplica a `apps` y `examples`: solo pueden importar
+las rutas que cada paquete declara en `exports`.
+
+## Playground
+
+[`apps/playground`](apps/playground/README.md) permite crear, importar y explorar un grafo sin
+claves ni servicios: `pnpm build` y `pnpm --filter @knowledge-graph/playground dev`.
+
+## Publicación en npm
+
+Los comandos siguen el flujo de [react-tiptap-editor](https://github.com/caeher/react-tiptap-editor/blob/main/package.json),
+adaptado al monorepo. Se publican las librerías de `packages/` bajo `@knowledge-graph`;
+la raíz, el playground, ejemplos, benchmarks, pruebas e `integration-scenarios` siguen privados.
+Se necesita permiso de publicación en ese scope de npm.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm release:patch              # o release:minor / release:major
+pnpm pack:check                 # comprobaciones y simulación, sin publicar
+```
+
+`pnpm release` equivale a un incremento patch. También admite una versión estable
+explícita (`pnpm release 1.0.0`) y simulación (`pnpm release minor --dry-run`).
+Actualiza todos los paquetes públicos y `KNOWLEDGE_GRAPH_VERSION` en conjunto;
+conserva las dependencias `workspace:*`, que pnpm convierte al empaquetar.
+No crea commits, etiquetas ni changelog: revisar y registrar los cambios de versión
+antes de publicar, con la rama principal limpia y sincronizada.
+
+```sh
+npm login --registry https://registry.npmjs.org/
+pnpm publish:npm
+```
+
+`pack:check` y `publish:npm` ejecutan `pnpm check` (tipos, lint, pruebas y build).
+La publicación usa el registro oficial de npm y acceso público; pnpm omite paquetes
+privados y versiones ya publicadas. Las comprobaciones de Git permanecen activas
+al publicar. Resolver los conflictos de merge antes de instalar, versionar o validar.
+
+## Ejemplos, aceptación y rendimiento
+
+- [`examples`](examples/README.md): proyectos pequeños que solo usan la API pública.
+- [`tests/acceptance`](tests/acceptance/README.md): criterios de aceptación y lista de la API pública.
+- [`benchmarks`](benchmarks/README.md): mediciones reproducibles con `pnpm bench`.

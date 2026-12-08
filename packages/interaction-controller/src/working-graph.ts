@@ -25,7 +25,9 @@ export function emptyWorkingGraph(): WorkingGraph {
   };
 }
 
-export function workingGraphFromSnapshot(snapshot: GraphSnapshot): WorkingGraph {
+export function workingGraphFromSnapshot(
+  snapshot: GraphSnapshot,
+): WorkingGraph {
   return {
     metadata: snapshot.metadata,
     nodes: new Map(snapshot.nodes.map((node) => [node.id, node])),

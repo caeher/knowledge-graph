@@ -1,3 +1,4 @@
+import { assertNotCancelled } from '../assert-not-cancelled.js';
 import type {
   EmbeddingNormalization,
   EmbeddingVectorSpace,
@@ -5,12 +6,13 @@ import type {
 import type { ProcessingContext } from '../provider-context.js';
 import { sha256Hex } from '../llm/digest.js';
 import type { EmbeddingProvider } from './embedding-provider.js';
-import type {
-  EmbeddingEmbedInput,
-  EmbeddingEmbedOptions,
-  EmbeddingEmbedResult,
-  EmbeddingInputItem,
-  EmbeddingTextKind,
+import {
+  withEmbedSignal,
+  type EmbeddingEmbedInput,
+  type EmbeddingEmbedOptions,
+  type EmbeddingEmbedResult,
+  type EmbeddingInputItem,
+  type EmbeddingTextKind,
 } from './embedding-types.js';
 
 export interface CreateDeterministicEmbeddingProviderOptions {
@@ -93,10 +95,7 @@ export function createDeterministicEmbeddingProvider(
       ctx: ProcessingContext,
       embedOptions?: EmbeddingEmbedOptions | undefined,
     ): Promise<EmbeddingEmbedResult> {
-      void ctx;
-      if (embedOptions?.signal?.aborted === true) {
-        throw new Error('Embedding request cancelled.');
-      }
+      assertNotCancelled(withEmbedSignal(ctx, embedOptions));
       options.onEmbedCall?.(input.items);
       const vectors = await Promise.all(
         input.items.map((item) => vectorForText(item.text, item.kind, space)),

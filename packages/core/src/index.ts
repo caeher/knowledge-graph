@@ -1,4 +1,21 @@
 export { createKnowledgeGraph } from './create-knowledge-graph.js';
+export {
+  copyGraph,
+  copyVectors,
+  type CopyGraphCheckpoint,
+  type CopyGraphOptions,
+  type CopyGraphPhase,
+  type CopyGraphReport,
+  type CopyVectorsCheckpoint,
+  type CopyVectorsOptions,
+  type CopyVectorsReport,
+} from './consistency/copy-storage.js';
+export type {
+  GraphConsistencyOptions,
+  GraphRepairReport,
+  GraphVerifyReport,
+  SurplusVector,
+} from './consistency/repair-vectors.js';
 export { createExecutionId } from './execution-id.js';
 export type {
   GraphBuildOmittedReason,
@@ -31,6 +48,7 @@ export type {
   GraphIngestOptions,
   GraphIngestReport,
   GraphNodesFacade,
+  GraphRetrieveOptions,
   GraphSnapshotOptions,
   EntityMergeAuthorship,
   EntityMergeInput,
@@ -148,6 +166,7 @@ export {
   type RelationshipThresholdRule,
   type RelationshipWeightMode,
 } from './relationships/relationship-engine-types.js';
+export { toDocumentRange } from './graph-builder/document-range.js';
 export { deriveRelationshipVerificationStatus } from './relationships/relationship-verification.js';
 export {
   isProtectedProvenance,
@@ -164,3 +183,22 @@ export {
   type CommunityIdentityAssignment,
   type CommunityIdentityKind,
 } from './communities/community-identity.js';
+export {
+  ANALYTICS_METADATA_KEY,
+  type GraphAnalysisOptions,
+} from './analytics/run-graph-analysis.js';
+export { KNOWLEDGE_GRAPH_VERSION } from './version.js';
+export type {
+  GraphExtensions,
+  GraphValidator,
+  RemoveExtension,
+} from './extensions/graph-extensions.js';
+export type {
+  GraphBuildStreamBatch,
+  GraphBuildStreamOptions,
+  GraphBuildStreamReport,
+} from './graph-builder/run-graph-build-stream.js';
+export type {
+  GraphPartition,
+  GraphPartitionOptions,
+} from './partitions/iterate-graph-partitions.js';

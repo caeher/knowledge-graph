@@ -133,7 +133,9 @@ function createWorkItems(
   }
 }
 
-function readChunksFromStageOutput(output: unknown): readonly { readonly id: string; readonly text?: string }[] {
+function readChunksFromStageOutput(
+  output: unknown,
+): readonly { readonly id: string; readonly text?: string }[] {
   if (output === null || typeof output !== 'object') {
     return [];
   }
@@ -210,10 +212,7 @@ async function expandChunkWorkItems(
 ): Promise<WorkItem[]> {
   const expanded: WorkItem[] = [];
   for (const work of level) {
-    if (
-      work.progress.stage.scope !== 'chunk' ||
-      work.item?.kind === 'chunk'
-    ) {
+    if (work.progress.stage.scope !== 'chunk' || work.item?.kind === 'chunk') {
       expanded.push(work);
       continue;
     }

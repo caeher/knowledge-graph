@@ -7,13 +7,16 @@ import type {
 import type { JsonObject, JsonValue } from '@knowledge-graph/graph-model';
 
 import type { BuiltAnalyticsGraph } from './analytics-graph.js';
-import { betweennessCentrality, betweennessSamplingCentrality } from './algorithms/betweenness.js';
+import {
+  betweennessCentrality,
+  betweennessSamplingCentrality,
+} from './algorithms/betweenness.js';
 import { closenessCentrality } from './algorithms/closeness.js';
 import { degreeCentrality } from './algorithms/degree.js';
 import { eigenvectorCentrality } from './algorithms/eigenvector.js';
 import { pageRankCentrality } from './algorithms/pagerank.js';
 
-const DEFAULT_ALGORITHM_VERSION = '1';
+const DEFAULT_ALGORITHM_VERSION = '2';
 
 function optionsToParameters(
   options: AnalyticsAlgorithmOptions | undefined,
@@ -118,7 +121,7 @@ export function runAnalyticsMetric(
         graphFingerprint,
         algorithmVersion,
         metric,
-        betweennessCentrality(graph, options),
+        betweennessCentrality(graph),
       );
     case 'betweenness-sampling':
       return mapNodeValues(

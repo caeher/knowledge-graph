@@ -14,8 +14,8 @@ export function analyzeNeighborhoodFromGraph(
   }
   const radius = Math.max(0, hops);
   const adjacency = undirectedAdjacency(graph);
-  const neighbors = [...(adjacency.get(nodeId)?.keys() ?? [])].sort((left, right) =>
-    left.localeCompare(right),
+  const neighbors = [...(adjacency.get(nodeId)?.keys() ?? [])].sort(
+    (left, right) => left.localeCompare(right),
   );
 
   const reached = new Set<string>();
@@ -47,6 +47,8 @@ export function analyzeNeighborhoodFromGraph(
     neighbors,
     degree: neighbors.length,
     clustering: localClustering(graph, nodeId, adjacency),
-    reachedNodeIds: [...reached].sort((left, right) => left.localeCompare(right)),
+    reachedNodeIds: [...reached].sort((left, right) =>
+      left.localeCompare(right),
+    ),
   };
 }

@@ -52,13 +52,23 @@ export interface JsonLdTypeVocabulary {
   readonly edges?: Readonly<Record<string, string>>;
 }
 
+/** Un tipo puede llamarse como un miembro heredado, por ejemplo `constructor`. */
+function lookup(
+  vocabulary: Readonly<Record<string, string>> | undefined,
+  type: string,
+): string | undefined {
+  return vocabulary !== undefined && Object.hasOwn(vocabulary, type)
+    ? vocabulary[type]
+    : undefined;
+}
+
 export function resolveNodeTypeIri(
   type: string,
   vocabulary: JsonLdTypeVocabulary | undefined,
 ): string {
   return (
-    vocabulary?.nodes?.[type] ??
-    DEFAULT_NODE_TYPE_VOCABULARY[type] ??
+    lookup(vocabulary?.nodes, type) ??
+    lookup(DEFAULT_NODE_TYPE_VOCABULARY, type) ??
     `${KG_NS}nodeType/${encodeURIComponent(type)}`
   );
 }
@@ -68,8 +78,8 @@ export function resolveEdgeTypeIri(
   vocabulary: JsonLdTypeVocabulary | undefined,
 ): string {
   return (
-    vocabulary?.edges?.[type] ??
-    DEFAULT_EDGE_TYPE_VOCABULARY[type] ??
+    lookup(vocabulary?.edges, type) ??
+    lookup(DEFAULT_EDGE_TYPE_VOCABULARY, type) ??
     `${KG_NS}edgeType/${encodeURIComponent(type)}`
   );
 }

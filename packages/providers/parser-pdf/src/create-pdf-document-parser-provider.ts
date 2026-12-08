@@ -1,8 +1,9 @@
-import type {
-  DocumentParserProvider,
-  ParseDocumentInput,
-  ParseDocumentOptions,
-  ProcessingContext,
+import {
+  assertNotCancelled,
+  type DocumentParserProvider,
+  type ParseDocumentInput,
+  type ParseDocumentOptions,
+  type ProcessingContext,
 } from '@knowledge-graph/contracts';
 
 import type { PdfParserProviderOptions } from './parser-pdf-types.js';
@@ -96,6 +97,7 @@ export function createPdfDocumentParserProvider(
       ctx: ProcessingContext,
       _options?: ParseDocumentOptions | undefined,
     ) {
+      assertNotCancelled(ctx);
       void _options;
       return parsePdfDocument(input, config, ctx.signal);
     },

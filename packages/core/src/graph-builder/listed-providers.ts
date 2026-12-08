@@ -28,8 +28,8 @@ function hasMethod(provider: object, method: string): boolean {
 export function asParserProviders(
   providers: readonly Provider<'parser'>[],
 ): readonly DocumentParserProvider[] {
-  return providers.filter(
-    (provider): provider is DocumentParserProvider => hasMethod(provider, 'parse'),
+  return providers.filter((provider): provider is DocumentParserProvider =>
+    hasMethod(provider, 'parse'),
   );
 }
 
@@ -58,15 +58,15 @@ export function asKeywordProvider(
 export function asEntityProviders(
   providers: readonly Provider<'entity'>[],
 ): readonly EntityProvider[] {
-  return providers.filter(
-    (provider): provider is EntityProvider => hasMethod(provider, 'extract'),
+  return providers.filter((provider): provider is EntityProvider =>
+    hasMethod(provider, 'extract'),
   );
 }
 
 export function asRelationshipProviders(
   providers: readonly Provider<'relationship'>[],
 ): readonly RelationshipProvider[] {
-  return providers.filter(
-    (provider): provider is RelationshipProvider => hasMethod(provider, 'extract'),
+  return providers.filter((provider): provider is RelationshipProvider =>
+    hasMethod(provider, 'extract'),
   );
 }

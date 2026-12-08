@@ -41,3 +41,4 @@ export type {
   StageScope,
 } from './types.js';
 export { flattenStageInput } from './flatten-stage-input.js';
+export { batchStream, mapStream, type MapStreamOptions } from './map-stream.js';

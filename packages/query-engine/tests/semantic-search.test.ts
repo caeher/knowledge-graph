@@ -128,7 +128,10 @@ describe('fluent semantic search', () => {
     const first = await seedSemantic(`qe-sem-a-${crypto.randomUUID()}`);
     const second = await seedSemantic(`qe-sem-b-${crypto.randomUUID()}`);
     const query = 'grafo de conocimiento';
-    const left = await first.engine.query().semantic(query, { topK: 2 }).execute();
+    const left = await first.engine
+      .query()
+      .semantic(query, { topK: 2 })
+      .execute();
     const right = await second.engine
       .query()
       .semantic(query, { topK: 2 })
@@ -140,7 +143,9 @@ describe('fluent semantic search', () => {
   });
 
   it('con filtros selectivos devuelve topK o marca la búsqueda parcial', async () => {
-    const { engine } = await seedSemantic(`qe-sem-filter-${crypto.randomUUID()}`);
+    const { engine } = await seedSemantic(
+      `qe-sem-filter-${crypto.randomUUID()}`,
+    );
     const pushed = await engine
       .query()
       .semantic('grafo de conocimiento', { topK: 1, filter: FILTER_TYPE })
@@ -169,7 +174,9 @@ describe('fluent semantic search', () => {
   });
 
   it('explain muestra qué filtros se trasladaron al motor', async () => {
-    const { engine } = await seedSemantic(`qe-sem-explain-${crypto.randomUUID()}`);
+    const { engine } = await seedSemantic(
+      `qe-sem-explain-${crypto.randomUUID()}`,
+    );
     const explained = engine
       .query()
       .semantic('grafo', { filter: FILTER_TYPE, topK: 3 })
@@ -181,9 +188,10 @@ describe('fluent semantic search', () => {
       explained.plan.steps.some((step) => step.id === 'semantic-search'),
     ).toBe(true);
 
-    const limited = await seedSemantic(`qe-sem-explain-post-${crypto.randomUUID()}`, [
-      'exact-search',
-    ]);
+    const limited = await seedSemantic(
+      `qe-sem-explain-post-${crypto.randomUUID()}`,
+      ['exact-search'],
+    );
     const postExplain = limited.engine
       .query()
       .semantic('grafo', { filter: FILTER_TYPE })
@@ -193,7 +201,9 @@ describe('fluent semantic search', () => {
   });
 
   it('agrupa chunks por documento o entidad', async () => {
-    const { engine } = await seedSemantic(`qe-sem-group-${crypto.randomUUID()}`);
+    const { engine } = await seedSemantic(
+      `qe-sem-group-${crypto.randomUUID()}`,
+    );
     const grouped = await engine
       .query()
       .semantic('grafo de conocimiento', {

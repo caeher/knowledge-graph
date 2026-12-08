@@ -1,46 +1,56 @@
 import {
+  assertNotCancelled,
+  compareIds,
   KnowledgeGraphValidationError,
+  type GraphStorageProvider,
   type ProcessingContext,
+  type RetrievalCitation,
+  type RetrievalEntity,
+  type RetrievalHit,
+  type RetrievalProvider,
+  type RetrievalRelation,
+  type RetrievalRequest,
+  type RetrievalReranker,
+  type RetrievalResult,
+  type RetrievalWeights,
 } from '@knowledge-graph/contracts';
 import type { GraphEdge, GraphNode } from '@knowledge-graph/graph-model';
-import type { GraphQueryEngine } from '@knowledge-graph/query-engine';
+import {
+  createGraphQueryEngine,
+  createStorageGraphQuerySource,
+  createTextSearchIndex,
+  type TextSearchIndex,
+} from '@knowledge-graph/query-engine';
 
 import {
   assertWorkspaceAccess,
-  metadataToGraphFilter,
-  metadataToVectorFilter,
+  createAccessPolicy,
+  restrictSource,
 } from './access-filter.js';
-import { citationKey, citeNode } from './citations.js';
+import { citationKey, citeElement } from './citations.js';
 import {
   DEFAULT_RETRIEVAL_WEIGHTS,
   DEFAULT_RRF_K,
   fuseByReciprocalRank,
 } from './rrf.js';
 import {
+  entitiesMentionedIn,
+  isEntityNode,
   retrieveGraph,
   retrieveText,
   retrieveVector,
+  type RetrievalScope,
 } from './retrieve-sources.js';
-import type {
-  RetrievalCitation,
-  RetrievalEntity,
-  RetrievalHit,
-  RetrievalMode,
-  RetrievalProvider,
-  RetrievalRelation,
-  RetrievalRequest,
-  RetrievalReranker,
-  RetrievalResult,
-  RetrievalWeights,
-  SourceList,
-} from './retrieval-types.js';
-import { DEFAULT_TOKEN_BUDGET, packHits } from './token-budget.js';
+import type { SourceList } from './retrieval-types.js';
+import { DEFAULT_TOKEN_BUDGET, TokenBudget } from './token-budget.js';
 
 const DEFAULT_TOP_K = 8;
 const DEFAULT_GRAPH_DEPTH = 1;
+/** Parte del presupuesto que los chunks dejan libre para entidades y relaciones. */
+const STRUCTURE_SHARE = 0.25;
+const MAX_CACHED_INDEXES = 16;
 
 export interface CreateRetrievalProviderOptions {
-  readonly engine: GraphQueryEngine;
   readonly name?: string | undefined;
   readonly version?: string | undefined;
   readonly reranker?: RetrievalReranker | undefined;
@@ -50,129 +60,125 @@ export interface CreateRetrievalProviderOptions {
 
 function resolveWeights(
   request: RetrievalWeights | undefined,
-  defaults: RetrievalWeights,
+  defaults: RetrievalWeights | undefined,
 ): Required<RetrievalWeights> {
-  return {
-    vector:
-      request?.vector ?? defaults.vector ?? DEFAULT_RETRIEVAL_WEIGHTS.vector,
-    text: request?.text ?? defaults.text ?? DEFAULT_RETRIEVAL_WEIGHTS.text,
-    graph: request?.graph ?? defaults.graph ?? DEFAULT_RETRIEVAL_WEIGHTS.graph,
+  const pick = (source: keyof RetrievalWeights) =>
+    request?.[source] ??
+    defaults?.[source] ??
+    DEFAULT_RETRIEVAL_WEIGHTS[source] ??
+    1;
+  return { vector: pick('vector'), text: pick('text'), graph: pick('graph') };
+}
+
+function assertRequest(
+  request: RetrievalRequest,
+  topK: number,
+  depth: number,
+  tokenBudget: number,
+  weights: Required<RetrievalWeights>,
+): void {
+  const issues = [
+    ...(request.query.trim().length === 0
+      ? [{ path: 'query', reason: 'Expected a non-empty question.' }]
+      : []),
+    ...(Number.isInteger(topK) && topK > 0
+      ? []
+      : [{ path: 'topK', reason: 'Expected a positive integer.' }]),
+    ...(Number.isInteger(depth) && depth >= 0
+      ? []
+      : [
+          {
+            path: 'graphExpansionDepth',
+            reason: 'Expected a non-negative integer.',
+          },
+        ]),
+    ...(tokenBudget >= 0
+      ? []
+      : [{ path: 'tokenBudget', reason: 'Expected a non-negative number.' }]),
+    ...Object.entries(weights)
+      .filter(([, weight]) => !(Number.isFinite(weight) && (weight ?? 0) >= 0))
+      .map(([source]) => ({
+        path: `weights.${source}`,
+        reason: 'Expected a non-negative finite number.',
+      })),
+  ];
+  if (issues.length > 0) {
+    throw new KnowledgeGraphValidationError(issues);
+  }
+}
+
+/** Un índice de texto por espacio y filtro de acceso: nunca mezcla lo visible. */
+function createIndexCache() {
+  const byStorage = new WeakMap<
+    GraphStorageProvider,
+    Map<string, TextSearchIndex>
+  >();
+  return (request: RetrievalRequest): TextSearchIndex => {
+    const { storage } = request.sources;
+    const indexes =
+      byStorage.get(storage) ?? new Map<string, TextSearchIndex>();
+    byStorage.set(storage, indexes);
+    const key = JSON.stringify([
+      request.access.workspace,
+      Object.entries(request.access.metadata).sort(([a], [b]) =>
+        compareIds(a, b),
+      ),
+    ]);
+    const index = indexes.get(key) ?? createTextSearchIndex();
+    indexes.delete(key);
+    indexes.set(key, index);
+    if (indexes.size > MAX_CACHED_INDEXES) {
+      indexes.delete(indexes.keys().next().value!);
+    }
+    return index;
   };
 }
 
-function mergeNodes(lists: readonly SourceList[]): Map<string, GraphNode> {
-  const nodes = new Map<string, GraphNode>();
-  for (const list of lists) {
-    for (const [id, node] of list.nodes) {
-      nodes.set(id, node);
-    }
-  }
-  return nodes;
-}
-
-function mergeEdges(lists: readonly SourceList[]): GraphEdge[] {
-  const edges = new Map<string, GraphEdge>();
-  for (const list of lists) {
-    for (const edge of list.edges) {
-      edges.set(edge.id, edge);
-    }
-  }
-  return [...edges.values()];
-}
-
-function sourceListsForMode(
-  mode: RetrievalMode,
-  vector: SourceList,
-  text: SourceList,
-  graph: SourceList,
-): SourceList[] {
-  switch (mode) {
-    case 'vector':
-      return [vector];
-    case 'text':
-      return [text];
-    case 'graph':
-      return [graph];
-    case 'hybrid':
-      return [vector, text, graph];
-    default: {
-      const _exhaustive: never = mode;
-      return _exhaustive;
-    }
-  }
-}
-
-function toChunkHit(
-  node: GraphNode,
-  fusedScore: number,
-  rank: number,
-  sources: RetrievalHit['sources'],
-): RetrievalHit | undefined {
-  const citation = citeNode(node);
-  const text = node.content;
-  if (
-    node.type !== 'chunk' ||
-    citation === undefined ||
-    text === undefined ||
-    text.length === 0
-  ) {
-    return undefined;
-  }
-  return {
-    nodeId: node.id,
-    text,
-    fusedScore,
-    rank,
-    sources,
-    citation,
-    explanation: `Recuperado por ${sources.join(', ')} sin mezclar escalas (RRF).`,
-  };
-}
-
-function collectEvidence(
-  chunks: readonly RetrievalHit[],
-  entities: readonly GraphNode[],
-  relations: readonly GraphEdge[],
+function collectCitations(
+  elements: readonly (GraphNode | GraphEdge)[],
+  scope: RetrievalScope,
 ): RetrievalCitation[] {
   const unique = new Map<string, RetrievalCitation>();
-  for (const chunk of chunks) {
-    unique.set(citationKey(chunk.citation), chunk.citation);
-  }
-  for (const node of entities) {
-    const citation = citeNode(node);
+  for (const element of elements) {
+    const citation = citeElement(element, scope.policy);
     if (citation !== undefined) {
-      unique.set(citationKey(citation), citation);
-    }
-  }
-  for (const edge of relations) {
-    for (const item of edge.provenance) {
-      if (item.documentId === undefined || item.textRange === undefined) {
-        continue;
-      }
-      const citation: RetrievalCitation = {
-        documentId: item.documentId,
-        ...(item.chunkId === undefined ? {} : { chunkId: item.chunkId }),
-        textRange: { start: item.textRange.start, end: item.textRange.end },
-      };
       unique.set(citationKey(citation), citation);
     }
   }
   return [...unique.values()];
 }
 
-function isEntityNode(node: GraphNode): boolean {
-  return node.type !== 'chunk' && node.type !== 'document';
+async function loadNodes(
+  scope: RetrievalScope,
+  ids: readonly string[],
+): Promise<Map<string, GraphNode>> {
+  const { nodes } = await scope.engine.query().nodes({ ids }).execute();
+  return new Map(nodes.map((node) => [node.id, node]));
 }
 
 export function createRetrievalProvider(
-  options: CreateRetrievalProviderOptions,
+  options: CreateRetrievalProviderOptions = {},
 ): RetrievalProvider {
-  const engine = options.engine;
   const rrfK = options.rrfK ?? DEFAULT_RRF_K;
-  const defaultWeights = resolveWeights(
-    options.defaultWeights,
-    DEFAULT_RETRIEVAL_WEIGHTS,
-  );
+  const indexFor = createIndexCache();
+
+  async function createScope(
+    request: RetrievalRequest,
+    ctx: ProcessingContext,
+  ): Promise<RetrievalScope> {
+    const { storage, vectorStorage, embedding } = request.sources;
+    const source = createStorageGraphQuerySource({ storage, ctx });
+    const policy = await createAccessPolicy(source, request.access.metadata);
+    return {
+      policy,
+      engine: createGraphQueryEngine(restrictSource(source, policy), {
+        textIndex: indexFor(request),
+        ...(vectorStorage === undefined
+          ? {}
+          : { semantic: { storage: vectorStorage, embedding, ctx } }),
+      }),
+    };
+  }
 
   return {
     name: options.name ?? 'hybrid-retrieval',
@@ -180,126 +186,157 @@ export function createRetrievalProvider(
     kind: 'retrieval',
     execution: 'local',
     capabilities: [],
-    async retrieve(
-      request: RetrievalRequest,
-      ctx: ProcessingContext,
-    ): Promise<RetrievalResult> {
-      if (request.query.trim().length === 0) {
-        throw new KnowledgeGraphValidationError([
-          { path: 'query', reason: 'Expected a non-empty question.' },
-        ]);
-      }
-      assertWorkspaceAccess(request.access, ctx);
+    async retrieve(request, ctx): Promise<RetrievalResult> {
+      assertNotCancelled(ctx);
       const mode = request.mode ?? 'hybrid';
       const topK = request.topK ?? DEFAULT_TOP_K;
       const depth = request.graphExpansionDepth ?? DEFAULT_GRAPH_DEPTH;
       const tokenBudget = request.tokenBudget ?? DEFAULT_TOKEN_BUDGET;
-      const weights = resolveWeights(request.weights, defaultWeights);
-      const vectorFilter = metadataToVectorFilter(request.access.metadata);
-      const graphFilter = metadataToGraphFilter(request.access.metadata);
+      const weights = resolveWeights(request.weights, options.defaultWeights);
+      assertRequest(request, topK, depth, tokenBudget, weights);
+      assertWorkspaceAccess(request.access, ctx);
+      const scope = await createScope(request, ctx);
+      const { sources, query } = request;
 
+      const hybrid = mode === 'hybrid';
+      const canEmbed =
+        sources.vectorStorage !== undefined && sources.embedding !== undefined;
       const [vector, text, graph] = await Promise.all([
-        mode === 'text' || mode === 'graph'
-          ? Promise.resolve({
-              source: 'vector' as const,
-              hits: [],
-              nodes: new Map<string, GraphNode>(),
-              edges: [],
-            })
-          : retrieveVector(
-              engine,
-              request.query,
-              topK,
-              vectorFilter,
-              graphFilter,
-            ),
-        mode === 'vector' || mode === 'graph'
-          ? Promise.resolve({
-              source: 'text' as const,
-              hits: [],
-              nodes: new Map<string, GraphNode>(),
-              edges: [],
-            })
-          : retrieveText(engine, request.query, topK, graphFilter),
-        mode === 'vector' || mode === 'text'
-          ? Promise.resolve({
-              source: 'graph' as const,
-              hits: [],
-              nodes: new Map<string, GraphNode>(),
-              edges: [],
-            })
-          : retrieveGraph(engine, request.query, topK, depth, graphFilter),
+        mode === 'vector' || (hybrid && weights.vector! > 0 && canEmbed)
+          ? retrieveVector(scope, query, topK)
+          : undefined,
+        mode === 'text' || (hybrid && weights.text! > 0)
+          ? retrieveText(scope, query, topK)
+          : undefined,
+        mode === 'graph' || (hybrid && weights.graph! > 0)
+          ? retrieveGraph(scope, query, topK, depth)
+          : undefined,
       ]);
+      const fused = fuseByReciprocalRank(
+        [vector, text, graph].filter(
+          (list): list is SourceList => list !== undefined,
+        ),
+        hybrid ? weights : DEFAULT_RETRIEVAL_WEIGHTS,
+        rrfK,
+      );
 
-      const lists = sourceListsForMode(mode, vector, text, graph);
-      const fused = fuseByReciprocalRank(lists, weights, rrfK);
-      const nodes = mergeNodes(lists);
-      const edges = mergeEdges(lists);
-
-      const rawChunks: RetrievalHit[] = [];
-      for (const [index, candidate] of fused.entries()) {
-        const node = nodes.get(candidate.nodeId);
-        if (node === undefined) {
+      const chunkNodes = await loadNodes(
+        scope,
+        fused.map((candidate) => candidate.nodeId),
+      );
+      const candidates: RetrievalHit[] = [];
+      for (const { nodeId, fusedScore, sources: origins } of fused) {
+        const node = chunkNodes.get(nodeId);
+        const citation =
+          node === undefined ? undefined : citeElement(node, scope.policy);
+        if (citation === undefined || !node?.content) {
           continue;
         }
-        const hit = toChunkHit(
-          node,
-          candidate.fusedScore,
-          index + 1,
-          candidate.sources,
-        );
-        if (hit !== undefined) {
-          rawChunks.push(hit);
-        }
+        candidates.push({
+          nodeId,
+          text: node.content,
+          fusedScore,
+          rank: candidates.length + 1,
+          sources: origins,
+          citation,
+          explanation: `Recuperado por ${origins.join(', ')}.`,
+        });
       }
-
-      const ranked =
+      const ranked = (
         options.reranker === undefined
-          ? rawChunks
-          : await options.reranker.rerank(request.query, rawChunks, ctx);
-      const packed = packHits(ranked, tokenBudget);
-      const packedIds = new Set(packed.hits.map((hit) => hit.nodeId));
+          ? candidates
+          : await options.reranker.rerank(query, candidates, ctx)
+      )
+        .slice(0, topK)
+        .map((hit, index) => ({ ...hit, rank: index + 1 }));
 
-      const relatedIds = new Set(packedIds);
-      for (const edge of edges) {
-        if (packedIds.has(edge.source) || packedIds.has(edge.target)) {
-          relatedIds.add(edge.source);
-          relatedIds.add(edge.target);
+      const budget = new TokenBudget(tokenBudget);
+      const packed = new Set<RetrievalHit>();
+      const packChunks = (ceiling: number) => {
+        for (const hit of ranked) {
+          if (!packed.has(hit) && budget.tryTake(hit.text, ceiling)) {
+            packed.add(hit);
+          }
         }
+      };
+      packChunks(Math.floor(tokenBudget * (1 - STRUCTURE_SHARE)));
+      if (packed.size === 0) {
+        packChunks(tokenBudget);
       }
-      const entityNodes = [...relatedIds]
-        .map((id) => nodes.get(id))
-        .filter((node): node is GraphNode => node !== undefined)
-        .filter(isEntityNode);
-      const entities: RetrievalEntity[] = entityNodes.map((node) => ({
-        id: node.id,
-        type: node.type,
-        label: node.label,
-      }));
-      const entityIds = new Set(entityNodes.map((node) => node.id));
-      const relations: RetrievalRelation[] = edges
-        .filter(
-          (edge) =>
-            (packedIds.has(edge.source) || entityIds.has(edge.source)) &&
-            (packedIds.has(edge.target) || entityIds.has(edge.target)),
-        )
-        .map((edge) => ({
-          id: edge.id,
-          source: edge.source,
-          target: edge.target,
-          type: edge.type,
-        }));
 
+      const packedNodes = [...packed].flatMap(
+        (hit) => chunkNodes.get(hit.nodeId) ?? [],
+      );
+      const entityOrder = [
+        ...new Set([
+          ...(graph?.entityIds ?? []),
+          ...(await entitiesMentionedIn(scope, packedNodes)),
+        ]),
+      ];
+      const entityNodes = await loadNodes(scope, entityOrder);
+      const entities = entityOrder
+        .flatMap((id) => entityNodes.get(id) ?? [])
+        .filter(
+          (node) =>
+            isEntityNode(node) &&
+            budget.tryTake(`${node.label} (${node.type})`),
+        );
+
+      const endpoints = new Map(
+        [...entities, ...packedNodes].map((node) => [node.id, node.label]),
+      );
+      const relations =
+        endpoints.size === 0
+          ? []
+          : [
+              ...(
+                await scope.engine.extractSubgraph({
+                  nodeIds: [...endpoints.keys()],
+                })
+              ).edges,
+            ]
+              .sort(
+                (left, right) =>
+                  right.confidence - left.confidence ||
+                  right.weight - left.weight ||
+                  compareIds(left.id, right.id),
+              )
+              .filter((edge) =>
+                budget.tryTake(
+                  `${endpoints.get(edge.source)!} ${edge.type} ${endpoints.get(edge.target)!}`,
+                ),
+              );
+      packChunks(tokenBudget);
+
+      const chunks = ranked.filter((hit) => packed.has(hit));
       return {
-        chunks: packed.hits,
-        entities,
-        relations,
-        evidence: collectEvidence(packed.hits, entityNodes, edges),
-        tokenCount: packed.tokenCount,
-        ...(mode === 'hybrid'
+        chunks,
+        entities: entities.map(({ id, type, label }): RetrievalEntity => ({
+          id,
+          type,
+          label,
+        })),
+        relations: relations.map(
+          ({ id, source, target, type }): RetrievalRelation => ({
+            id,
+            source,
+            target,
+            type,
+          }),
+        ),
+        evidence: collectCitations(
+          [
+            ...chunks.flatMap((hit) => chunkNodes.get(hit.nodeId) ?? []),
+            ...entities,
+            ...relations,
+          ],
+          scope,
+        ),
+        tokenCount: budget.used,
+        ...(hybrid
           ? {
               fusion: {
-                method: 'reciprocal-rank-fusion',
+                method: 'reciprocal-rank-fusion' as const,
                 k: rrfK,
                 weights,
               },
