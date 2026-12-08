@@ -9,3 +9,5 @@ test-results/
 playwright-report/
 .tooling-fixtures/
 docs/storage-capabilities.md
+benchmarks/RESULTS.md
+benchmarks/results/

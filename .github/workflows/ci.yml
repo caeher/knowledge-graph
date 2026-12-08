@@ -41,3 +41,17 @@ jobs:
         run: pnpm --filter @knowledge-graph/playground exec playwright install --with-deps chromium
       - if: matrix.os == 'ubuntu-latest'
         run: pnpm turbo run test:e2e
+
+  benchmarks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter=@knowledge-graph/benchmarks
+      # Solo el tamaño menor, frente a benchmarks/results/baseline.json.
+      - run: pnpm --filter @knowledge-graph/benchmarks bench:ci

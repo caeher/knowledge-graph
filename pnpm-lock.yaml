@@ -226,6 +226,104 @@ importers:
         specifier: ^4.0.14
         version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
 
+  benchmarks:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../packages/contracts
+      '@knowledge-graph/core':
+        specifier: workspace:*
+        version: link:../packages/core
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../packages/graph-model
+      '@knowledge-graph/layout-basic':
+        specifier: workspace:*
+        version: link:../packages/layouts/basic
+      '@knowledge-graph/layout-d3-force':
+        specifier: workspace:*
+        version: link:../packages/layouts/d3-force
+      '@knowledge-graph/layout-force-atlas2':
+        specifier: workspace:*
+        version: link:../packages/layouts/force-atlas2
+      '@knowledge-graph/layout-fruchterman-reingold':
+        specifier: workspace:*
+        version: link:../packages/layouts/fruchterman-reingold
+      '@knowledge-graph/provider-analytics':
+        specifier: workspace:*
+        version: link:../packages/providers/analytics
+      '@knowledge-graph/provider-communities':
+        specifier: workspace:*
+        version: link:../packages/providers/communities
+      '@knowledge-graph/provider-entities':
+        specifier: workspace:*
+        version: link:../packages/providers/entities
+      '@knowledge-graph/storage-chroma':
+        specifier: workspace:*
+        version: link:../packages/storage/chroma
+      '@knowledge-graph/storage-memory':
+        specifier: workspace:*
+        version: link:../packages/storage/memory
+      '@knowledge-graph/storage-neo4j':
+        specifier: workspace:*
+        version: link:../packages/storage/neo4j
+      '@knowledge-graph/storage-pgvector':
+        specifier: workspace:*
+        version: link:../packages/storage/pgvector
+      '@knowledge-graph/storage-postgres':
+        specifier: workspace:*
+        version: link:../packages/storage/postgres
+      '@knowledge-graph/storage-qdrant':
+        specifier: workspace:*
+        version: link:../packages/storage/qdrant
+      '@knowledge-graph/storage-sqlite':
+        specifier: workspace:*
+        version: link:../packages/storage/sqlite
+      '@testcontainers/neo4j':
+        specifier: ^11.10.0
+        version: 11.14.0(bare-buffer@3.7.4)
+      '@testcontainers/postgresql':
+        specifier: ^11.10.0
+        version: 11.14.0(bare-buffer@3.7.4)
+      testcontainers:
+        specifier: ^11.10.0
+        version: 11.14.0(bare-buffer@3.7.4)
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.0
+        version: 22.20.7
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+
+  examples/code-analysis:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@knowledge-graph/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@knowledge-graph/provider-analytics':
+        specifier: workspace:*
+        version: link:../../packages/providers/analytics
+      '@knowledge-graph/provider-tree-sitter':
+        specifier: workspace:*
+        version: link:../../packages/providers/tree-sitter
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.0
+        version: 22.20.7
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+
   examples/custom-vector-storage:
     dependencies:
       '@knowledge-graph/contracts':
@@ -241,6 +339,106 @@ importers:
       vitest:
         specifier: ^4.0.14
         version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+
+  examples/graphrag:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@knowledge-graph/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@knowledge-graph/provider-chunking':
+        specifier: workspace:*
+        version: link:../../packages/providers/chunking
+      '@knowledge-graph/provider-entities':
+        specifier: workspace:*
+        version: link:../../packages/providers/entities
+      '@knowledge-graph/provider-parser-markdown':
+        specifier: workspace:*
+        version: link:../../packages/providers/parser-markdown
+      '@knowledge-graph/provider-retrieval':
+        specifier: workspace:*
+        version: link:../../packages/providers/retrieval
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.0
+        version: 22.20.7
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+
+  examples/incremental-sync:
+    dependencies:
+      '@knowledge-graph/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@knowledge-graph/provider-entities':
+        specifier: workspace:*
+        version: link:../../packages/providers/entities
+      '@knowledge-graph/provider-parser-markdown':
+        specifier: workspace:*
+        version: link:../../packages/providers/parser-markdown
+      '@knowledge-graph/provider-source-filesystem':
+        specifier: workspace:*
+        version: link:../../packages/providers/source-filesystem
+      '@knowledge-graph/storage-sqlite':
+        specifier: workspace:*
+        version: link:../../packages/storage/sqlite
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.0
+        version: 22.20.7
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+
+  examples/manual-graph:
+    dependencies:
+      '@knowledge-graph/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.0
+        version: 22.20.7
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+
+  examples/obsidian-notes:
+    dependencies:
+      '@knowledge-graph/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@knowledge-graph/provider-parser-markdown':
+        specifier: workspace:*
+        version: link:../../packages/providers/parser-markdown
+      '@knowledge-graph/provider-relationships':
+        specifier: workspace:*
+        version: link:../../packages/providers/relationships
+      '@knowledge-graph/provider-source-filesystem':
+        specifier: workspace:*
+        version: link:../../packages/providers/source-filesystem
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.0
+        version: 22.20.7
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
 
   examples/plugin-glossary:
     dependencies:
@@ -288,6 +486,46 @@ importers:
       vitest:
         specifier: ^4.0.14
         version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+
+  examples/vector-databases:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@knowledge-graph/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@knowledge-graph/provider-parser-markdown':
+        specifier: workspace:*
+        version: link:../../packages/providers/parser-markdown
+      '@knowledge-graph/storage-chroma':
+        specifier: workspace:*
+        version: link:../../packages/storage/chroma
+      '@knowledge-graph/storage-memory':
+        specifier: workspace:*
+        version: link:../../packages/storage/memory
+      '@knowledge-graph/storage-pgvector':
+        specifier: workspace:*
+        version: link:../../packages/storage/pgvector
+      '@knowledge-graph/storage-qdrant':
+        specifier: workspace:*
+        version: link:../../packages/storage/qdrant
+    devDependencies:
+      '@testcontainers/postgresql':
+        specifier: ^11.10.0
+        version: 11.14.0(bare-buffer@3.7.4)
+      '@types/node':
+        specifier: ^22.19.0
+        version: 22.20.7
+      testcontainers:
+        specifier: ^11.10.0
+        version: 11.14.0(bare-buffer@3.7.4)
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
 
   packages/adapters/core:
     dependencies:
@@ -2004,6 +2242,244 @@ importers:
       webpack:
         specifier: ^5.0.0
         version: 5.113.0
+
+  tests/acceptance:
+    dependencies:
+      '@knowledge-graph/adapter-core':
+        specifier: workspace:*
+        version: link:../../packages/adapters/core
+      '@knowledge-graph/adapter-cytoscape':
+        specifier: workspace:*
+        version: link:../../packages/adapters/cytoscape
+      '@knowledge-graph/adapter-d3':
+        specifier: workspace:*
+        version: link:../../packages/adapters/d3
+      '@knowledge-graph/adapter-force-graph':
+        specifier: workspace:*
+        version: link:../../packages/adapters/force-graph
+      '@knowledge-graph/adapter-graphology':
+        specifier: workspace:*
+        version: link:../../packages/adapters/graphology
+      '@knowledge-graph/adapter-react-flow':
+        specifier: workspace:*
+        version: link:../../packages/adapters/react-flow
+      '@knowledge-graph/adapter-sigma':
+        specifier: workspace:*
+        version: link:../../packages/adapters/sigma
+      '@knowledge-graph/adapter-three':
+        specifier: workspace:*
+        version: link:../../packages/adapters/three
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@knowledge-graph/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@knowledge-graph/event-system':
+        specifier: workspace:*
+        version: link:../../packages/event-system
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../../packages/graph-model
+      '@knowledge-graph/graph-view':
+        specifier: workspace:*
+        version: link:../../packages/graph-view
+      '@knowledge-graph/integration-angular':
+        specifier: workspace:*
+        version: link:../../packages/integrations/angular
+      '@knowledge-graph/integration-react':
+        specifier: workspace:*
+        version: link:../../packages/integrations/react
+      '@knowledge-graph/integration-svelte':
+        specifier: workspace:*
+        version: link:../../packages/integrations/svelte
+      '@knowledge-graph/integration-vue':
+        specifier: workspace:*
+        version: link:../../packages/integrations/vue
+      '@knowledge-graph/interaction-controller':
+        specifier: workspace:*
+        version: link:../../packages/interaction-controller
+      '@knowledge-graph/layout-basic':
+        specifier: workspace:*
+        version: link:../../packages/layouts/basic
+      '@knowledge-graph/layout-d3-force':
+        specifier: workspace:*
+        version: link:../../packages/layouts/d3-force
+      '@knowledge-graph/layout-force-atlas2':
+        specifier: workspace:*
+        version: link:../../packages/layouts/force-atlas2
+      '@knowledge-graph/layout-force-core':
+        specifier: workspace:*
+        version: link:../../packages/layouts/force-core
+      '@knowledge-graph/layout-fruchterman-reingold':
+        specifier: workspace:*
+        version: link:../../packages/layouts/fruchterman-reingold
+      '@knowledge-graph/memory-engine':
+        specifier: workspace:*
+        version: link:../../packages/memory-engine
+      '@knowledge-graph/pipeline':
+        specifier: workspace:*
+        version: link:../../packages/pipeline
+      '@knowledge-graph/plugin-system':
+        specifier: workspace:*
+        version: link:../../packages/plugin-system
+      '@knowledge-graph/provider-analytics':
+        specifier: workspace:*
+        version: link:../../packages/providers/analytics
+      '@knowledge-graph/provider-anthropic':
+        specifier: workspace:*
+        version: link:../../packages/providers/anthropic
+      '@knowledge-graph/provider-chunking':
+        specifier: workspace:*
+        version: link:../../packages/providers/chunking
+      '@knowledge-graph/provider-communities':
+        specifier: workspace:*
+        version: link:../../packages/providers/communities
+      '@knowledge-graph/provider-entities':
+        specifier: workspace:*
+        version: link:../../packages/providers/entities
+      '@knowledge-graph/provider-entity-resolution':
+        specifier: workspace:*
+        version: link:../../packages/providers/entity-resolution
+      '@knowledge-graph/provider-gemini':
+        specifier: workspace:*
+        version: link:../../packages/providers/gemini
+      '@knowledge-graph/provider-http':
+        specifier: workspace:*
+        version: link:../../packages/providers/http
+      '@knowledge-graph/provider-keywords':
+        specifier: workspace:*
+        version: link:../../packages/providers/keywords
+      '@knowledge-graph/provider-ollama':
+        specifier: workspace:*
+        version: link:../../packages/providers/ollama
+      '@knowledge-graph/provider-openai':
+        specifier: workspace:*
+        version: link:../../packages/providers/openai
+      '@knowledge-graph/provider-parser-docx':
+        specifier: workspace:*
+        version: link:../../packages/providers/parser-docx
+      '@knowledge-graph/provider-parser-html':
+        specifier: workspace:*
+        version: link:../../packages/providers/parser-html
+      '@knowledge-graph/provider-parser-markdown':
+        specifier: workspace:*
+        version: link:../../packages/providers/parser-markdown
+      '@knowledge-graph/provider-parser-pdf':
+        specifier: workspace:*
+        version: link:../../packages/providers/parser-pdf
+      '@knowledge-graph/provider-relationships':
+        specifier: workspace:*
+        version: link:../../packages/providers/relationships
+      '@knowledge-graph/provider-retrieval':
+        specifier: workspace:*
+        version: link:../../packages/providers/retrieval
+      '@knowledge-graph/provider-similarity':
+        specifier: workspace:*
+        version: link:../../packages/providers/similarity
+      '@knowledge-graph/provider-source-filesystem':
+        specifier: workspace:*
+        version: link:../../packages/providers/source-filesystem
+      '@knowledge-graph/provider-source-github':
+        specifier: workspace:*
+        version: link:../../packages/providers/source-github
+      '@knowledge-graph/provider-source-web':
+        specifier: workspace:*
+        version: link:../../packages/providers/source-web
+      '@knowledge-graph/provider-transformers':
+        specifier: workspace:*
+        version: link:../../packages/providers/transformers
+      '@knowledge-graph/provider-tree-sitter':
+        specifier: workspace:*
+        version: link:../../packages/providers/tree-sitter
+      '@knowledge-graph/query-engine':
+        specifier: workspace:*
+        version: link:../../packages/query-engine
+      '@knowledge-graph/serializer-csv':
+        specifier: workspace:*
+        version: link:../../packages/serializers/csv
+      '@knowledge-graph/serializer-gexf':
+        specifier: workspace:*
+        version: link:../../packages/serializers/gexf
+      '@knowledge-graph/serializer-graphml':
+        specifier: workspace:*
+        version: link:../../packages/serializers/graphml
+      '@knowledge-graph/serializer-graphson':
+        specifier: workspace:*
+        version: link:../../packages/serializers/graphson
+      '@knowledge-graph/serializer-json-ld':
+        specifier: workspace:*
+        version: link:../../packages/serializers/json-ld
+      '@knowledge-graph/serializer-rdf':
+        specifier: workspace:*
+        version: link:../../packages/serializers/rdf
+      '@knowledge-graph/storage-chroma':
+        specifier: workspace:*
+        version: link:../../packages/storage/chroma
+      '@knowledge-graph/storage-memory':
+        specifier: workspace:*
+        version: link:../../packages/storage/memory
+      '@knowledge-graph/storage-neo4j':
+        specifier: workspace:*
+        version: link:../../packages/storage/neo4j
+      '@knowledge-graph/storage-pgvector':
+        specifier: workspace:*
+        version: link:../../packages/storage/pgvector
+      '@knowledge-graph/storage-postgres':
+        specifier: workspace:*
+        version: link:../../packages/storage/postgres
+      '@knowledge-graph/storage-qdrant':
+        specifier: workspace:*
+        version: link:../../packages/storage/qdrant
+      '@knowledge-graph/storage-redis':
+        specifier: workspace:*
+        version: link:../../packages/storage/redis
+      '@knowledge-graph/storage-sqlite':
+        specifier: workspace:*
+        version: link:../../packages/storage/sqlite
+      '@knowledge-graph/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@knowledge-graph/workers':
+        specifier: workspace:*
+        version: link:../../packages/workers
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.0
+        version: 22.20.7
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      '@xyflow/react':
+        specifier: ^13.0.3
+        version: 13.0.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      cytoscape:
+        specifier: ^3.33.0
+        version: 3.35.0
+      d3-drag:
+        specifier: ^3.0.0
+        version: 3.0.1
+      d3-selection:
+        specifier: ^3.0.0
+        version: 3.0.1
+      d3-zoom:
+        specifier: ^3.0.0
+        version: 3.0.1
+      jsdom:
+        specifier: 31.0.1
+        version: 31.0.1(@noble/hashes@2.5.0)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
 
   tests/compat:
     dependencies:
