@@ -27,7 +27,11 @@ export function createGraphQueryFacade(
     'vector-storage',
   );
   return createFluentGraphQuery(
-    createStorageGraphQuerySource({ storage, ctx }),
+    createStorageGraphQuerySource({
+      storage,
+      ctx,
+      maxElements: graph.limits.maxGraphElements,
+    }),
     {},
     {
       textIndex,

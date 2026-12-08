@@ -7,6 +7,7 @@ import {
   type DetectedCommunity,
   type GraphStoragePage,
   type GraphStorageProvider,
+  type KnowledgeGraphLimits,
   type LlmProvider,
   type ProcessingContext,
 } from '@knowledge-graph/contracts';
@@ -21,6 +22,7 @@ import {
   type JsonValue,
 } from '@knowledge-graph/graph-model';
 
+import { loadWholeGraph } from '../load-whole-graph.js';
 import type { GraphEventBuffer } from '../manual-graph/graph-event-buffer.js';
 import type { ProviderRegistry } from '../provider-registry-types.js';
 import {
@@ -43,6 +45,7 @@ export interface DetectCommunitiesDeps {
   readonly events: EventBus;
   readonly eventBuffer: GraphEventBuffer | undefined;
   readonly registry: ProviderRegistry;
+  readonly limits: KnowledgeGraphLimits;
   readonly createContext: () => ProcessingContext;
 }
 
@@ -200,11 +203,11 @@ export async function runDetectCommunities(
   options?: CommunityDetectionOptions,
 ): Promise<CommunityDetectionResult> {
   const ctx = deps.createContext();
-  const nodes = await listAll((cursor) =>
-    deps.storage.listNodes({ limit: LIST_PAGE_SIZE, cursor }, ctx),
-  );
-  const edges = await listAll((cursor) =>
-    deps.storage.listEdges({ limit: LIST_PAGE_SIZE, cursor }, ctx),
+  const { nodes, edges } = await loadWholeGraph(
+    deps.storage,
+    ctx,
+    'graph.detectCommunities()',
+    deps.limits.maxGraphElements,
   );
 
   const result = await deps.community.detect(

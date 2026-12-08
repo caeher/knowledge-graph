@@ -40,6 +40,7 @@ import { createGraphBuildKeywordStage } from './stages/keyword-stage.js';
 import { createGraphBuildParseStage } from './stages/parse-stage.js';
 import {
   createGraphBuildPersistStage,
+  type GraphBuildCommit,
   type GraphBuildPersistResultRef,
 } from './stages/persist-stage.js';
 import type { LoadedIngestDocument } from './load-ingested-documents.js';
@@ -61,6 +62,7 @@ export interface CreateBuildStagesOptions {
   readonly extensions: GraphExtensionState;
   readonly vectorIndexDeps: VectorIndexServiceDeps;
   readonly persistResultRef?: GraphBuildPersistResultRef | undefined;
+  readonly commit?: GraphBuildCommit | undefined;
 }
 
 const CORPUS_RELATIONSHIPS_STAGE = 'corpus-relationships';
@@ -101,6 +103,8 @@ export interface BuildPipelinePlan {
   readonly stages: readonly AnyStageDefinition[];
   readonly omittedStages: readonly GraphBuildOmittedStage[];
   readonly cache: CacheProvider | undefined;
+  /** Etapas cuyo resultado depende de ver todos los documentos a la vez. */
+  readonly crossDocumentStages: readonly string[];
 }
 
 function omit(
@@ -282,6 +286,7 @@ export function createBuildStages(
         orphanNodes: options.orphanNodes,
         engine: options.relationshipEngine,
         indexesChunks: embeddings.length > 0,
+        commit: options.commit,
         ...(options.persistResultRef === undefined
           ? {}
           : { resultRef: options.persistResultRef }),
@@ -297,5 +302,13 @@ export function createBuildStages(
     );
   }
 
-  return { stages, omittedStages: omitted, cache };
+  return {
+    stages,
+    omittedStages: omitted,
+    cache,
+    crossDocumentStages: [
+      ...(corpusRelationships.length === 0 ? [] : [CORPUS_RELATIONSHIPS_STAGE]),
+      ...added.filter(({ scope }) => scope === 'global').map(({ id }) => id),
+    ],
+  };
 }

@@ -17,3 +17,6 @@ export const ORPHAN_NODE_METADATA_KEY = 'orphan';
 export const INGEST_TYPE_METADATA_KEY = 'ingestType';
 
 export const INLINE_DOCUMENT_URI_PREFIX = 'kg://documents/';
+
+/** Configuración y contenido con los que `buildStream()` terminó el documento. */
+export const STREAM_BUILD_METADATA_KEY = 'streamBuild';

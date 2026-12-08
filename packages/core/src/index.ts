@@ -193,3 +193,12 @@ export type {
   GraphValidator,
   RemoveExtension,
 } from './extensions/graph-extensions.js';
+export type {
+  GraphBuildStreamBatch,
+  GraphBuildStreamOptions,
+  GraphBuildStreamReport,
+} from './graph-builder/run-graph-build-stream.js';
+export type {
+  GraphPartition,
+  GraphPartitionOptions,
+} from './partitions/iterate-graph-partitions.js';

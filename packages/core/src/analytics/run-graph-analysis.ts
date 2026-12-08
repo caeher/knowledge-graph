@@ -7,16 +7,12 @@ import type {
   KnowledgeGraphLimits,
   ProcessingContext,
 } from '@knowledge-graph/contracts';
-import type {
-  GraphEdge,
-  GraphNode,
-  JsonObject,
-} from '@knowledge-graph/graph-model';
+import type { GraphNode, JsonObject } from '@knowledge-graph/graph-model';
+
+import { loadWholeGraph } from '../load-whole-graph.js';
 
 /** Clave de `metadata` con las métricas, fuera de `properties`. */
 export const ANALYTICS_METADATA_KEY = 'analytics';
-
-const LIST_PAGE_SIZE = 512;
 
 export interface GraphAnalysisOptions {
   readonly metrics: readonly AnalyticsMetricRequest[];
@@ -57,20 +53,12 @@ export async function runGraphAnalysis(
   options: GraphAnalysisOptions,
 ): Promise<AnalyticsRunResult> {
   const { storage, ctx } = deps;
-  const nodes: GraphNode[] = [];
-  for await (const node of storage.iterateNodes(
-    { limit: LIST_PAGE_SIZE },
+  const { nodes, edges } = await loadWholeGraph(
+    storage,
     ctx,
-  )) {
-    nodes.push(node);
-  }
-  const edges: GraphEdge[] = [];
-  for await (const edge of storage.iterateEdges(
-    { limit: LIST_PAGE_SIZE },
-    ctx,
-  )) {
-    edges.push(edge);
-  }
+    'graph.analyze()',
+    deps.limits.maxGraphElements,
+  );
   const result = await deps.analytics.run(
     { nodes, edges, metrics: options.metrics },
     ctx,

@@ -121,6 +121,15 @@ function completedDocumentIds(
     .sort(compareIds);
 }
 
+/**
+ * Envuelve la escritura: decide cuándo ocurre y cómo se busca la evidencia anterior.
+ * `write` recibe la estrategia de búsqueda de {@link ReconcileGraphOptions.lookup}.
+ */
+export type GraphBuildCommit = (
+  documentIds: readonly string[],
+  write: (lookup: 'scan' | 'desired') => Promise<ReconcileGraphReport>,
+) => Promise<ReconcileGraphReport>;
+
 export interface GraphBuildPersistResultRef {
   current: ReconcileGraphReport | undefined;
 }
@@ -143,6 +152,7 @@ export function createGraphBuildPersistStage(options: {
   readonly orphanNodes: OrphanNodePolicy;
   readonly engine?: RelationshipEngineConfig | undefined;
   readonly indexesChunks?: boolean | undefined;
+  readonly commit?: GraphBuildCommit | undefined;
   readonly resultRef?: GraphBuildPersistResultRef | undefined;
 }): StageDefinition<GraphBuildPersistStageInput, GraphBuildPersistStageOutput> {
   const byId = new Map(
@@ -229,29 +239,37 @@ export function createGraphBuildPersistStage(options: {
         options.engine,
       );
       options.validate(extracted.nodes, extracted.edges);
-      const identity = readEntityIdentityFromMetadata(
-        await options.storage.getGraphMetadata(ctx),
-      );
-      const result = await reconcileGraph(
-        {
-          storage: options.storage,
-          events: options.events,
-          limits: options.limits,
-          ctx,
-        },
-        await applyEntityRedirects(extracted, identity, options.engine),
-        {
-          documentIds: new Set([...ids, ...options.removedDocumentIds]),
-          orphanNodes: options.orphanNodes,
-          engine: options.engine,
-          indexesChunks: options.indexesChunks,
-          curatedNodeIds: new Set(
-            [...identity.redirects.keys()].map((id) =>
-              resolveRedirectChain(identity.redirects, id),
+      const write = async (
+        lookup: 'scan' | 'desired',
+      ): Promise<ReconcileGraphReport> => {
+        const identity = readEntityIdentityFromMetadata(
+          await options.storage.getGraphMetadata(ctx),
+        );
+        return reconcileGraph(
+          {
+            storage: options.storage,
+            events: options.events,
+            limits: options.limits,
+            ctx,
+          },
+          await applyEntityRedirects(extracted, identity, options.engine),
+          {
+            documentIds: new Set([...ids, ...options.removedDocumentIds]),
+            orphanNodes: options.orphanNodes,
+            engine: options.engine,
+            indexesChunks: options.indexesChunks,
+            lookup,
+            curatedNodeIds: new Set(
+              [...identity.redirects.keys()].map((id) =>
+                resolveRedirectChain(identity.redirects, id),
+              ),
             ),
-          ),
-        },
-      );
+          },
+        );
+      };
+      const result = await (options.commit === undefined
+        ? write('scan')
+        : options.commit(ids, write));
       if (options.resultRef !== undefined) {
         options.resultRef.current = result;
       }

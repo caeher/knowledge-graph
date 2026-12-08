@@ -1,3 +1,4 @@
+import { assertGraphSizeWithinLimit } from '@knowledge-graph/contracts';
 import type { GraphNode } from '@knowledge-graph/graph-model';
 
 import { assertNotCancelled } from './assert-not-cancelled.js';
@@ -21,6 +22,11 @@ export async function listAllSourceNodes(
       limit: PAGE,
     });
     nodes.push(...page.items);
+    assertGraphSizeWithinLimit(
+      'This graph query',
+      nodes.length,
+      source.maxElements ?? Number.POSITIVE_INFINITY,
+    );
     cursor = page.nextCursor;
   } while (cursor !== undefined);
   return nodes;

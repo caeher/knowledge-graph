@@ -14,6 +14,8 @@ import type { Community, GraphNode } from '@knowledge-graph/graph-model';
  */
 export interface GraphQuerySource {
   readonly signal: AbortSignal;
+  /** Tope de nodos más aristas que una consulta puede cargar; sin él no se comprueba. */
+  readonly maxElements?: number | undefined;
   getNeighbors(
     query: GraphStorageNeighborsQuery,
   ): Promise<GraphStorageNeighborsResult>;

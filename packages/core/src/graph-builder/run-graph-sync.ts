@@ -19,7 +19,11 @@ import {
   type GraphIngestServiceDeps,
 } from '../ingest/run-graph-ingest.js';
 import type { ProviderRegistry } from '../provider-registry-types.js';
-import { REMOVED_DOCUMENT_STATUS } from './ingest-document-keys.js';
+import { omitKeys } from './element-evidence.js';
+import {
+  INGEST_BODY_METADATA_KEY,
+  REMOVED_DOCUMENT_STATUS,
+} from './ingest-document-keys.js';
 import { resolveOrphanNodePolicy } from './orphan-node-policy.js';
 import { retireDocumentEvidence } from './retire-document-evidence.js';
 import type { VectorIndexServiceDeps } from '../vectors/vector-index-service.js';
@@ -125,7 +129,11 @@ async function listStoredDocuments(
     for (const item of page.items) {
       const provider = item.properties['sourceProvider'];
       if (provider === sourceName) {
-        records.push(item);
+        // Basta la ficha: los textos de todo el corpus no caben en memoria.
+        records.push({
+          ...item,
+          metadata: omitKeys(item.metadata, [INGEST_BODY_METADATA_KEY]),
+        });
       }
     }
     cursor = page.nextCursor;
@@ -191,6 +199,10 @@ async function markRemoved(
       : {}),
   };
   if (!dryRun && !isRemoved(record)) {
+    const [full] = await deps.storage.getDocumentMetadata(
+      [record.documentId],
+      ctx,
+    );
     await deps.storage.upsertDocumentMetadata(
       [
         {
@@ -207,7 +219,7 @@ async function markRemoved(
             : { checksum: record.checksum }),
           properties: record.properties,
           metadata: {
-            ...record.metadata,
+            ...(full ?? record).metadata,
             status: REMOVED_DOCUMENT_STATUS,
           },
           updatedAt: new Date().toISOString(),

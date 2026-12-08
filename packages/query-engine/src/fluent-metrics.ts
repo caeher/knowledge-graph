@@ -1,4 +1,5 @@
 import {
+  assertGraphSizeWithinLimit,
   isAnalyticsAlgorithm,
   KnowledgeGraphConfigurationError,
   type AnalyticsAlgorithm,
@@ -95,6 +96,11 @@ async function loadWholeGraph(source: GraphQuerySource): Promise<{
     for (const edge of result.edges) {
       edges.set(edge.id, edge);
     }
+    assertGraphSizeWithinLimit(
+      'This graph query',
+      nodes.length + edges.size,
+      source.maxElements ?? Number.POSITIVE_INFINITY,
+    );
   }
   return { nodes, edges: [...edges.values()] };
 }

@@ -53,6 +53,12 @@ export interface ReconcileGraphOptions {
   readonly engine?: RelationshipEngineConfig | undefined;
   /** Entidades canónicas de una fusión: conservan etiqueta, tipo y propiedades. */
   readonly curatedNodeIds?: ReadonlySet<string> | undefined;
+  /**
+   * `scan` (por defecto) recorre el grafo para encontrar la evidencia anterior de los
+   * documentos. `desired` lee solo los elementos de `desired` y sirve si ninguno de los
+   * documentos había escrito antes en el grafo; si alguno lo hizo, pasa a `scan`.
+   */
+  readonly lookup?: 'scan' | 'desired' | undefined;
   /** Los chunks escritos necesitan un vector: se anotan hasta confirmarlo. */
   readonly indexesChunks?: boolean | undefined;
 }
@@ -156,6 +162,119 @@ function reconcileEdge(
   );
 }
 
+function withRemaining(
+  node: GraphNode,
+  remaining: readonly Provenance[],
+): GraphNode {
+  return {
+    ...node,
+    provenance: remaining,
+    weight: hasManualProvenance(node)
+      ? node.weight
+      : nodeWeight(node, remaining),
+  };
+}
+
+/** El nodo del documento es lo primero que se escribe, también si hubo un corte. */
+async function hasWritten(
+  { storage, ctx }: ReconcileGraphDeps,
+  desired: DesiredGraph,
+  options: ReconcileGraphOptions,
+): Promise<boolean> {
+  const ids = desired.nodes
+    .filter((node) => node.type === 'document')
+    .map((node) => node.id);
+  for (const batch of sliceBatches(ids, LIST_PAGE_SIZE)) {
+    for (const node of await storage.getNodes(batch, ctx)) {
+      if (
+        node !== undefined &&
+        remainingProvenance(node.provenance, options.documentIds).length <
+          node.provenance.length
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** Elementos guardados que el cambio puede afectar, de página en página. */
+async function* storedEdges(
+  { storage, ctx }: ReconcileGraphDeps,
+  desired: DesiredGraph,
+  lookup: 'scan' | 'desired',
+): AsyncGenerator<GraphEdge> {
+  if (lookup !== 'desired') {
+    yield* storage.iterateEdges({ limit: LIST_PAGE_SIZE }, ctx);
+    return;
+  }
+  for (const batch of sliceBatches(desired.edges, LIST_PAGE_SIZE)) {
+    const ids = batch.map((edge) => edge.id);
+    for (const edge of await storage.getEdges(ids, ctx)) {
+      if (edge !== undefined) {
+        yield edge;
+      }
+    }
+  }
+}
+
+async function* storedNodes(
+  { storage, ctx }: ReconcileGraphDeps,
+  desired: DesiredGraph,
+  lookup: 'scan' | 'desired',
+): AsyncGenerator<GraphNode> {
+  if (lookup !== 'desired') {
+    yield* storage.iterateNodes({ limit: LIST_PAGE_SIZE }, ctx);
+    return;
+  }
+  for (const batch of sliceBatches(desired.nodes, LIST_PAGE_SIZE)) {
+    const ids = batch.map((node) => node.id);
+    for (const node of await storage.getNodes(ids, ctx)) {
+      if (node !== undefined) {
+        yield node;
+      }
+    }
+  }
+}
+
+async function loadIncidentEdges(
+  { storage, ctx }: ReconcileGraphDeps,
+  nodes: readonly GraphNode[],
+): Promise<readonly GraphEdge[]> {
+  const { edges } = await storage.getNeighbors(
+    {
+      nodeIds: nodes.map((node) => node.id),
+      direction: 'both',
+      includeNodes: false,
+    },
+    ctx,
+  );
+  return edges;
+}
+
+/** Extremos de `edges` que existirán al terminar, sin cargar los ids del grafo. */
+async function existingEndpoints(
+  { storage, ctx }: ReconcileGraphDeps,
+  desired: DesiredGraph,
+  edges: readonly GraphEdge[],
+  deletedIds: ReadonlySet<string>,
+): Promise<ReadonlySet<string>> {
+  const existing = new Set(desired.nodes.map((node) => node.id));
+  const unknown = new Set(
+    edges
+      .flatMap((edge) => [edge.source, edge.target])
+      .filter((id) => !existing.has(id) && !deletedIds.has(id)),
+  );
+  for (const batch of sliceBatches([...unknown], LIST_PAGE_SIZE)) {
+    for (const node of await storage.getNodes(batch, ctx)) {
+      if (node !== undefined) {
+        existing.add(node.id);
+      }
+    }
+  }
+  return existing;
+}
+
 async function ensureGraphMetadata(
   deps: ReconcileGraphDeps,
   now: string,
@@ -180,12 +299,15 @@ export async function reconcileGraph(
 ): Promise<ReconcileGraphReport> {
   const { storage, ctx, events, limits } = deps;
   const now = new Date().toISOString();
+  const lookup =
+    options.lookup === 'desired' && !(await hasWritten(deps, desired, options))
+      ? 'desired'
+      : 'scan';
   const desiredNodes = new Map(desired.nodes.map((node) => [node.id, node]));
   const desiredEdges = new Map(desired.edges.map((edge) => [edge.id, edge]));
 
   let edgeWrites: Write<GraphEdge>[] = [];
   const edgesToDelete: GraphEdge[] = [];
-  const incident = new Set<string>();
   let edgesUnchanged = 0;
   const planEdge = (previous: GraphEdge | undefined, next: GraphEdge): void => {
     if (
@@ -198,10 +320,7 @@ export async function reconcileGraph(
     edgeWrites.push({ previous, next: { ...next, updatedAt: now } });
   };
 
-  for await (const edge of storage.iterateEdges(
-    { limit: LIST_PAGE_SIZE },
-    ctx,
-  )) {
+  for await (const edge of storedEdges(deps, desired, lookup)) {
     const incoming = desiredEdges.get(edge.id);
     desiredEdges.delete(edge.id);
     const remaining = remainingProvenance(edge.provenance, options.documentIds);
@@ -210,25 +329,15 @@ export async function reconcileGraph(
     } else if (remaining.length < edge.provenance.length) {
       if (remaining.length === 0) {
         edgesToDelete.push(edge);
-        continue;
+      } else {
+        planEdge(edge, withEdgeEvidence(edge, remaining, options.engine));
       }
-      planEdge(edge, withEdgeEvidence(edge, remaining, options.engine));
-    }
-    // Solo lo que añadió el usuario retiene un nodo sin evidencia; un enlace
-    // extraído de otro documento desaparece con su destino.
-    if (
-      remaining.some(
-        (item) => item.origin === 'manual' || item.documentId === undefined,
-      )
-    ) {
-      incident.add(edge.source);
-      incident.add(edge.target);
     }
   }
 
   const nodeWrites: Write<GraphNode>[] = [];
   const nodesToDelete: GraphNode[] = [];
-  const surviving = new Set<string>(desiredNodes.keys());
+  const orphans: GraphNode[] = [];
   let nodesUnchanged = 0;
   let nodesMarkedOrphan = 0;
   const planNode = (previous: GraphNode | undefined, next: GraphNode): void => {
@@ -242,11 +351,7 @@ export async function reconcileGraph(
     nodeWrites.push({ previous, next: { ...next, updatedAt: now } });
   };
 
-  for await (const node of storage.iterateNodes(
-    { limit: LIST_PAGE_SIZE },
-    ctx,
-  )) {
-    surviving.add(node.id);
+  for await (const node of storedNodes(deps, desired, lookup)) {
     const incoming = desiredNodes.get(node.id);
     desiredNodes.delete(node.id);
     const remaining = remainingProvenance(node.provenance, options.documentIds);
@@ -260,61 +365,82 @@ export async function reconcileGraph(
     if (remaining.length === node.provenance.length) {
       continue;
     }
-    if (remaining.length > 0 || incident.has(node.id)) {
-      planNode(node, {
-        ...node,
-        provenance: remaining,
-        weight: hasManualProvenance(node)
-          ? node.weight
-          : nodeWeight(node, remaining),
-      });
+    if (remaining.length === 0) {
+      orphans.push(node);
       continue;
     }
-    switch (options.orphanNodes) {
-      case 'delete':
-        nodesToDelete.push(node);
-        surviving.delete(node.id);
-        break;
-      case 'keep':
-        planNode(node, { ...node, provenance: [] });
-        break;
-      case 'mark':
-        planNode(node, {
-          ...node,
-          provenance: [],
-          metadata: { ...node.metadata, [ORPHAN_NODE_METADATA_KEY]: true },
-        });
-        nodesMarkedOrphan += 1;
-        break;
-      default: {
-        const _exhaustive: never = options.orphanNodes;
-        return _exhaustive;
+    planNode(node, withRemaining(node, remaining));
+  }
+
+  const deletedIds = new Set<string>();
+  const plannedEdges = new Set(edgesToDelete.map((edge) => edge.id));
+  for (const batch of sliceBatches(orphans, LIST_PAGE_SIZE)) {
+    ctx.signal.throwIfAborted();
+    const incidentEdges = await loadIncidentEdges(deps, batch);
+    // Solo lo que añadió el usuario retiene un nodo sin evidencia; un enlace
+    // extraído de otro documento desaparece con su destino.
+    const retained = new Set(
+      incidentEdges
+        .filter((edge) =>
+          remainingProvenance(edge.provenance, options.documentIds).some(
+            (item) => item.origin === 'manual' || item.documentId === undefined,
+          ),
+        )
+        .flatMap((edge) => [edge.source, edge.target]),
+    );
+    const deletedBefore = deletedIds.size;
+    for (const node of batch) {
+      if (retained.has(node.id)) {
+        planNode(node, withRemaining(node, []));
+        continue;
+      }
+      switch (options.orphanNodes) {
+        case 'delete':
+          nodesToDelete.push(node);
+          deletedIds.add(node.id);
+          break;
+        case 'keep':
+          planNode(node, { ...node, provenance: [] });
+          break;
+        case 'mark':
+          planNode(node, {
+            ...node,
+            provenance: [],
+            metadata: { ...node.metadata, [ORPHAN_NODE_METADATA_KEY]: true },
+          });
+          nodesMarkedOrphan += 1;
+          break;
+        default: {
+          const _exhaustive: never = options.orphanNodes;
+          return _exhaustive;
+        }
+      }
+    }
+    if (deletedIds.size > deletedBefore) {
+      for (const edge of incidentEdges) {
+        if (
+          !plannedEdges.has(edge.id) &&
+          (deletedIds.has(edge.source) || deletedIds.has(edge.target))
+        ) {
+          plannedEdges.add(edge.id);
+          edgesToDelete.push(edge);
+        }
       }
     }
   }
-  if (nodesToDelete.length > 0) {
-    const planned = new Set(edgesToDelete.map((edge) => edge.id));
-    for await (const edge of storage.iterateEdges(
-      { limit: LIST_PAGE_SIZE },
-      ctx,
-    )) {
-      if (
-        !planned.has(edge.id) &&
-        !(surviving.has(edge.source) && surviving.has(edge.target))
-      ) {
-        planned.add(edge.id);
-        edgesToDelete.push(edge);
-      }
-    }
-    const writes = edgeWrites.filter((write) => !planned.has(write.next.id));
-    edgeWrites = writes;
-  }
+  edgeWrites = edgeWrites.filter((write) => !plannedEdges.has(write.next.id));
   for (const node of desiredNodes.values()) {
     planNode(undefined, { ...node, createdAt: now });
   }
+  const endpoints = await existingEndpoints(
+    deps,
+    desired,
+    [...desiredEdges.values()],
+    deletedIds,
+  );
   for (const edge of desiredEdges.values()) {
     // Un extractor puede referirse a una entidad que ninguna etapa materializa.
-    if (surviving.has(edge.source) && surviving.has(edge.target)) {
+    if (endpoints.has(edge.source) && endpoints.has(edge.target)) {
       planEdge(undefined, { ...edge, createdAt: now });
     }
   }

@@ -38,6 +38,14 @@ import {
   type VectorConsistencyDeps,
 } from './consistency/repair-vectors.js';
 import { optionalProvider } from './optional-provider.js';
+import {
+  runGraphBuildStream,
+  type GraphBuildStreamOptions,
+} from './graph-builder/run-graph-build-stream.js';
+import {
+  iterateGraphPartitions,
+  type GraphPartitionOptions,
+} from './partitions/iterate-graph-partitions.js';
 import { createGraphQueryFacade } from './create-graph-query-facade.js';
 import type { GraphBuildOptions } from './graph-builder/graph-builder-types.js';
 import { runGraphBuild } from './graph-builder/run-graph-build.js';
@@ -248,6 +256,7 @@ function createKnowledgeGraphView(
       'serialization',
     ) as SerializationProvider,
     events: shared.events,
+    limits: shared.limits,
     validate: shared.extensions.validate,
     vectorCollections: async (ctx) => [
       ...DEFAULT_NODE_VECTOR_COLLECTIONS,
@@ -390,12 +399,43 @@ function createKnowledgeGraphView(
       );
     },
 
+    async buildStream(options?: GraphBuildStreamOptions) {
+      assertNotDisposed(shared);
+      if (shared.lifecycle === 'created') {
+        await graph.initialize();
+      }
+      return runGraphBuildStream(
+        {
+          storage: shared.registry.get('graph-storage') as GraphStorageProvider,
+          registry: shared.registry,
+          events: shared.events,
+          limits: shared.limits,
+          pipeline: shared.pipeline,
+          extensions: shared.extensions,
+          vectorIndexDeps: shared.vectorIndexDeps,
+          workspace,
+          createContext: (partial) => graph.createProcessingContext(partial),
+        },
+        options,
+      );
+    },
+
+    partitions(options?: GraphPartitionOptions) {
+      assertNotDisposed(shared);
+      return iterateGraphPartitions(
+        graph.requireProvider('graph-storage') as GraphStorageProvider,
+        graph.createProcessingContext({ signal: options?.signal }),
+        options,
+      );
+    },
+
     async detectCommunities(options?: CommunityDetectionOptions) {
       assertNotDisposed(shared);
       return runDetectCommunities(
         {
           storage: shared.registry.get('graph-storage') as GraphStorageProvider,
           community: graph.requireProvider('community') as CommunityProvider,
+          limits: shared.limits,
           events: shared.events,
           eventBuffer,
           registry: shared.registry,

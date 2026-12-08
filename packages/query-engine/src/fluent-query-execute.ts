@@ -1,4 +1,5 @@
 import {
+  assertGraphSizeWithinLimit,
   KnowledgeGraphConfigurationError,
   KnowledgeGraphValidationError,
 } from '@knowledge-graph/contracts';
@@ -133,6 +134,11 @@ async function selectNodes(
         selected.push(node);
       }
     }
+    assertGraphSizeWithinLimit(
+      'This graph query',
+      selected.length,
+      source.maxElements ?? Number.POSITIVE_INFINITY,
+    );
     cursor = page.nextCursor;
   } while (cursor !== undefined);
   return selected;

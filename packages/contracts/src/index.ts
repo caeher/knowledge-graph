@@ -22,6 +22,7 @@ export {
   assertBatchSizeWithinLimit,
   assertDocumentSizeWithinLimit,
   assertEntityWithinLimits,
+  assertGraphSizeWithinLimit,
   assertPropertyLengthWithinLimit,
   DEFAULT_KNOWLEDGE_GRAPH_LIMITS,
   normalizeKnowledgeGraphLimits,

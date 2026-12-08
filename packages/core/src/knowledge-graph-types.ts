@@ -43,7 +43,15 @@ import type {
 } from './consistency/repair-vectors.js';
 import type { GraphExtensions } from './extensions/graph-extensions.js';
 import type { GraphAnalysisOptions } from './analytics/run-graph-analysis.js';
+import type {
+  GraphBuildStreamOptions,
+  GraphBuildStreamReport,
+} from './graph-builder/run-graph-build-stream.js';
 import type { OrphanNodePolicy } from './graph-builder/orphan-node-policy.js';
+import type {
+  GraphPartition,
+  GraphPartitionOptions,
+} from './partitions/iterate-graph-partitions.js';
 import type {
   GraphSyncOptions,
   GraphSyncReport,
@@ -273,9 +281,15 @@ export interface KnowledgeGraph extends AsyncDisposable {
    * aparece cada una. No duplica aristas inversas.
    */
   backlinks(id: string): Promise<readonly GraphBacklink[]>;
-  /** Captura el grafo completo o el subgrafo definido por una consulta. */
+  /**
+   * Captura el grafo completo, hasta `limits.maxGraphElements`, o el subgrafo definido
+   * por una consulta.
+   */
   snapshot(options?: GraphSnapshotOptions): Promise<GraphSnapshot>;
-  /** Serializa el grafo o un subgrafo en JSON versionado o JSON Lines. */
+  /**
+   * Serializa el grafo o un subgrafo en JSON versionado o JSON Lines. Lo carga en memoria,
+   * hasta `limits.maxGraphElements`; `copyGraph()` traslada uno mayor por lotes.
+   */
   export(options?: GraphExportOptions): Promise<GraphExportResult>;
   /** Restaura un grafo desde un archivo serializado. */
   import(
@@ -301,15 +315,29 @@ export interface KnowledgeGraph extends AsyncDisposable {
    */
   build(options?: GraphBuildOptions): Promise<GraphBuildReport>;
   /**
+   * Construye el grafo por lotes, sin tener el corpus en memoria y al ritmo del
+   * almacenamiento. Una ejecución interrumpida continúa en la siguiente llamada.
+   */
+  buildStream(
+    options?: GraphBuildStreamOptions,
+  ): Promise<GraphBuildStreamReport>;
+  /**
+   * Recorre el grafo por componentes conexas o comunidades, con un máximo de nodos en
+   * cada parte, para procesar uno que no cabe entero en memoria.
+   */
+  partitions(options?: GraphPartitionOptions): AsyncIterable<GraphPartition>;
+  /**
    * Detecta comunidades sobre el grafo persistido, las guarda y emite
-   * `community:detected`. Requiere un provider `community` registrado.
+   * `community:detected`. Requiere un provider `community` registrado y carga el grafo
+   * completo, hasta `limits.maxGraphElements`.
    */
   detectCommunities(
     options?: CommunityDetectionOptions,
   ): Promise<CommunityDetectionResult>;
   /**
    * Calcula métricas de centralidad y las guarda como anotaciones en
-   * `metadata.analytics`. Requiere un provider `analytics` registrado.
+   * `metadata.analytics`. Requiere un provider `analytics` registrado y carga el grafo
+   * completo, hasta `limits.maxGraphElements`.
    */
   analyze(options: GraphAnalysisOptions): Promise<AnalyticsRunResult>;
   /**

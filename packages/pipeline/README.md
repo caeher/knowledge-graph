@@ -64,3 +64,22 @@ embeddings → resolución de entidades → relaciones → construcción del gra
 comunidades → análisis → persistencia.
 
 Este paquete no implementa esas etapas concretas; solo el motor que las orquestará.
+
+## Procesamiento continuo
+
+`runPipeline` conserva las salidas de todos sus documentos hasta terminar. Para un corpus que no
+cabe en memoria, `batchStream` lo divide y `mapStream` encadena etapas con una cola acotada entre
+cada dos. Nada se lee hasta que hay hueco: un consumidor lento frena la lectura.
+
+```ts
+const batches = batchStream(readDocuments(), 16);
+const extracted = mapStream(batches, extract, { concurrency: 4, capacity: 4 });
+for await (const result of extracted) {
+  await save(result); // mientras tanto hay, como mucho, 4 lotes esperando
+}
+```
+
+Los resultados salen en el orden de la fuente. Si algo falla o el consumidor se detiene, aborta
+la señal que recibe cada función y espera a lo que estaba en curso. Una fuente que no atienda su
+propia cancelación retrasa ese cierre. Para construir un grafo así, usa `graph.buildStream()` de
+`@knowledge-graph/core`.

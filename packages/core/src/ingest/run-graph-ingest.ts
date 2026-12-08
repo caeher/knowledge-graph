@@ -31,7 +31,12 @@ import {
   INLINE_DOCUMENT_URI_PREFIX,
   LAST_BUILT_CHECKSUM_METADATA_KEY,
   SOURCE_FINGERPRINT_METADATA_KEY,
+  STREAM_BUILD_METADATA_KEY,
 } from '../graph-builder/ingest-document-keys.js';
+import {
+  fingerprintFromListing,
+  fingerprintToJson,
+} from '../graph-builder/sync-fingerprint.js';
 import type { ProviderRegistry } from '../provider-registry-types.js';
 
 const textEncoder = new TextEncoder();
@@ -209,6 +214,13 @@ export async function persistIngestedDocument(
             ...(lastBuiltChecksum === undefined
               ? {}
               : { [LAST_BUILT_CHECKSUM_METADATA_KEY]: lastBuiltChecksum }),
+            // Incluye el hash del contenido: con otro texto deja de valer.
+            ...(prior?.metadata[STREAM_BUILD_METADATA_KEY] === undefined
+              ? {}
+              : {
+                  [STREAM_BUILD_METADATA_KEY]:
+                    prior.metadata[STREAM_BUILD_METADATA_KEY],
+                }),
           },
           updatedAt: now,
         },
@@ -333,6 +345,7 @@ async function ingestListingEntry(
   provider: SourceProvider,
   entry: SourceListingEntry,
   ctx: ProcessingContext,
+  fingerprint?: JsonObject | undefined,
 ): Promise<GraphIngestReportEntry> {
   if (entry.skipped !== undefined) {
     const documentId = await deriveIngestDocumentId(
@@ -391,7 +404,7 @@ async function ingestListingEntry(
         reason: `Document size ${String(byteLength)} exceeds maxDocumentBytes (${String(deps.limits.maxDocumentBytes)}).`,
       };
     }
-    return await persistIngestedDocument(deps, payload, ctx);
+    return await persistIngestedDocument(deps, payload, ctx, { fingerprint });
   } catch (error) {
     const documentId = await deriveIngestDocumentId(
       ctx.workspace.root,
@@ -412,49 +425,100 @@ async function ingestListingEntry(
   }
 }
 
-async function ingestFromSourceProvider(
+export interface IterateGraphIngestOptions {
+  /** Omite la lectura de una entrada del listado si devuelve su documento. */
+  readonly skipListed?:
+    | ((
+        entry: SourceListingEntry,
+        documentId: string,
+      ) => Promise<GraphIngestReportEntry | undefined>)
+    | undefined;
+}
+
+async function* ingestFromSourceProvider(
   deps: GraphIngestServiceDeps,
   provider: SourceProvider,
   ctx: ProcessingContext,
-): Promise<GraphIngestReport> {
-  const entries: GraphIngestReportEntry[] = [];
+  { skipListed }: IterateGraphIngestOptions,
+): AsyncGenerator<GraphIngestReportEntry> {
   for await (const listing of provider.list(ctx)) {
     if (ctx.signal.aborted) {
-      break;
+      return;
     }
-    entries.push(await ingestListingEntry(deps, provider, listing, ctx));
+    const skipped =
+      skipListed === undefined || listing.skipped !== undefined
+        ? undefined
+        : await skipListed(
+            listing,
+            await deriveIngestDocumentId(ctx.workspace.root, listing.uri),
+          );
+    yield (
+      skipped ??
+      (await ingestListingEntry(
+        deps,
+        provider,
+        listing,
+        ctx,
+        skipListed === undefined
+          ? undefined
+          : fingerprintToJson(fingerprintFromListing(listing)),
+      ))
+    );
   }
-  return buildReport(entries);
 }
 
-async function ingestDocumentIterable(
+/** Incorpora los documentos de uno en uno, al ritmo de quien consume las entradas. */
+export async function* iterateGraphIngest(
   deps: GraphIngestServiceDeps,
-  iterable: AsyncIterable<IngestDocumentInput> | Iterable<IngestDocumentInput>,
+  input: GraphIngestInput,
   ctx: ProcessingContext,
-): Promise<GraphIngestReport> {
-  const entries: GraphIngestReportEntry[] = [];
-  for await (const document of iterable) {
-    if (ctx.signal.aborted) {
-      break;
-    }
-    entries.push(await ingestDocumentIsolated(deps, document, ctx));
+  options: IterateGraphIngestOptions = {},
+): AsyncGenerator<GraphIngestReportEntry> {
+  if (isGraphIngestSourceInput(input)) {
+    const provider = deps.registry.get(
+      'source',
+      input.source,
+    ) as SourceProvider;
+    yield* ingestFromSourceProvider(deps, provider, ctx, options);
+    return;
   }
-  return buildReport(entries);
-}
 
-async function ingestDocumentList(
-  deps: GraphIngestServiceDeps,
-  documents: readonly IngestDocumentInput[],
-  ctx: ProcessingContext,
-): Promise<GraphIngestReport> {
-  const entries: GraphIngestReportEntry[] = [];
-  for (const document of documents) {
-    if (ctx.signal.aborted) {
-      break;
+  if (Array.isArray(input) || isAsyncIterableIngestDocuments(input)) {
+    for await (const document of input as AsyncIterable<IngestDocumentInput>) {
+      if (ctx.signal.aborted) {
+        return;
+      }
+      yield await ingestDocumentIsolated(deps, document, ctx);
     }
-    entries.push(await ingestDocumentIsolated(deps, document, ctx));
+    return;
   }
-  return buildReport(entries);
+
+  if (isGraphInlineDocumentInput(input)) {
+    let entry: GraphIngestReportEntry;
+    try {
+      entry = await ingestInlineDocument(deps, input, ctx);
+    } catch (error) {
+      entry = {
+        documentId: input.id,
+        origin: input.origin ?? {
+          uri: `${INLINE_DOCUMENT_URI_PREFIX}${input.id}`,
+        },
+        status: 'failed',
+        reason: error instanceof Error ? error.message : String(error),
+      };
+    }
+    yield entry;
+    return;
+  }
+
+  if (isIngestDocumentInput(input)) {
+    yield await ingestDocumentIsolated(deps, input, ctx);
+    return;
+  }
+
+  throw new KnowledgeGraphConfigurationError(
+    'Unsupported graph.ingest input; expected a document, list, async iterable or registered source.',
+  );
 }
 
 export async function runGraphIngest(
@@ -462,48 +526,13 @@ export async function runGraphIngest(
   input: GraphIngestInput,
   options?: GraphIngestOptions,
 ): Promise<GraphIngestReport> {
-  const ctx = deps.createContext(options);
-
-  if (isGraphIngestSourceInput(input)) {
-    const provider = deps.registry.get(
-      'source',
-      input.source,
-    ) as SourceProvider;
-    return ingestFromSourceProvider(deps, provider, ctx);
+  const entries: GraphIngestReportEntry[] = [];
+  for await (const entry of iterateGraphIngest(
+    deps,
+    input,
+    deps.createContext(options),
+  )) {
+    entries.push(entry);
   }
-
-  if (Array.isArray(input)) {
-    return ingestDocumentList(deps, input, ctx);
-  }
-
-  if (isAsyncIterableIngestDocuments(input)) {
-    return ingestDocumentIterable(deps, input, ctx);
-  }
-
-  if (isGraphInlineDocumentInput(input)) {
-    try {
-      const report = await ingestInlineDocument(deps, input, ctx);
-      return buildReport([report]);
-    } catch (error) {
-      return buildReport([
-        {
-          documentId: input.id,
-          origin: input.origin ?? {
-            uri: `${INLINE_DOCUMENT_URI_PREFIX}${input.id}`,
-          },
-          status: 'failed',
-          reason: error instanceof Error ? error.message : String(error),
-        },
-      ]);
-    }
-  }
-
-  if (isIngestDocumentInput(input)) {
-    const report = await ingestDocumentIsolated(deps, input, ctx);
-    return buildReport([report]);
-  }
-
-  throw new KnowledgeGraphConfigurationError(
-    'Unsupported graph.ingest input; expected a document, list, async iterable or registered source.',
-  );
+  return buildReport(entries);
 }

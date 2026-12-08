@@ -11,16 +11,18 @@ import type { GraphQuerySource } from './graph-query-source.js';
 export interface StorageGraphQuerySourceOptions {
   readonly storage: GraphStorageProvider;
   readonly ctx: ProcessingContext;
+  readonly maxElements?: number | undefined;
 }
 
 export function createStorageGraphQuerySource(
   options: StorageGraphQuerySourceOptions,
 ): GraphQuerySource {
-  const { storage, ctx } = options;
+  const { storage, ctx, maxElements } = options;
   const supportsNative = supports(storage, 'native-traversal');
   if (!supportsNative) {
     return {
       signal: ctx.signal,
+      maxElements,
       supportsNativeTraversal: false,
       getNeighbors(query) {
         return storage.getNeighbors(query, ctx);
@@ -46,6 +48,7 @@ export function createStorageGraphQuerySource(
   }
   const sourceWithNative: GraphQuerySource = {
     signal: ctx.signal,
+    maxElements,
     supportsNativeTraversal: true,
     getNeighbors(query) {
       return storage.getNeighbors(query, ctx);
