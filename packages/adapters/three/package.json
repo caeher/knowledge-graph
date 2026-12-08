@@ -1,0 +1,32 @@
+{
+  "name": "@knowledge-graph/adapter-three",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint src tests",
+    "test": "vitest run --typecheck -c vitest.config.ts"
+  },
+  "dependencies": {
+    "@knowledge-graph/adapter-core": "workspace:*",
+    "@knowledge-graph/graph-view": "workspace:*"
+  },
+  "peerDependencies": {
+    "three": ">=0.160.0"
+  },
+  "devDependencies": {
+    "three": "^0.187.0",
+    "@types/three": "^0.187.0",
+    "jsdom": "31.0.1",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.14"
+  }
+}

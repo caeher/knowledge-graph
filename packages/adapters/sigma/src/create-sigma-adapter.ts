@@ -4,6 +4,7 @@ import {
   debounce,
   edgeEmphasis,
   EMPTY_HIGHLIGHT,
+  extendAdapter,
   nodeEmphasis,
   nodePosition,
   type AdapterEventListener,
@@ -313,8 +314,5 @@ export function createSigmaAdapter(
       graph.clear();
     },
   };
-  return Object.defineProperties(
-    { renderer },
-    Object.getOwnPropertyDescriptors(createGraphAdapter(backend)),
-  ) as SigmaAdapter;
+  return extendAdapter(createGraphAdapter(backend), { renderer });
 }

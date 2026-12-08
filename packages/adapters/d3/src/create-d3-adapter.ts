@@ -3,6 +3,7 @@ import {
   createGraphAdapter,
   edgeEmphasis,
   EMPTY_HIGHLIGHT,
+  extendAdapter,
   nodeEmphasis,
   nodePosition,
   type AdapterEventListener,
@@ -457,8 +458,5 @@ export function createD3Adapter(options: D3AdapterOptions): D3Adapter {
     }
   };
 
-  return Object.defineProperties(
-    extension,
-    Object.getOwnPropertyDescriptors(adapter),
-  ) as D3Adapter;
+  return extendAdapter(adapter, extension);
 }

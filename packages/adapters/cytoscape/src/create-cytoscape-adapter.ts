@@ -3,6 +3,7 @@ import {
   debounce,
   edgeEmphasis,
   EMPTY_HIGHLIGHT,
+  extendAdapter,
   nodeEmphasis,
   nodePosition,
   type AdapterHighlight,
@@ -318,8 +319,5 @@ export function createCytoscapeAdapter(
       }
     },
   };
-  return Object.defineProperties(
-    { cy },
-    Object.getOwnPropertyDescriptors(createGraphAdapter(backend)),
-  ) as CytoscapeAdapter;
+  return extendAdapter(createGraphAdapter(backend), { cy });
 }

@@ -11,7 +11,10 @@ export {
   EMPTY_HIGHLIGHT,
   nodeEmphasis,
 } from './emphasis.js';
+export { extendAdapter } from './extend-adapter.js';
+export { parallelEdgeOffsets } from './parallel-edges.js';
 export { nodePosition } from './positions.js';
+export { createSnapshotStore, type SnapshotStore } from './snapshot-store.js';
 export type {
   AdapterCapability,
   AdapterEvent,
