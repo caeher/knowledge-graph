@@ -27,4 +27,9 @@ export {
   type EmbeddingConformanceFactoryResult,
   type EmbeddingConformanceObservability,
 } from './embedding/conformance.js';
+export {
+  createClusteredLayoutInput,
+  defineLayoutConformanceSuite,
+  type DefineLayoutConformanceSuiteOptions,
+} from './layout/conformance.js';
 export { createTestProcessingContext } from './processing-context.js';
