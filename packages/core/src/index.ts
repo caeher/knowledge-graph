@@ -1,4 +1,21 @@
 export { createKnowledgeGraph } from './create-knowledge-graph.js';
+export {
+  copyGraph,
+  copyVectors,
+  type CopyGraphCheckpoint,
+  type CopyGraphOptions,
+  type CopyGraphPhase,
+  type CopyGraphReport,
+  type CopyVectorsCheckpoint,
+  type CopyVectorsOptions,
+  type CopyVectorsReport,
+} from './consistency/copy-storage.js';
+export type {
+  GraphConsistencyOptions,
+  GraphRepairReport,
+  GraphVerifyReport,
+  SurplusVector,
+} from './consistency/repair-vectors.js';
 export { createExecutionId } from './execution-id.js';
 export type {
   GraphBuildOmittedReason,

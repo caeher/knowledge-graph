@@ -1161,7 +1161,7 @@ importers:
         version: link:../../testing
       '@testcontainers/neo4j':
         specifier: ^11.10.0
-        version: 11.14.0
+        version: 11.14.0(bare-buffer@3.7.4)
       '@types/node':
         specifier: ^22.19.0
         version: 22.20.7
@@ -1189,7 +1189,7 @@ importers:
         version: link:../../testing
       '@testcontainers/postgresql':
         specifier: ^11.10.0
-        version: 11.14.0
+        version: 11.14.0(bare-buffer@3.7.4)
       '@types/node':
         specifier: ^22.19.0
         version: 22.20.7
@@ -1220,7 +1220,7 @@ importers:
         version: link:../../testing
       '@testcontainers/postgresql':
         specifier: ^11.10.0
-        version: 11.14.0
+        version: 11.14.0(bare-buffer@3.7.4)
       '@types/node':
         specifier: ^22.19.0
         version: 22.20.7
@@ -1330,6 +1330,70 @@ importers:
       vitest:
         specifier: ^4.0.14
         version: 4.1.12(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(yaml@2.9.1))
+
+  tests/compat:
+    dependencies:
+      '@knowledge-graph/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@knowledge-graph/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@knowledge-graph/graph-model':
+        specifier: workspace:*
+        version: link:../../packages/graph-model
+      '@knowledge-graph/provider-entities':
+        specifier: workspace:*
+        version: link:../../packages/providers/entities
+      '@knowledge-graph/provider-parser-markdown':
+        specifier: workspace:*
+        version: link:../../packages/providers/parser-markdown
+      '@knowledge-graph/provider-relationships':
+        specifier: workspace:*
+        version: link:../../packages/providers/relationships
+      '@knowledge-graph/storage-chroma':
+        specifier: workspace:*
+        version: link:../../packages/storage/chroma
+      '@knowledge-graph/storage-memory':
+        specifier: workspace:*
+        version: link:../../packages/storage/memory
+      '@knowledge-graph/storage-neo4j':
+        specifier: workspace:*
+        version: link:../../packages/storage/neo4j
+      '@knowledge-graph/storage-pgvector':
+        specifier: workspace:*
+        version: link:../../packages/storage/pgvector
+      '@knowledge-graph/storage-postgres':
+        specifier: workspace:*
+        version: link:../../packages/storage/postgres
+      '@knowledge-graph/storage-qdrant':
+        specifier: workspace:*
+        version: link:../../packages/storage/qdrant
+      '@knowledge-graph/storage-redis':
+        specifier: workspace:*
+        version: link:../../packages/storage/redis
+      '@knowledge-graph/storage-sqlite':
+        specifier: workspace:*
+        version: link:../../packages/storage/sqlite
+    devDependencies:
+      '@testcontainers/neo4j':
+        specifier: ^11.10.0
+        version: 11.14.0(bare-buffer@3.7.4)
+      '@testcontainers/postgresql':
+        specifier: ^11.10.0
+        version: 11.14.0(bare-buffer@3.7.4)
+      '@types/node':
+        specifier: ^22.19.0
+        version: 22.20.7
+      testcontainers:
+        specifier: ^11.10.0
+        version: 11.14.0(bare-buffer@3.7.4)
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.14
+        version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@22.20.7)(yaml@2.9.1))
 
   tests/e2e:
     dependencies:
@@ -4528,7 +4592,7 @@ snapshots:
       vite: 8.4.1(@types/node@26.6.11)(yaml@2.9.1)
       vitefu: 1.1.4(vite@8.4.1(@types/node@26.6.11)(yaml@2.9.1))
 
-  '@testcontainers/neo4j@11.14.0':
+  '@testcontainers/neo4j@11.14.0(bare-buffer@3.7.4)':
     dependencies:
       testcontainers: 11.14.0(bare-buffer@3.7.4)
     transitivePeerDependencies:
@@ -4537,7 +4601,7 @@ snapshots:
       - react-native-b4a
       - supports-color
 
-  '@testcontainers/postgresql@11.14.0':
+  '@testcontainers/postgresql@11.14.0(bare-buffer@3.7.4)':
     dependencies:
       testcontainers: 11.14.0(bare-buffer@3.7.4)
     transitivePeerDependencies:

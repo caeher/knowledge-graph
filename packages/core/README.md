@@ -171,3 +171,44 @@ const batch = await executor.executeBatch(provider, items, (chunk, signal) =>
 storage ni adapters (ADR 0001).
 Superficie isomórfica salvo configuraciones que referencien APIs solo servidor en el futuro
 (ADR 0005).
+
+### Consistencia entre grafo y vectores
+
+El grafo y los vectores pueden vivir en motores distintos, sin una transacción común. Antes de
+cambiar el grafo, el núcleo anota en sus metadatos los ids cuyos vectores debe revisar y los
+retira cuando el almacenamiento vectorial confirma. Si este falla, el grafo queda guardado y
+cada `build()` o `sync()` posterior reintenta lo anotado.
+
+```ts
+const report = await graph.verify(); // vectores ausentes, desfasados y sobrantes
+if (!report.ok) {
+  await graph.repair(); // a partir de los chunks guardados, sin releer documentos
+}
+```
+
+`verify()` compara el índice completo. `repair()` usa el modelo de embeddings solo para lo que
+no esté en la caché; si el índice activo se creó con otro modelo, hay que usar
+`graph.vectors.reindex()`. La anotación se protege de escrituras simultáneas dentro de un
+proceso; si varios procesos escriben a la vez en el mismo espacio de trabajo, conviene ejecutar
+`verify()` de forma periódica.
+
+### Cambiar de almacenamiento
+
+`copyGraph()` y `copyVectors()` trasladan un espacio de trabajo por lotes, sin recalcular
+embeddings. Los providers deben estar inicializados y el origen, sin escrituras.
+
+```ts
+import { copyGraph, copyVectors } from '@knowledge-graph/core';
+
+await copyGraph({ source: sqlite, target: postgres, workspace: 'default' });
+await copyVectors({
+  source: qdrant,
+  target: pgvector,
+  workspace: 'default',
+  resumeFrom: await readCheckpoint(), // `undefined` la primera vez
+  onCheckpoint: (checkpoint) => saveCheckpoint(checkpoint),
+});
+```
+
+Las capacidades de cada motor están en
+[`docs/storage-capabilities.md`](../../docs/storage-capabilities.md).

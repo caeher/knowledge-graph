@@ -36,6 +36,11 @@ import type {
   GraphBuildReport,
   GraphPipelinePreset,
 } from './graph-builder/graph-builder-types.js';
+import type {
+  GraphConsistencyOptions,
+  GraphRepairReport,
+  GraphVerifyReport,
+} from './consistency/repair-vectors.js';
 import type { GraphAnalysisOptions } from './analytics/run-graph-analysis.js';
 import type { OrphanNodePolicy } from './graph-builder/orphan-node-policy.js';
 import type {
@@ -312,6 +317,13 @@ export interface KnowledgeGraph extends AsyncDisposable {
     question: string,
     options?: GraphRetrieveOptions,
   ): Promise<RetrievalResult>;
+  /** Compara el grafo con el almacenamiento vectorial sin modificar ninguno. */
+  verify(options?: GraphConsistencyOptions): Promise<GraphVerifyReport>;
+  /**
+   * Genera los vectores que faltan y borra los que sobran a partir del grafo guardado,
+   * sin volver a leer ni procesar los documentos.
+   */
+  repair(options?: GraphConsistencyOptions): Promise<GraphRepairReport>;
   readonly lifecycle: KnowledgeGraphLifecycleState;
   initialize(): Promise<void>;
   healthCheck(): Promise<KnowledgeGraphHealthReport>;

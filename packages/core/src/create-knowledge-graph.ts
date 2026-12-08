@@ -27,6 +27,12 @@ import {
   runGraphAnalysis,
   type GraphAnalysisOptions,
 } from './analytics/run-graph-analysis.js';
+import {
+  repairVectors,
+  verifyVectors,
+  type GraphConsistencyOptions,
+  type VectorConsistencyDeps,
+} from './consistency/repair-vectors.js';
 import { optionalProvider } from './optional-provider.js';
 import { createGraphQueryFacade } from './create-graph-query-facade.js';
 import type { GraphBuildOptions } from './graph-builder/graph-builder-types.js';
@@ -251,6 +257,12 @@ function createKnowledgeGraphView(
     },
   });
 
+  const consistencyDeps = (): VectorConsistencyDeps => ({
+    storage: shared.registry.get('graph-storage') as GraphStorageProvider,
+    index: shared.vectorIndexDeps,
+    vectorCollections: shared.pipeline?.vectorCollections ?? [],
+  });
+
   const graph: KnowledgeGraph = {
     get workspace() {
       return createWorkspaceAccessor(shared, workspace);
@@ -422,6 +434,22 @@ function createKnowledgeGraphView(
           },
         },
         ctx,
+      );
+    },
+
+    async verify(options: GraphConsistencyOptions = {}) {
+      assertNotDisposed(shared);
+      return verifyVectors(
+        consistencyDeps(),
+        graph.createProcessingContext(options),
+      );
+    },
+
+    async repair(options: GraphConsistencyOptions = {}) {
+      assertNotDisposed(shared);
+      return repairVectors(
+        consistencyDeps(),
+        graph.createProcessingContext(options),
       );
     },
 

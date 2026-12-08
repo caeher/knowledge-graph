@@ -20,6 +20,8 @@ import {
 } from '@knowledge-graph/graph-model';
 import type { FluentGraphQuery } from '@knowledge-graph/query-engine';
 
+import { withoutVectorJournal } from '../consistency/vector-journal.js';
+
 const LIST_PAGE_SIZE = 512;
 
 async function listAll<T>(
@@ -124,8 +126,11 @@ export async function collectGraphSnapshotExportPayload(
     );
   }
 
+  const stored = await storage.getGraphMetadata(ctx);
   const metadata =
-    (await storage.getGraphMetadata(ctx)) ?? normalizeGraphMetadataInput({});
+    stored === null
+      ? normalizeGraphMetadataInput({})
+      : withoutVectorJournal(stored);
 
   let communities: readonly Community[] =
     include?.communities === false

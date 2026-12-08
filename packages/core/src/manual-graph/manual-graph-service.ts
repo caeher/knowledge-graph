@@ -27,6 +27,10 @@ import {
   type NodeInput,
 } from '@knowledge-graph/graph-model';
 
+import {
+  clearPendingVectors,
+  recordPendingVectors,
+} from '../consistency/vector-journal.js';
 import type { ManualEdgeInput } from '../knowledge-graph-types.js';
 import type { GraphEventBuffer } from './graph-event-buffer.js';
 import { withManualProvenance } from './manual-provenance.js';
@@ -292,7 +296,26 @@ export async function manualUpdateNode(
   return node;
 }
 
+/** El grafo ya cambió: si los vectores fallan, el id queda anotado para reintentarlo. */
 async function removeNodeVectors(
+  ctx: ManualGraphServiceContext,
+  id: string,
+): Promise<void> {
+  if (ctx.vectorStorage === undefined) {
+    return;
+  }
+  try {
+    await deleteNodeVectors(ctx, id);
+    await clearPendingVectors(ctx.storage, [id], ctx.processingContext);
+  } catch (error) {
+    ctx.processingContext.logger.error(
+      'Failed to remove node vectors; they were kept pending for graph.repair().',
+      { nodeId: id, error },
+    );
+  }
+}
+
+async function deleteNodeVectors(
   ctx: ManualGraphServiceContext,
   id: string,
 ): Promise<void> {
@@ -317,6 +340,9 @@ export async function manualRemoveNode(
     return false;
   }
 
+  if (ctx.vectorStorage !== undefined) {
+    await recordPendingVectors(ctx.storage, [id], ctx.processingContext);
+  }
   const { edges } = await ctx.storage.getNeighbors(
     { nodeIds: [id], direction: 'both' },
     ctx.processingContext,
@@ -342,16 +368,7 @@ export async function manualRemoveNode(
     return true;
   }
   // Los vectores no participan en la transacción: se borran tras confirmarla.
-  ctx.eventBuffer.defer(async () => {
-    try {
-      await removeNodeVectors(ctx, id);
-    } catch (error) {
-      ctx.processingContext.logger.error(
-        'Failed to remove node vectors after commit.',
-        { nodeId: id, error },
-      );
-    }
-  });
+  ctx.eventBuffer.defer(() => removeNodeVectors(ctx, id));
   return true;
 }
 

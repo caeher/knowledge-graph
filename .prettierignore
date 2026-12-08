@@ -4,3 +4,4 @@ dist/
 coverage/
 .turbo/
 .tooling-fixtures/
+docs/storage-capabilities.md

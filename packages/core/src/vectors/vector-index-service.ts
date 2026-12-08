@@ -7,6 +7,7 @@ import {
   vectorCollectionSpacesCompatible,
   type CacheProvider,
   type EmbeddingProvider,
+  type GraphStorageProvider,
   type KnowledgeGraphLimits,
   type ProcessingContext,
   type VectorCollectionSpec,
@@ -15,7 +16,12 @@ import {
 } from '@knowledge-graph/contracts';
 import { sha256Hex } from '@knowledge-graph/graph-model';
 
+import {
+  loadVectorJournal,
+  saveActiveVectorIndex,
+} from '../consistency/vector-journal.js';
 import { createExecutionId } from '../execution-id.js';
+import { optionalProvider } from '../optional-provider.js';
 import type { ProviderExecutor } from '../provider-executor-types.js';
 import type { ProviderRegistry } from '../provider-registry-types.js';
 import { embedTextsWithCache } from './embed-with-cache.js';
@@ -120,20 +126,57 @@ function requireVectorStorage(
   return vectorStorage;
 }
 
-function loadState(deps: VectorIndexServiceDeps, ctx: ProcessingContext) {
-  return loadVectorIndexWorkspaceState(
+/**
+ * La colección activa se guarda en el grafo: la caché puede vaciarse o ser propia de otro
+ * proceso. De la caché solo se toma el progreso de una reindexación.
+ */
+async function loadState(
+  deps: VectorIndexServiceDeps,
+  ctx: ProcessingContext,
+): Promise<VectorIndexWorkspaceState | undefined> {
+  const cached = await loadVectorIndexWorkspaceState(
     tryCache(deps.registry),
     ctx,
     deps.registry,
   );
+  const storage = optionalProvider<GraphStorageProvider>(
+    deps.registry,
+    'graph-storage',
+  );
+  const active =
+    storage === undefined
+      ? undefined
+      : (await loadVectorJournal(storage, ctx)).active;
+  if (active === undefined) {
+    return cached;
+  }
+  return {
+    ...cached,
+    activeCollection: active.collection,
+    activeVectorSpace: active.vectorSpace,
+  };
 }
 
-function saveState(
+async function saveState(
   deps: VectorIndexServiceDeps,
   ctx: ProcessingContext,
   state: VectorIndexWorkspaceState,
-) {
-  return saveVectorIndexWorkspaceState(
+): Promise<void> {
+  const storage = optionalProvider<GraphStorageProvider>(
+    deps.registry,
+    'graph-storage',
+  );
+  if (storage !== undefined) {
+    await saveActiveVectorIndex(
+      storage,
+      {
+        collection: state.activeCollection,
+        vectorSpace: state.activeVectorSpace,
+      },
+      ctx,
+    );
+  }
+  await saveVectorIndexWorkspaceState(
     tryCache(deps.registry),
     ctx,
     state,

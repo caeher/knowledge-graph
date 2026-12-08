@@ -137,6 +137,7 @@ export function createGraphBuildPersistStage(options: {
   readonly removedDocumentIds: readonly string[];
   readonly orphanNodes: OrphanNodePolicy;
   readonly engine?: RelationshipEngineConfig | undefined;
+  readonly indexesChunks?: boolean | undefined;
   readonly resultRef?: GraphBuildPersistResultRef | undefined;
 }): StageDefinition<GraphBuildPersistStageInput, GraphBuildPersistStageOutput> {
   const byId = new Map(
@@ -231,6 +232,7 @@ export function createGraphBuildPersistStage(options: {
           documentIds: new Set([...ids, ...options.removedDocumentIds]),
           orphanNodes: options.orphanNodes,
           engine: options.engine,
+          indexesChunks: options.indexesChunks,
           curatedNodeIds: new Set(
             [...identity.redirects.keys()].map((id) =>
               resolveRedirectChain(identity.redirects, id),

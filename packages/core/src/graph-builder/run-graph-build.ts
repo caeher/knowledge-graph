@@ -8,6 +8,7 @@ import type {
 import type { EventBus } from '@knowledge-graph/event-system';
 import { runPipeline } from '@knowledge-graph/pipeline';
 
+import { trySettlePendingVectors } from '../consistency/repair-vectors.js';
 import { createExecutionId } from '../execution-id.js';
 import type { KnowledgeGraphPipelineConfig } from '../knowledge-graph-types.js';
 import type { ProviderRegistry } from '../provider-registry-types.js';
@@ -167,6 +168,15 @@ export async function runGraphBuild(
           },
         }),
   });
+
+  await trySettlePendingVectors(
+    {
+      storage: deps.storage,
+      index: deps.vectorIndexDeps,
+      vectorCollections: deps.pipeline?.vectorCollections ?? [],
+    },
+    ctx,
+  );
 
   const persistStageOutput = persistCounts(persistResultRef);
   if (pipeline.status === 'completed') {

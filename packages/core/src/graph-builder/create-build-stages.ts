@@ -254,6 +254,7 @@ export function createBuildStages(
         removedDocumentIds: options.removedDocumentIds,
         orphanNodes: options.orphanNodes,
         engine: options.relationshipEngine,
+        indexesChunks: embeddings.length > 0,
         ...(options.persistResultRef === undefined
           ? {}
           : { resultRef: options.persistResultRef }),

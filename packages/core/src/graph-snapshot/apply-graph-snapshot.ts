@@ -12,10 +12,18 @@ import {
   type VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 import {
+  normalizeGraphMetadataInput,
   serializeCanonicalJson,
   type JsonValue,
 } from '@knowledge-graph/graph-model';
 
+import { updateGraphMetadata } from '../consistency/update-graph-metadata.js';
+import {
+  addPendingVectors,
+  clearPendingVectors,
+  parseVectorJournal,
+  withVectorJournal,
+} from '../consistency/vector-journal.js';
 import { deleteVectorsForNodeIds } from '../manual-graph/vector-cleanup.js';
 
 const PAGE_SIZE = 512;
@@ -197,7 +205,15 @@ async function writeGraph(
   for (const batch of chunked(payload.communities)) {
     await storage.upsertCommunities(batch, ctx);
   }
-  await storage.upsertGraphMetadata(payload.metadata, ctx);
+  // El estado del índice vectorial es de este almacenamiento, no del archivo.
+  await updateGraphMetadata(storage, ctx, (current) =>
+    withVectorJournal(
+      normalizeGraphMetadataInput(payload.metadata, {
+        now: payload.metadata.updatedAt,
+      }),
+      addPendingVectors(parseVectorJournal(current), removedNodeIds),
+    ),
+  );
   return removedNodeIds;
 }
 
@@ -240,6 +256,7 @@ export async function applyGraphSnapshotImport(
     removedNodeIds,
     ctx,
   );
+  await clearPendingVectors(storage, removedNodeIds, ctx);
   for (const { collection, records } of groups) {
     for (const batch of chunked(records)) {
       await vectorStorage!.upsert(

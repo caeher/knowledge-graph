@@ -11,6 +11,7 @@ import {
   type Provenance,
 } from '@knowledge-graph/graph-model';
 
+import { recordPendingVectors } from '../consistency/vector-journal.js';
 import type { RelationshipEngineConfig } from '../relationships/relationship-engine-types.js';
 import {
   DERIVED_EDGE_METADATA_KEYS,
@@ -52,6 +53,8 @@ export interface ReconcileGraphOptions {
   readonly engine?: RelationshipEngineConfig | undefined;
   /** Entidades canónicas de una fusión: conservan etiqueta, tipo y propiedades. */
   readonly curatedNodeIds?: ReadonlySet<string> | undefined;
+  /** Los chunks escritos necesitan un vector: se anotan hasta confirmarlo. */
+  readonly indexesChunks?: boolean | undefined;
 }
 
 export interface ReconcileGraphReport {
@@ -318,6 +321,20 @@ export async function reconcileGraph(
 
   ctx.signal.throwIfAborted();
   await ensureGraphMetadata(deps, now);
+  await recordPendingVectors(
+    storage,
+    [
+      ...nodesToDelete.map((node) => node.id),
+      ...nodeWrites
+        .filter(
+          ({ next }) =>
+            next.type === 'chunk' &&
+            (options.indexesChunks === true || next.provenance.length === 0),
+        )
+        .map(({ next }) => next.id),
+    ],
+    ctx,
+  );
   for (const batch of sliceBatches(edgesToDelete, limits.maxBatchItems)) {
     await storage.deleteEdges(
       batch.map((edge) => edge.id),

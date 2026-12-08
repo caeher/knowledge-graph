@@ -17,6 +17,11 @@ import {
 
 import { createExecutionId } from '../execution-id.js';
 import type { GraphEventBuffer } from '../manual-graph/graph-event-buffer.js';
+import { updateGraphMetadata } from '../consistency/update-graph-metadata.js';
+import {
+  clearPendingVectors,
+  recordPendingVectors,
+} from '../consistency/vector-journal.js';
 import {
   DEFAULT_NODE_VECTOR_COLLECTIONS,
   deleteVectorsForNodeIds,
@@ -116,10 +121,8 @@ async function saveIdentityState(
   ctx: EntityIdentityServiceContext,
   state: EntityIdentityState,
 ): Promise<void> {
-  const metadata = await ctx.storage.getGraphMetadata(ctx.processingContext);
-  await ctx.storage.upsertGraphMetadata(
+  await updateGraphMetadata(ctx.storage, ctx.processingContext, (metadata) =>
     withEntityIdentityOnMetadata(metadata, state),
-    ctx.processingContext,
   );
 }
 
@@ -308,6 +311,9 @@ export async function entityMerge(
   });
   mergedNode = appendEvidence(mergedNode, input.evidence);
 
+  if (ctx.vectorStorage !== undefined) {
+    await recordPendingVectors(ctx.storage, absorbedIds, ctx.processingContext);
+  }
   await ctx.storage.deleteEdges(removedEdgeIds, ctx.processingContext);
   for (const edge of incidentEdges) {
     emitEvent(ctx, 'relationship:removed', {
@@ -383,6 +389,7 @@ export async function entityMerge(
     absorbedIds,
     ctx.processingContext,
   );
+  await clearPendingVectors(ctx.storage, absorbedIds, ctx.processingContext);
 
   emitEvent(ctx, 'node:merged', {
     mergedNode,

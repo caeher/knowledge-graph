@@ -12,6 +12,7 @@ import {
   pipelineDocumentCacheTag,
 } from '@knowledge-graph/pipeline';
 
+import { trySettlePendingVectors } from '../consistency/repair-vectors.js';
 import { DEFAULT_NODE_VECTOR_COLLECTIONS } from '../manual-graph/vector-cleanup.js';
 import { listIndexedVectorCollections } from '../vectors/vector-index-service.js';
 import type { VectorIndexServiceDeps } from '../vectors/vector-index-service.js';
@@ -128,7 +129,26 @@ export async function retireDocumentEvidence(
       engine: options?.engine,
     },
   );
-  await deleteDocumentVectors(deps, uniqueIds);
+  try {
+    await deleteDocumentVectors(deps, uniqueIds);
+  } catch (error) {
+    // El grafo ya cambió y sus chunks están anotados: otro intento los retirará.
+    deps.ctx.signal.throwIfAborted();
+    deps.ctx.logger.warn(
+      'Failed to delete document vectors; they were kept pending for graph.repair().',
+      { documentIds: uniqueIds, error },
+    );
+  }
+  if (deps.vectorIndexDeps !== undefined) {
+    await trySettlePendingVectors(
+      {
+        storage: deps.storage,
+        index: deps.vectorIndexDeps,
+        vectorCollections: deps.extraVectorCollections ?? [],
+      },
+      deps.ctx,
+    );
+  }
   await invalidateDocumentCaches(deps.cache, uniqueIds, deps.ctx);
 
   return {
