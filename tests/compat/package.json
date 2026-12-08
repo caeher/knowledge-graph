@@ -1,0 +1,36 @@
+{
+  "name": "@knowledge-graph/compat",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint src tests",
+    "test": "vitest run --typecheck -c vitest.config.ts",
+    "capabilities": "vitest run -c vitest.config.ts tests/capabilities.test.ts -u"
+  },
+  "dependencies": {
+    "@knowledge-graph/contracts": "workspace:*",
+    "@knowledge-graph/core": "workspace:*",
+    "@knowledge-graph/graph-model": "workspace:*",
+    "@knowledge-graph/provider-entities": "workspace:*",
+    "@knowledge-graph/provider-parser-markdown": "workspace:*",
+    "@knowledge-graph/provider-relationships": "workspace:*",
+    "@knowledge-graph/storage-chroma": "workspace:*",
+    "@knowledge-graph/storage-memory": "workspace:*",
+    "@knowledge-graph/storage-neo4j": "workspace:*",
+    "@knowledge-graph/storage-pgvector": "workspace:*",
+    "@knowledge-graph/storage-postgres": "workspace:*",
+    "@knowledge-graph/storage-qdrant": "workspace:*",
+    "@knowledge-graph/storage-redis": "workspace:*",
+    "@knowledge-graph/storage-sqlite": "workspace:*"
+  },
+  "devDependencies": {
+    "@testcontainers/neo4j": "^11.10.0",
+    "@testcontainers/postgresql": "^11.10.0",
+    "@types/node": "^22.19.0",
+    "testcontainers": "^11.10.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.14"
+  }
+}
