@@ -215,6 +215,28 @@ export type {
   KeywordProvider,
 } from './keyword/index.js';
 export {
+  CODE_PARSE_WARNING_CODES,
+  CODE_RELATION_TYPES,
+  CODE_SYMBOL_KINDS,
+  isCodeParseWarningCode,
+  isCodeRelationType,
+  isCodeSymbolKind,
+  type CodeParseWarning,
+  type CodeParseWarningCode,
+  type CodeParserProvider,
+  type CodePathMapping,
+  type CodeReference,
+  type CodeRelationType,
+  type CodeSymbol,
+  type CodeSymbolKind,
+  type ParseCodeFileInput,
+  type ParseCodeFileOptions,
+  type ParseCodeFileResult,
+  type ParseCodeRepositoryInput,
+  type ParseCodeRepositoryOptions,
+  type ParseCodeRepositoryResult,
+} from './code-parser/index.js';
+export {
   selectDocumentParser,
   type DocumentParserProvider,
   type ParseDocumentInput,

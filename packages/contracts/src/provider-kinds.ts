@@ -18,7 +18,8 @@ export type KeywordCapability = 'tf-idf' | 'yake' | 'incremental-corpus';
 export type EmbeddingCapability = 'batch';
 export type RelationshipCapability =
   'dictionary' | 'rules' | 'llm' | 'structural' | 'pattern' | 'composite';
-export type CodeParserCapability = never;
+export type CodeParserCapability =
+  'partial-parse' | 'import-resolution' | 'call-resolution' | 'multi-language';
 export type SimilarityCapability = never;
 export type CommunityCapability =
   | 'louvain'

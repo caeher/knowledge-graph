@@ -88,6 +88,20 @@ falla en tiempo de configuración si los espacios no coinciden.
 sugerido desde el `context` de un error; `createRateLimitProviderError` marca un 429 como
 `retryable` con `retryAfterMs`.
 
+## Parsers de código (`CodeParserProvider`)
+
+Contrato portable para extraer **símbolos**, **referencias** y **rangos** de un
+archivo o de un repositorio (`file`, `module`, `class`, `interface`, `function`,
+`method`). Las relaciones son `DEFINES`, `IMPORTS`, `EXTENDS`, `IMPLEMENTS`,
+`CALLS` y `DEPENDS_ON`. Capacidades: `partial-parse`, `import-resolution`,
+`call-resolution` y `multi-language`.
+
+`parseRepository()` resuelve importaciones relativas, alias de `tsconfig` y
+reexportaciones. Las llamadas o herencias que no puedan resolverse con certeza
+quedan sin `targetId`: no se asignan por coincidencia de nombre.
+
+Implementación de referencia en `@knowledge-graph/provider-tree-sitter`.
+
 ## Parsers documentales (`DocumentParserProvider`)
 
 Contrato para convertir texto fuente en {@link ParsedDocument}: bloques con rangos sobre el
