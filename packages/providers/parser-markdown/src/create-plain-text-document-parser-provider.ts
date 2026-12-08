@@ -1,8 +1,9 @@
-import type {
-  DocumentParserProvider,
-  ParseDocumentInput,
-  ParseDocumentOptions,
-  ProcessingContext,
+import {
+  assertNotCancelled,
+  type DocumentParserProvider,
+  type ParseDocumentInput,
+  type ParseDocumentOptions,
+  type ProcessingContext,
 } from '@knowledge-graph/contracts';
 
 import type { PlainTextParserProviderOptions } from './parser-markdown-types.js';
@@ -69,7 +70,7 @@ export function createPlainTextDocumentParserProvider(
       ctx: ProcessingContext,
       _options?: ParseDocumentOptions | undefined,
     ) {
-      void ctx;
+      assertNotCancelled(ctx);
       void _options;
       return parsePlainTextDocument(input);
     },

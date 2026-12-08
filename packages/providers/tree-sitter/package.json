@@ -22,6 +22,7 @@
     "web-tree-sitter": "^0.25.10"
   },
   "devDependencies": {
+    "@knowledge-graph/testing": "workspace:*",
     "@types/node": "^22.19.0",
     "typescript": "~5.9.3",
     "vitest": "^4.0.14"

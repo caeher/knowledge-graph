@@ -1,9 +1,10 @@
-import type {
-  EntityProvider,
-  ExtractEntitiesInput,
-  ExtractEntitiesOptions,
-  ExtractEntitiesResult,
-  ProcessingContext,
+import {
+  assertNotCancelled,
+  type EntityProvider,
+  type ExtractEntitiesInput,
+  type ExtractEntitiesOptions,
+  type ExtractEntitiesResult,
+  type ProcessingContext,
 } from '@knowledge-graph/contracts';
 
 import type { EntityRuleDefinition } from './entity-rule-types.js';
@@ -31,11 +32,12 @@ export function createRulesEntityProvider(
     execution: 'local',
     capabilities: ['rules'],
 
-    extract(
+    async extract(
       input: ExtractEntitiesInput,
-      _ctx: ProcessingContext,
+      ctx: ProcessingContext,
       callOptions?: ExtractEntitiesOptions | undefined,
     ): Promise<ExtractEntitiesResult> {
+      assertNotCancelled(ctx);
       const schema = callOptions?.schema;
       const mentions = extractRuleEntities({
         input,

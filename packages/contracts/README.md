@@ -131,7 +131,8 @@ métricas sin acoplar SQL, Cypher ni motores concretos. Todas las operaciones re
 - `beginTransaction` y `searchText` exigen la capacidad correspondiente; de lo contrario
   lanzan `KnowledgeGraphUnsupportedCapabilityError`.
 
-La suite reutilizable vive en `@knowledge-graph/testing` (`defineGraphStorageConformanceSuite`),
+El contrato se comprueba con `testProvider('graph-storage', …)` de
+`@knowledge-graph/testing`,
 no en este paquete, para mantener `contracts` libre de dependencias de prueba pesadas.
 
 ## Almacenamiento vectorial (`VectorStorageProvider`)
@@ -156,7 +157,8 @@ Cada colección fija `model`, `dimensions`, `metric` (`cosine`, `dot`, `euclidea
 - Capacidades declaradas (`VectorStorageCapability`): `approximate-search`, `exact-search`,
   `pre-filter`, `post-filter` y `strong-consistency`.
 
-La suite reutilizable vive en `@knowledge-graph/testing` (`defineVectorStorageConformanceSuite`).
+El contrato se comprueba con `testProvider('vector-storage', …)` de
+`@knowledge-graph/testing`.
 
 ## Embeddings (`EmbeddingProvider`)
 
@@ -170,8 +172,8 @@ Contrato portable para generar vectores sin acoplar OpenAI, Ollama u otros SDK.
 - {@link createDeterministicEmbeddingProvider} ofrece embeddings deterministas para
   pruebas sin red.
 
-La suite reutilizable vive en `@knowledge-graph/testing`
-(`defineEmbeddingConformanceSuite`).
+El contrato se comprueba con `testProvider('embedding', …)` de
+`@knowledge-graph/testing`.
 
 ## Modelos de lenguaje (`LlmProvider`)
 
@@ -261,7 +263,8 @@ aislar datos por `workspace.root`.
 - `cacheGetOrCompute` deduplica peticiones concurrentes con la misma clave y degrada a
   recomputo (con registro) si la caché falla al leer o escribir.
 
-La suite reutilizable vive en `@knowledge-graph/testing` (`defineCacheConformanceSuite`).
+El contrato se comprueba con `testProvider('cache', …)` de
+`@knowledge-graph/testing`.
 
 ## Dependencias
 

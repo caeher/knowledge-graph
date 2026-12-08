@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
+  assertNotCancelled,
   decodeDocumentBytes,
   KnowledgeGraphValidationError,
   mimeTypeFromPath,
@@ -52,6 +53,7 @@ export function createFilesystemSourceProvider(
     capabilities: ['batch', 'incremental'],
 
     async *list(ctx: ProcessingContext): AsyncIterable<SourceListingEntry> {
+      assertNotCancelled(ctx);
       const walked = walkFilesystem({
         root,
         include,
@@ -86,10 +88,16 @@ export function createFilesystemSourceProvider(
       entry: SourceListingEntry,
       ctx: ProcessingContext,
     ): Promise<SourceDocumentPayload> {
+      assertNotCancelled(ctx);
       const absolutePath = resolveEntryAbsolutePath(root, entry.locator);
       await assertNoSymbolicLinks(root, absolutePath);
       const bytes = new Uint8Array(
-        await fs.promises.readFile(absolutePath, { signal: ctx.signal }),
+        await fs.promises
+          .readFile(absolutePath, { signal: ctx.signal })
+          .catch((error: unknown) => {
+            assertNotCancelled(ctx);
+            throw error;
+          }),
       );
       const relativePath =
         entry.relativePath ?? toPosixRelativePath(root, absolutePath);

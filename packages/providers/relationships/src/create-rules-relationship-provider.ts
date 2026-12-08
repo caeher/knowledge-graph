@@ -1,9 +1,10 @@
-import type {
-  ExtractRelationshipsInput,
-  ExtractRelationshipsOptions,
-  ExtractRelationshipsResult,
-  ProcessingContext,
-  RelationshipProvider,
+import {
+  assertNotCancelled,
+  type ExtractRelationshipsInput,
+  type ExtractRelationshipsOptions,
+  type ExtractRelationshipsResult,
+  type ProcessingContext,
+  type RelationshipProvider,
 } from '@knowledge-graph/contracts';
 
 import {
@@ -49,6 +50,7 @@ export function createRulesRelationshipProvider(
       ctx: ProcessingContext,
       callOptions?: ExtractRelationshipsOptions | undefined,
     ): Promise<ExtractRelationshipsResult> {
+      assertNotCancelled(ctx);
       const mentions = await extractRuleRelationships({
         input,
         ctx,

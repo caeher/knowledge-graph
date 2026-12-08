@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { assertNotCancelled } from '@knowledge-graph/contracts';
 import ignore, { type Ignore } from 'ignore';
 
 import { pathMatchesGlobs, shouldIncludeFile } from './match-path.js';
@@ -11,7 +12,7 @@ export interface WalkFilesystemOptions {
   readonly include: readonly string[];
   readonly exclude: readonly string[];
   readonly respectGitignore: boolean;
-  readonly signal?: AbortSignal | undefined;
+  readonly signal: AbortSignal;
 }
 
 export interface WalkedFile {
@@ -90,9 +91,8 @@ async function* walkDirectory(
   }
 
   for (const entry of entries) {
-    if (options.signal?.aborted === true) {
-      return;
-    }
+    // Un listado a medias parecería que se borraron los demás archivos.
+    assertNotCancelled(options);
     const absolutePath = path.join(directory, entry.name);
     const relativePath = toPosixRelativePath(options.root, absolutePath);
     const isDirectory = entry.isDirectory();

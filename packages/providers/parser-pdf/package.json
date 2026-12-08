@@ -21,6 +21,7 @@
     "pdfjs-dist": "^5.4.394"
   },
   "devDependencies": {
+    "@knowledge-graph/testing": "workspace:*",
     "@types/pdfkit": "0.17.7",
     "pdf-lib": "^1.17.1",
     "pdfkit": "0.21.0",

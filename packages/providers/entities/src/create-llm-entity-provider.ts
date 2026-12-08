@@ -1,12 +1,13 @@
-import type {
-  DelimitedDocumentPromptTemplate,
-  EntityProvider,
-  ExtractEntitiesInput,
-  ExtractEntitiesOptions,
-  ExtractEntitiesResult,
-  LlmInvocationBudgetTracker,
-  LlmProvider,
-  ProcessingContext,
+import {
+  assertNotCancelled,
+  type DelimitedDocumentPromptTemplate,
+  type EntityProvider,
+  type ExtractEntitiesInput,
+  type ExtractEntitiesOptions,
+  type ExtractEntitiesResult,
+  type LlmInvocationBudgetTracker,
+  type LlmProvider,
+  type ProcessingContext,
 } from '@knowledge-graph/contracts';
 import type { ProviderExecutor } from '@knowledge-graph/core';
 
@@ -35,11 +36,12 @@ export function createLlmEntityProvider(
     execution: 'remote',
     capabilities: ['llm'],
 
-    extract(
+    async extract(
       input: ExtractEntitiesInput,
       ctx: ProcessingContext,
       callOptions?: ExtractEntitiesOptions | undefined,
     ): Promise<ExtractEntitiesResult> {
+      assertNotCancelled(ctx);
       const schema = callOptions?.schema;
       return extractLlmEntities({
         input,

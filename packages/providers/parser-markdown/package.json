@@ -25,6 +25,7 @@
     "unist-util-visit": "^5.0.0"
   },
   "devDependencies": {
+    "@knowledge-graph/testing": "workspace:*",
     "@types/js-yaml": "^4.0.9",
     "@types/mdast": "^4.0.4",
     "@types/unist": "^3.0.3",

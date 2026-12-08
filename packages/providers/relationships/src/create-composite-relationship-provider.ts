@@ -1,12 +1,13 @@
-import type {
-  ExtractRelationshipsInput,
-  ExtractRelationshipsOptions,
-  ExtractRelationshipsResult,
-  ProcessingContext,
-  RelationshipCapability,
-  RelationshipDiscardCounts,
-  RelationshipProvider,
-  RelationshipWarning,
+import {
+  assertNotCancelled,
+  type ExtractRelationshipsInput,
+  type ExtractRelationshipsOptions,
+  type ExtractRelationshipsResult,
+  type ProcessingContext,
+  type RelationshipCapability,
+  type RelationshipDiscardCounts,
+  type RelationshipProvider,
+  type RelationshipWarning,
 } from '@knowledge-graph/contracts';
 
 export interface CompositeRelationshipProviderOptions {
@@ -40,6 +41,7 @@ export function createCompositeRelationshipProvider(
       corpus: readonly ExtractRelationshipsInput[],
       ctx: ProcessingContext,
     ): Promise<void> {
+      assertNotCancelled(ctx);
       for (const member of members) {
         await member.prepare?.(corpus, ctx);
       }
@@ -50,6 +52,7 @@ export function createCompositeRelationshipProvider(
       ctx: ProcessingContext,
       callOptions?: ExtractRelationshipsOptions | undefined,
     ): Promise<ExtractRelationshipsResult> {
+      assertNotCancelled(ctx);
       const batches = await Promise.all(
         members.map((member) => member.extract(input, ctx, callOptions)),
       );

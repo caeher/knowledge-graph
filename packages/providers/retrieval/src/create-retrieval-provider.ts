@@ -1,4 +1,5 @@
 import {
+  assertNotCancelled,
   compareIds,
   KnowledgeGraphValidationError,
   type GraphStorageProvider,
@@ -186,6 +187,7 @@ export function createRetrievalProvider(
     execution: 'local',
     capabilities: [],
     async retrieve(request, ctx): Promise<RetrievalResult> {
+      assertNotCancelled(ctx);
       const mode = request.mode ?? 'hybrid';
       const topK = request.topK ?? DEFAULT_TOP_K;
       const depth = request.graphExpansionDepth ?? DEFAULT_GRAPH_DEPTH;

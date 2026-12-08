@@ -1,9 +1,10 @@
-import type {
-  ExtractRelationshipsInput,
-  ExtractRelationshipsOptions,
-  ExtractRelationshipsResult,
-  ProcessingContext,
-  RelationshipProvider,
+import {
+  assertNotCancelled,
+  type ExtractRelationshipsInput,
+  type ExtractRelationshipsOptions,
+  type ExtractRelationshipsResult,
+  type ProcessingContext,
+  type RelationshipProvider,
 } from '@knowledge-graph/contracts';
 import type { NodeInput } from '@knowledge-graph/graph-model';
 
@@ -81,7 +82,7 @@ export function createStructuralRelationshipProvider(
       ctx: ProcessingContext,
       callOptions?: ExtractRelationshipsOptions | undefined,
     ): Promise<ExtractRelationshipsResult> {
-      void ctx;
+      assertNotCancelled(ctx);
       const extracted = await run(input, callOptions);
       return {
         documentId: input.documentId,

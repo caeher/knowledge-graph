@@ -1,4 +1,5 @@
 import {
+  assertNotCancelled,
   assertGraphStorageFullTextCapability,
   assertGraphStorageTransactionCapability,
   throwGraphStorageUnsupportedCapability,
@@ -97,6 +98,7 @@ export function createInMemoryGraphStorage(
   >();
 
   const ensureWorkspace = (ctx: ProcessingContext): WorkspaceState => {
+    assertNotCancelled(ctx);
     const key = workspaceKey(ctx);
     let state = workspaces.get(key);
     if (state === undefined) {

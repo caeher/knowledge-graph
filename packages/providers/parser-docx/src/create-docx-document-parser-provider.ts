@@ -1,8 +1,9 @@
-import type {
-  DocumentParserProvider,
-  ParseDocumentInput,
-  ParseDocumentOptions,
-  ProcessingContext,
+import {
+  assertNotCancelled,
+  type DocumentParserProvider,
+  type ParseDocumentInput,
+  type ParseDocumentOptions,
+  type ProcessingContext,
 } from '@knowledge-graph/contracts';
 
 import type { DocxParserProviderOptions } from './parser-docx-types.js';
@@ -101,6 +102,7 @@ export function createDocxDocumentParserProvider(
       ctx: ProcessingContext,
       _options?: ParseDocumentOptions | undefined,
     ) {
+      assertNotCancelled(ctx);
       void _options;
       return parseDocxDocument(input, config, ctx.signal);
     },

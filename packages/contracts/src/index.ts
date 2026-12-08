@@ -532,3 +532,4 @@ export {
   type LayoutSimulationOptions,
   type LayoutSimulationStatus,
 } from './layout/index.js';
+export { assertNotCancelled } from './assert-not-cancelled.js';

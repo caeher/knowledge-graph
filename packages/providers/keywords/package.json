@@ -21,6 +21,7 @@
     "@knowledge-graph/provider-chunking": "workspace:*"
   },
   "devDependencies": {
+    "@knowledge-graph/testing": "workspace:*",
     "typescript": "~5.9.3",
     "vitest": "^4.0.14"
   }

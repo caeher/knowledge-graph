@@ -1,4 +1,5 @@
 import {
+  assertNotCancelled,
   assertCacheNamespaceCapability,
   assertCacheTtlCapability,
   buildCacheStorageKey,
@@ -77,6 +78,7 @@ export function createInMemoryCache(
   const workspaces = new Map<string, WorkspaceCacheState>();
 
   function getWorkspace(ctx: ProcessingContext): WorkspaceCacheState {
+    assertNotCancelled(ctx);
     const key = workspaceKey(ctx);
     let state = workspaces.get(key);
     if (state === undefined) {

@@ -1,9 +1,10 @@
-import type {
-  ExtractRelationshipsInput,
-  ExtractRelationshipsOptions,
-  ExtractRelationshipsResult,
-  ProcessingContext,
-  RelationshipProvider,
+import {
+  assertNotCancelled,
+  type ExtractRelationshipsInput,
+  type ExtractRelationshipsOptions,
+  type ExtractRelationshipsResult,
+  type ProcessingContext,
+  type RelationshipProvider,
 } from '@knowledge-graph/contracts';
 
 import { CooccurrenceCorpus } from './cooccurrence-corpus.js';
@@ -77,11 +78,12 @@ export function createCooccurrenceRelationshipProvider(
       return Promise.resolve();
     },
 
-    extract(
+    async extract(
       input: ExtractRelationshipsInput,
-      _ctx: ProcessingContext,
+      ctx: ProcessingContext,
       callOptions?: ExtractRelationshipsOptions | undefined,
     ): Promise<ExtractRelationshipsResult> {
+      assertNotCancelled(ctx);
       return Promise.resolve(
         extractCooccurrenceRelationships({
           input,

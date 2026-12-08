@@ -42,7 +42,6 @@ const cache = createInMemoryCache();
 
 ## Conformidad
 
-Las pruebas del paquete ejecutan `defineGraphStorageConformanceSuite`,
-`defineVectorStorageConformanceSuite` y `defineCacheConformanceSuite` de
+Las pruebas del paquete comprueban los tres contratos con `testProvider`, de
 `@knowledge-graph/testing`. No formar parte del
 grafo núcleo (ADR 0001): `core` y `contracts` no deben importar este paquete.

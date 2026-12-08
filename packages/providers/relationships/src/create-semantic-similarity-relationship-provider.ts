@@ -1,10 +1,11 @@
-import type {
-  ExtractRelationshipsInput,
-  ExtractRelationshipsOptions,
-  ExtractRelationshipsResult,
-  ProcessingContext,
-  RelationshipProvider,
-  VectorStorageProvider,
+import {
+  assertNotCancelled,
+  type ExtractRelationshipsInput,
+  type ExtractRelationshipsOptions,
+  type ExtractRelationshipsResult,
+  type ProcessingContext,
+  type RelationshipProvider,
+  type VectorStorageProvider,
 } from '@knowledge-graph/contracts';
 
 import {
@@ -47,11 +48,12 @@ export function createSemanticSimilarityRelationshipProvider(
       return neighborIndex;
     },
 
-    extract(
+    async extract(
       input: ExtractRelationshipsInput,
       ctx: ProcessingContext,
       callOptions?: ExtractRelationshipsOptions | undefined,
     ): Promise<ExtractRelationshipsResult> {
+      assertNotCancelled(ctx);
       return extractSemanticSimilarityRelationships({
         input,
         ctx,

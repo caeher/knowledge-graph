@@ -1,4 +1,5 @@
 import {
+  assertNotCancelled,
   KnowledgeGraphNotFoundError,
   type ProcessingContext,
   type SourceDocumentPayload,
@@ -64,6 +65,7 @@ export function createHttpApiSourceProvider(
     capabilities: ['batch', 'incremental', 'remote'],
 
     async *list(ctx: ProcessingContext): AsyncIterable<SourceListingEntry> {
+      assertNotCancelled(ctx);
       listed.clear();
       for await (const page of iterateHttpApiPages(
         options,
@@ -103,6 +105,7 @@ export function createHttpApiSourceProvider(
       entry: SourceListingEntry,
       ctx: ProcessingContext,
     ): Promise<SourceDocumentPayload> {
+      assertNotCancelled(ctx);
       let item = listed.get(entry.uri);
       if (item === undefined) {
         const { page, url } = decodeHttpApiLocator(entry.locator);

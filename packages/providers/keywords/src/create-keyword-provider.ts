@@ -1,4 +1,7 @@
-import type { ProcessingContext } from '@knowledge-graph/contracts';
+import {
+  assertNotCancelled,
+  type ProcessingContext,
+} from '@knowledge-graph/contracts';
 import { detectLanguage } from '@knowledge-graph/provider-chunking';
 
 import { extractKeywords } from './extract-keywords.js';
@@ -31,11 +34,12 @@ export function createKeywordProvider(
     capabilities: ['tf-idf', 'yake', 'incremental-corpus'],
     corpus,
 
-    extract(
+    async extract(
       input: ExtractKeywordsInput,
-      _ctx: ProcessingContext,
+      ctx: ProcessingContext,
       callOptions?: ExtractKeywordsOptions | undefined,
     ): Promise<ExtractKeywordsResult> {
+      assertNotCancelled(ctx);
       const merged: ExtractKeywordsOptions = {
         ...defaults,
         ...callOptions,

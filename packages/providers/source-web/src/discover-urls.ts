@@ -1,3 +1,5 @@
+import { assertNotCancelled } from '@knowledge-graph/contracts';
+
 import type { ConditionalFetcher } from './conditional-fetcher.js';
 import {
   ALLOW_ALL,
@@ -104,7 +106,7 @@ class RobotsGate {
         ? parseRobotsTxt(response.body)
         : ALLOW_ALL;
     } catch {
-      signal.throwIfAborted();
+      assertNotCancelled({ signal });
       // Sin conexión con el host, leer la página mostrará el error real.
       return ALLOW_ALL;
     }

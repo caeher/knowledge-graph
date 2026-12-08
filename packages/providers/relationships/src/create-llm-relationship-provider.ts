@@ -1,12 +1,13 @@
-import type {
-  DelimitedDocumentPromptTemplate,
-  ExtractRelationshipsInput,
-  ExtractRelationshipsOptions,
-  ExtractRelationshipsResult,
-  LlmInvocationBudgetTracker,
-  LlmProvider,
-  ProcessingContext,
-  RelationshipProvider,
+import {
+  assertNotCancelled,
+  type DelimitedDocumentPromptTemplate,
+  type ExtractRelationshipsInput,
+  type ExtractRelationshipsOptions,
+  type ExtractRelationshipsResult,
+  type LlmInvocationBudgetTracker,
+  type LlmProvider,
+  type ProcessingContext,
+  type RelationshipProvider,
 } from '@knowledge-graph/contracts';
 import type { ProviderExecutor } from '@knowledge-graph/core';
 
@@ -46,11 +47,12 @@ export function createLlmRelationshipProvider(
       options.confidence ?? null,
     ]),
 
-    extract(
+    async extract(
       input: ExtractRelationshipsInput,
       ctx: ProcessingContext,
       callOptions?: ExtractRelationshipsOptions | undefined,
     ): Promise<ExtractRelationshipsResult> {
+      assertNotCancelled(ctx);
       return extractLlmRelationships({
         input,
         llm: options.llm,

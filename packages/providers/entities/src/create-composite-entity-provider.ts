@@ -1,10 +1,11 @@
-import type {
-  EntityCapability,
-  EntityProvider,
-  ExtractEntitiesInput,
-  ExtractEntitiesOptions,
-  ExtractEntitiesResult,
-  ProcessingContext,
+import {
+  assertNotCancelled,
+  type EntityCapability,
+  type EntityProvider,
+  type ExtractEntitiesInput,
+  type ExtractEntitiesOptions,
+  type ExtractEntitiesResult,
+  type ProcessingContext,
 } from '@knowledge-graph/contracts';
 
 import { resolveOverlappingEntityMentions } from './resolve-overlapping-mentions.js';
@@ -38,6 +39,7 @@ export function createCompositeEntityProvider(
       ctx: ProcessingContext,
       callOptions?: ExtractEntitiesOptions | undefined,
     ): Promise<ExtractEntitiesResult> {
+      assertNotCancelled(ctx);
       const batches = await Promise.all(
         members.map((member) => member.extract(input, ctx, callOptions)),
       );
