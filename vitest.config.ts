@@ -9,6 +9,7 @@ export default defineConfig({
       '**/dist/**',
       '**/.tooling-fixtures/**',
       'tests/e2e/**',
+      'tests/acceptance/**',
     ],
     typecheck: { include: ['tests/**/*.test-d.ts'] },
     testTimeout: 60_000,

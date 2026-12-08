@@ -24,10 +24,4 @@ export {
   hierarchicalLayout,
   hierarchicalLayers,
 } from './algorithms/hierarchical.js';
-export {
-  radialLayout,
-  radialDistances,
-  resolveRootNodeId,
-} from './algorithms/radial.js';
-export { computeBounds } from './bounds.js';
-export { runAlgorithm } from './run-algorithm.js';
+export { radialLayout, radialDistances } from './algorithms/radial.js';

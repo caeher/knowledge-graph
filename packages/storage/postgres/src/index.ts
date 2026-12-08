@@ -16,26 +16,9 @@ export {
 export {
   CURRENT_POSTGRES_SCHEMA_VERSION,
   migratePostgresSchema,
-  migratePostgresSchemaWithClient,
   readPostgresSchemaVersion,
-  POSTGRES_MIGRATION_LOCK_CLASS,
-  POSTGRES_MIGRATIONS,
 } from './schema.js';
-export {
-  compileGraphStorageFilter,
-  compileRecursiveTraversalSql,
-  qualifyTables,
-  toJsonbPath,
-  toPgPlaceholders,
-  type CompiledSql,
-  type PostgresTableNames,
-} from './compile-sql.js';
-export {
-  DEFAULT_POSTGRES_SCHEMA,
-  assertPostgresIdent,
-  quoteIdent,
-  resolvePostgresSchema,
-} from './quote-ident.js';
+export { DEFAULT_POSTGRES_SCHEMA } from './quote-ident.js';
 
 function constructorFor<O, P extends object>(
   create: (options?: O) => P,

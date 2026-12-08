@@ -11,3 +11,4 @@ playwright-report/
 docs/storage-capabilities.md
 benchmarks/RESULTS.md
 benchmarks/results/
+tests/acceptance/public-api.md

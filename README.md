@@ -25,8 +25,8 @@ en el repositorio.
 ## Organización
 
 `pnpm-workspace.yaml` descubre `packages/*`, los paquetes anidados en
-`packages/{providers,storage,layouts,adapters,integrations}/*`, `apps/*` y
-`examples/*`. Cada paquete debe tener un nombre único y declarar sus dependencias
+`packages/{providers,storage,layouts,adapters,integrations}/*`, `apps/*`,
+`examples/*`, `tests/*` y `benchmarks`. Cada paquete debe tener un nombre único y declarar sus dependencias
 internas con `workspace:*` en su propio `package.json`.
 
 Turborepo ejecuta `build`, `typecheck`, `lint` y `test` después de la misma tarea
@@ -130,3 +130,9 @@ las rutas que cada paquete declara en `exports`.
 claves ni servicios: `pnpm build` y `pnpm --filter @knowledge-graph/playground dev`.
 
 La publicación en npm, las releases y el changelog quedan fuera de esta base.
+
+## Ejemplos, aceptación y rendimiento
+
+- [`examples`](examples/README.md): proyectos pequeños que solo usan la API pública.
+- [`tests/acceptance`](tests/acceptance/README.md): criterios de aceptación y lista de la API pública.
+- [`benchmarks`](benchmarks/README.md): mediciones reproducibles con `pnpm bench`.

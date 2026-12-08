@@ -13,34 +13,6 @@ export {
   type Neo4jGraphStorageDiagnostics,
   type Neo4jGraphStorageOptions,
 };
-export { SCHEMA_STATEMENTS, initializeNeo4jSchema } from './schema.js';
-export {
-  KG_COMMUNITY_LABEL,
-  KG_DOCUMENT_LABEL,
-  KG_GRAPH_META_LABEL,
-  KG_NODE_LABEL,
-  MAX_TRAVERSAL_HOPS,
-  NODE_TEXT_INDEX,
-} from './labels.js';
-export {
-  assertSafeHopBound,
-  compileGraphStorageFilter,
-  compileListEdgesQuery,
-  compileListNodesQuery,
-  compileNeighborEdgesQuery,
-  compileTraversalQuery,
-  compileUpsertEdgeQuery,
-  compileUpsertNodeQuery,
-  resolveDirection,
-  type CompiledCypher,
-} from './compile-cypher.js';
-export {
-  encodeJson,
-  flattenedFieldKey,
-  flattenJsonObject,
-  nodePropertyMap,
-  edgePropertyMap,
-} from './properties.js';
 
 function constructorFor<O, P extends object>(
   create: (options?: O) => P,

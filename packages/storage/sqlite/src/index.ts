@@ -15,16 +15,7 @@ export {
   CURRENT_SQLITE_SCHEMA_VERSION,
   migrateSqliteSchema,
   readSqliteSchemaVersion,
-  SQLITE_MIGRATIONS,
 } from './schema.js';
-export {
-  compileGraphStorageFilter,
-  compileRecursiveTraversalSql,
-  toFtsMatchQuery,
-  toJsonPath,
-  type CompiledSql,
-} from './compile-sql.js';
-export { openSqliteDatabase, readPragma } from './sqlite-database.js';
 
 function constructorFor<O, P extends object>(
   create: (options?: O) => P,

@@ -1,0 +1,29 @@
+{
+  "name": "@knowledge-graph/example-vector-databases",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint src tests",
+    "test": "vitest run -c vitest.config.ts"
+  },
+  "dependencies": {
+    "@knowledge-graph/contracts": "workspace:*",
+    "@knowledge-graph/core": "workspace:*",
+    "@knowledge-graph/provider-parser-markdown": "workspace:*",
+    "@knowledge-graph/storage-chroma": "workspace:*",
+    "@knowledge-graph/storage-memory": "workspace:*",
+    "@knowledge-graph/storage-pgvector": "workspace:*",
+    "@knowledge-graph/storage-qdrant": "workspace:*"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^11.10.0",
+    "testcontainers": "^11.10.0",
+    "@types/node": "^22.19.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.14"
+  }
+}
